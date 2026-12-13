@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.14.0
+### Changé
+- Socle mobile natif (iPhone, iPad) : zones sûres actives sous l'encoche et au-dessus de la barre d'accueil (`viewport-fit=cover`), couleur de la barre du navigateur, contrôles natifs sombres sur la carte et clairs sur le papier.
+- Toucher : plus de flash gris ni de délai, appui visible sur tous les boutons, survols réservés à la souris et au stylet, libellés des commandes non sélectionnables à l'appui long.
+- Champs à 16 px au toucher : l'iPhone ne zoome plus sur la page en saisie.
+- Hauteurs en unités dynamiques (`dvh`) pour la fiche et la feuille iPhone ; le défilement du volet n'entraîne plus la page.
+
 ## 1.13.0
 ### Ajouté
 - Lien « Voir la fiche PSS-archi » sur les fiches des bâtiments liés à Wikidata, vers la fiche PSS exacte, via l'identifiant Wikidata P1838 (« PSS-archi ID »). Identifiant lu dans la base de référence, sinon demandé à Wikidata une seule fois par bâtiment ; rien n'est extrait du site PSS.
@@ -9,7 +16,7 @@
 - Recherche tolérante : mots indépendants et dans n'importe quel ordre, mots vides ignorés, accents ignorés, fautes de frappe tolérées, début de mot accepté ; résultats classés par pertinence (nom, puis architecte, ville, adresse) ; repli « Résultats approchants » si aucune fiche ne contient tous les mots. Même logique pour la carte, la liste et la base de référence.
 - Recherche : Entrée valide (liste fermée, carte recadrée sur les résultats, clavier refermé) ; revenir dans le champ rouvre la liste.
 - Liens regroupés dans une seule rangée sous « Lien vers l'article » : lien principal nommé d'après sa destination (Wikipédia, Wikidata, WorldArchitecture, Article), PSS-archi, archINFORM.
-- Archweb : pastille inactive « Pas de plans sur Archweb » quand la recherche ne trouve rien (laissée active si Archweb ne répond pas).
+- Archweb : recherche par architecte (puis par mot distinctif du nom), rapprochement local des titres en ignorant les mots génériques et les petits mots ; lien direct vers la page de l'œuvre trouvée, pastille inactive « Pas de plans sur Archweb » sinon (laissée active si Archweb ne répond pas).
 - Liens externes unifiés : une seule pastille (noire, capitales mono, flèche) pour Ouvrir, PSS-archi, archINFORM, Archweb, Itinéraire et les liens de la fiche publiée.
 - Base de référence : noms en repli dans d'autres langues (allemand, espagnol, italien, néerlandais, portugais, catalan, polonais, tchèque, langues nordiques, japonais, chinois, coréen, russe) quand ni le français ni l'anglais n'existent ; le français reste prioritaire.
 - Script de construction : nouvel essai automatique quand Wikidata renvoie une réponse tronquée.

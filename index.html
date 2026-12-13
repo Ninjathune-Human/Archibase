@@ -2,7 +2,8 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111214">
 <title>Atlas — relevé de projets d'architecture</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23111214'/%3E%3Cg fill='none' stroke='%23FAFAF8' stroke-linecap='square'%3E%3Cpath d='M19.069 3V29M3 19.069H19.069' stroke-width='1.2' opacity='0.6'/%3E%3Cpath d='M3 29L29 3M3 3L19.069 29' stroke-width='1.2' opacity='0.45'/%3E%3Crect x='3' y='3' width='26' height='26' stroke-width='2'/%3E%3C/g%3E%3Crect x='10.631' y='16.769' width='4.6' height='4.6' fill='%23E1332B'/%3E%3C/svg%3E" />
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
@@ -40,6 +41,19 @@
     --shadow-md: 0 8px 24px rgba(0,0,0,0.32);
     --shadow-lg: 0 16px 40px rgba(0,0,0,0.4);
   }
+  /* Socle mobile natif : zones sûres, couleur des contrôles, toucher sans flash ni délai, appui visible */
+  :root{color-scheme:dark;}
+  #sidePanel, #modal, #pubView{color-scheme:light;} /* surfaces « papier » : contrôles natifs clairs */
+  html{-webkit-tap-highlight-color:transparent; -webkit-text-size-adjust:100%;}
+  html, body{overscroll-behavior:none;}
+  #listPanel .pj-scroll, #importPanel .wd-body, #syncPanel .wd-body, #modal, #modal .m-body, #pubViewBody, #searchResults{overscroll-behavior:contain;}
+  button, a, [role="button"], label, select, summary{touch-action:manipulation;}
+  button, [role="button"], .ext-link, .filter-chip, .sp-seg, .wd-tab, .m-tab{-webkit-user-select:none; user-select:none; -webkit-touch-callout:none;}
+  /* Appui : réponse immédiate. La propriété « scale » se compose avec les « transform » de positionnement existants. */
+  button:not(:disabled):not(.lp-item):not(.pj-toggle):not(.fs-toggle):not(#legendToggle):active, .ext-link:active, .leaflet-bar a:active{scale:0.96;}
+  .lp-item:active, .pj-toggle:active, .fs-toggle:active, #legendToggle:active{background:rgba(127,127,127,0.12);}
+  /* Toucher : champs à 16 px au moins, sinon l'iPhone zoome sur le champ et ne dézoome pas */
+  @media (pointer: coarse){ input, textarea, select{font-size:16px !important;} }
   *{box-sizing:border-box;}
   html,body{height:100%;margin:0;}
   body{
@@ -146,7 +160,7 @@
   }
   #searchClear svg{width:15px; height:15px; display:block; opacity:1;}
   #searchClear.show{display:flex;}
-  #searchClear:hover{color:var(--paper);}
+  @media (hover: hover) and (pointer: fine){ #searchClear:hover{color:var(--paper);} }
 
   #addBtn{
     min-height:44px;
@@ -161,7 +175,7 @@
     display:flex; align-items:center; gap:8px;
     transition:background var(--duration-fast) var(--ease-standard), transform var(--duration-fast) var(--ease-standard);
   }
-  #addBtn:hover{background:rgba(225,51,43,0.12); transform:translateY(-1px);}
+  @media (hover: hover) and (pointer: fine){ #addBtn:hover{background:rgba(225,51,43,0.12); transform:translateY(-1px);} }
   #addBtn.active{background:var(--danger); border-color:var(--danger); color:var(--paper);}
   /* Jeu d'icônes : trait fin, angles francs, extrémités carrées (même dessin que le logo) */
   .ico{width:18px; height:18px; display:block; flex-shrink:0; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:square; stroke-linejoin:miter;}
@@ -181,7 +195,7 @@
     cursor:pointer; display:flex; align-items:center; justify-content:center;
     transition:background var(--duration-fast) var(--ease-standard);
   }
-  #panelBtn:hover{background:var(--grid);}
+  @media (hover: hover) and (pointer: fine){ #panelBtn:hover{background:var(--grid);} }
   #panelBtn[aria-expanded="true"]{border-color:var(--copper); color:var(--paper);}
 
   /* Compact topbar: stack search on its own row, buttons become icon-only 44x44.
@@ -201,7 +215,7 @@
 
   /* Search results dropdown */
   #searchResults{
-    position:absolute; top:calc(100% + 8px); left:0; right:0; width:auto; max-width:none; max-height:60vh;
+    position:absolute; top:calc(100% + 8px); left:0; right:0; width:auto; max-width:none; max-height:60vh; max-height:60dvh;
     overflow-y:auto; z-index:1000; display:none;
   }
   #searchResults.show{display:block;}
@@ -213,7 +227,8 @@
     transition:background var(--duration-fast) var(--ease-standard);
   }
   .result-item:last-child{border-bottom:none;}
-  .result-item:hover, .result-item:focus-visible{background:rgba(255,255,255,0.06);}
+  .result-item:focus-visible{background:rgba(255,255,255,0.06);}
+  @media (hover: hover) and (pointer: fine){ .result-item:hover{background:rgba(255,255,255,0.06);} }
   .result-thumb{
     width:44px; height:44px; border-radius:var(--radius-xs); object-fit:cover;
     background:var(--grid); flex-shrink:0;
@@ -266,7 +281,7 @@
     font-family:'IBM Plex Mono'; font-size:11px; color:var(--text-on-paper);
     cursor:pointer;
   }
-  .ac-visited-toggle:hover{border-color:#E1332B; color:#E1332B;}
+  @media (hover: hover) and (pointer: fine){ .ac-visited-toggle:hover{border-color:#E1332B; color:#E1332B;} }
   .field-checkbox{
     display:flex; align-items:center; gap:8px; min-height:44px; margin:-6px 0 8px; cursor:pointer;
     font-family:'IBM Plex Mono'; font-size:12px; color:var(--text-on-paper);
@@ -290,7 +305,7 @@
   }
   #modalOverlay.show{display:flex;}
   #modal{
-    width:420px; max-width:92vw; max-height:88vh; overflow-y:auto;
+    width:420px; max-width:92vw; max-height:88vh; max-height:88dvh; overflow-y:auto;
     background:var(--paper); color:var(--text-on-paper);
     border-radius:var(--radius-lg); box-shadow:var(--shadow-lg);
   }
@@ -311,12 +326,12 @@
     margin:-10px -12px -10px 0;
     transition:background var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard);
   }
-  .m-close:hover{background:rgba(0,0,0,0.06); color:var(--text-on-paper);}
+  @media (hover: hover) and (pointer: fine){ .m-close:hover{background:rgba(0,0,0,0.06); color:var(--text-on-paper);} }
   /* Onglets de la fiche : répartis sur la largeur utile, avec la même marge que le contenu de chaque côté */
   #modalTabs{justify-content:space-between; padding:0 20px; gap:12px; overflow-x:auto; scrollbar-width:none;}
   #modalTabs::-webkit-scrollbar{display:none;}
   #modalTabs .m-tab{margin-right:0; flex-shrink:0; white-space:nowrap;}
-  #modal.tabbed{display:flex; flex-direction:column; height:min(88vh, 760px); overflow:hidden;}
+  #modal.tabbed{display:flex; flex-direction:column; height:min(88vh, 760px); height:min(88dvh, 760px); overflow:hidden;}
   #modal.tabbed > *{flex-shrink:0;}
   #modal.tabbed .m-body{flex:1 1 auto; min-height:0; overflow-y:auto;}
   #modalBanner{
@@ -350,8 +365,8 @@
     transition:background var(--duration-fast) var(--ease-standard);
   }
   .ext-link svg{width:11px; height:11px; display:block; flex-shrink:0; transition:transform var(--duration-fast) var(--ease-standard);}
-  .ext-link:hover{background:var(--copper);}
-  .ext-link:hover svg{transform:translate(1px,-1px);}
+  @media (hover: hover) and (pointer: fine){ .ext-link:hover{background:var(--copper);} }
+  @media (hover: hover) and (pointer: fine){ .ext-link:hover svg{transform:translate(1px,-1px);} }
   .ext-link::before{content:''; position:absolute; inset:-6px 0;} /* zone tactile portée à 44 px de haut */
   .ext-links{display:flex; flex-wrap:wrap; gap:8px; margin:-2px 0 14px;}
   .field + .ext-links{margin-top:-6px;}
@@ -363,7 +378,7 @@
     text-decoration:underline; text-underline-offset:3px; text-decoration-color:#C8C8C4;
     transition:color var(--duration-fast) var(--ease-standard);
   }
-  .geocode-btn:hover{color:var(--copper); text-decoration-color:var(--copper);}
+  @media (hover: hover) and (pointer: fine){ .geocode-btn:hover{color:var(--copper); text-decoration-color:var(--copper);} }
   .geocode-btn:disabled{opacity:0.5; cursor:default;}
   .geocode-status{font-size:11px; color:#6E6E6E; margin-top:5px; font-family:'IBM Plex Mono';}
   .m-actions{
@@ -376,7 +391,7 @@
     box-shadow:var(--shadow-sm);
     transition:background var(--duration-fast) var(--ease-standard), transform var(--duration-fast) var(--ease-standard);
   }
-  .btn-primary:hover{background:var(--copper-bright); transform:translateY(-1px);}
+  @media (hover: hover) and (pointer: fine){ .btn-primary:hover{background:var(--copper-bright); transform:translateY(-1px);} }
   .btn-primary:disabled{opacity:0.4; cursor:default; background:var(--paper-dim); color:#6E6E6E; box-shadow:none; transform:none;}
   .btn-danger{
     background:none; color:var(--danger); border:none; font-size:12px; cursor:pointer;
@@ -384,7 +399,7 @@
     font-family:'IBM Plex Mono'; text-decoration:underline;
     transition:background var(--duration-fast) var(--ease-standard);
   }
-  .btn-danger:hover{background:rgba(179,38,30,0.1);}
+  @media (hover: hover) and (pointer: fine){ .btn-danger:hover{background:rgba(179,38,30,0.1);} }
   .hint{
     font-size:11px; color:#6E6E6E; line-height:1.5; margin-top:-6px; margin-bottom:14px;
   }
@@ -502,7 +517,7 @@
   /* Fiche éditoriale (consultation d'un projet publié) */
   #pubViewOverlay{position:fixed; inset:0; z-index:2000; display:none; align-items:center; justify-content:center; background:rgba(11,20,33,0.75); backdrop-filter:blur(2px);}
   #pubViewOverlay.show{display:flex;}
-  #pubView{width:min(580px, 94vw); max-height:90vh; display:flex; flex-direction:column; overflow:hidden; background:var(--paper); color:var(--text-on-paper); border-radius:var(--radius-lg); box-shadow:var(--shadow-lg);}
+  #pubView{width:min(580px, 94vw); max-height:90vh; max-height:90dvh; display:flex; flex-direction:column; overflow:hidden; background:var(--paper); color:var(--text-on-paper); border-radius:var(--radius-lg); box-shadow:var(--shadow-lg);}
   #pubView .m-head{padding:12px 16px 12px 24px; border-bottom:2px solid var(--copper); display:flex; justify-content:space-between; align-items:center; flex-shrink:0;}
   #pubView .m-eyebrow{font-family:'IBM Plex Mono'; font-size:10px; text-transform:uppercase; letter-spacing:0.08em; color:#6E6E6E;}
   #pubViewBody{overflow-y:auto; flex:1;}
@@ -528,7 +543,7 @@
   .pv-comment span{display:block; margin-top:4px; font-family:'IBM Plex Mono'; font-size:10px; color:#6E6E6E;}
   @media (max-width: 600px){
     #pubViewOverlay{align-items:flex-end;}
-    #pubView{width:100%; max-height:92vh; border-radius:var(--radius-lg) var(--radius-lg) 0 0;}
+    #pubView{width:100%; max-height:92vh; max-height:92dvh; border-radius:var(--radius-lg) var(--radius-lg) 0 0;}
     .pv-title{font-size:24px;}
   }
 
@@ -545,7 +560,7 @@
   }
   .filter-chip span{overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
   .filter-chip .ico{width:12px; height:12px; color:var(--text-dim);}
-  .filter-chip:hover .ico{color:var(--paper);}
+  @media (hover: hover) and (pointer: fine){ .filter-chip:hover .ico{color:var(--paper);} }
   .filter-chip.chip-all{border-color:var(--blueprint-dim); color:var(--text-dim); padding:0 12px;}
 
   /* Bouton d'effacement des champs */
@@ -558,7 +573,7 @@
     transition:color var(--duration-fast) var(--ease-standard);
   }
   .clear-btn .ico{width:14px; height:14px;}
-  .clear-btn:hover{color:var(--text-on-paper);}
+  @media (hover: hover) and (pointer: fine){ .clear-btn:hover{color:var(--text-on-paper);} }
   .clearable > input:not(:placeholder-shown):not(:disabled) ~ .clear-btn{display:flex;}
 
   /* Mention de chargement */
@@ -593,7 +608,7 @@
   .lg-hint{font-family:'IBM Plex Mono', monospace; font-size:10px; color:var(--text-dim); padding-top:2px; border-top:1px solid var(--grid); margin-top:2px; padding-top:8px;}
 
   /* Volet unique : partage l'écran avec la carte (à droite ; en bas sur iPhone) */
-  :root{--panel-w:380px; --sheet-h:50vh;}
+  :root{--panel-w:380px; --sheet-h:50vh; --sheet-h:50dvh;}
   #sidePanel{
     position:fixed; top:0; right:0; bottom:0; width:var(--panel-w); z-index:1500;
     display:flex; flex-direction:column; background:var(--paper); color:var(--text-on-paper);
@@ -626,7 +641,8 @@
   .sp-count{padding:12px 20px 0; font-family:'IBM Plex Mono', monospace; font-size:10px; text-transform:uppercase; letter-spacing:0.08em; color:#6E6E6E;}
   .sp-resize{position:absolute; top:0; bottom:0; left:-5px; width:10px; cursor:col-resize; z-index:2; touch-action:none;}
   .sp-resize::after{content:''; position:absolute; top:50%; left:4px; width:2px; height:36px; margin-top:-18px; border-radius:1px; background:var(--paper-dim); transition:background var(--duration-fast) var(--ease-standard);}
-  .sp-resize:hover::after, .sp-resize.dragging::after{background:var(--copper);}
+  .sp-resize.dragging::after{background:var(--copper);}
+  @media (hover: hover) and (pointer: fine){ .sp-resize:hover::after{background:var(--copper);} }
   .sp-grab{display:none;}
   @media (min-width: 601px){
     #map, #topbar, #legend{transition:right var(--duration-medium) var(--ease-standard);}
@@ -657,7 +673,8 @@
     background:none; border:none; border-bottom:1px solid var(--paper-dim); cursor:pointer; text-align:left;
     border-radius:var(--radius-xs); transition:background var(--duration-fast) var(--ease-standard);
   }
-  .lp-item:hover, .lp-item:focus-visible{background:rgba(0,0,0,0.04);}
+  .lp-item:focus-visible{background:rgba(0,0,0,0.04);}
+  @media (hover: hover) and (pointer: fine){ .lp-item:hover{background:rgba(0,0,0,0.04);} }
   .lp-thumb{width:52px; height:52px; flex-shrink:0; border-radius:var(--radius-xs); object-fit:cover; background:var(--paper-dim); display:block;}
   .lp-text{min-width:0; flex:1;}
   .lp-title{font-family:'IBM Plex Sans'; font-size:14px; font-weight:600; color:var(--text-on-paper); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
@@ -740,7 +757,7 @@
     font-family:'IBM Plex Mono', monospace; font-size:11px;
     text-decoration:underline; text-underline-offset:3px;
   }
-  .collection-row .cr-delete:hover{color:var(--copper-bright);}
+  @media (hover: hover) and (pointer: fine){ .collection-row .cr-delete:hover{color:var(--copper-bright);} }
   .collections-empty{font-size:12px; color:#6E6E6E; padding:12px 4px;}
 
   .collection-chip-list{display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px;}
@@ -787,7 +804,7 @@
     border-radius:var(--radius-xs);
     transition:background var(--duration-fast) var(--ease-standard);
   }
-  .wd-result-item:hover{background:rgba(0,0,0,0.04);}
+  @media (hover: hover) and (pointer: fine){ .wd-result-item:hover{background:rgba(0,0,0,0.04);} }
   .wd-result-item input[type=checkbox]{width:20px; height:20px; flex-shrink:0; accent-color:var(--copper);}
   .wd-result-thumb{
     width:40px; height:40px; border-radius:var(--radius-xs); object-fit:cover; flex-shrink:0;
@@ -1261,6 +1278,7 @@
 <script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.0.20/leaflet-maplibre-gl.js"></script>
 <script>
 (function(){
+  document.addEventListener('touchstart', ()=>{}, {passive: true}); // iOS Safari n'applique :active qu'avec un écouteur tactile
   const STORAGE_KEY = 'wa-atlas-projects';
   const COLLECTIONS_KEY = 'wa-atlas-collections';
   let projects = [];      // {id, title, architect, city, address, lat, lng, image, source, notes, collectionIds}
@@ -2182,24 +2200,71 @@
     setExtLinks(ids, pssEl, aiEl, wrapEl);
   }
 
-  // Archweb : on interroge sa recherche (interface standard de WordPress). Sans résultat, la pastille devient inactive.
-  // Si le site refuse la requête ou ne répond pas, on ne sait pas : la pastille reste active.
-  const archwebCache = new Map(); // nom normalisé → true / false
-  async function archwebHasResults(title){
-    const key = sNorm(title).trim();
-    if(archwebCache.has(key)) return archwebCache.get(key);
+  // Archweb : recherche par architecte (puis par mot distinctif du nom), puis rapprochement local des titres.
+  // Les mots génériques ne comptent pas : chaque mot distinctif du titre Archweb doit se retrouver dans la fiche.
+  // Si Archweb ne répond pas, on ne sait pas : la pastille reste active (recherche simple).
+  const ARCHWEB_GENERIC = new Set(('villa maison casa house haus museo musee museum chiesa chapelle cappella eglise church kirche ' +
+    'tour torre tower palazzo palais palace centre centro center stade stadio stadium gare stazione station pont ponte bridge ' +
+    'theatre teatro theater biblioteca bibliotheque library immeuble edificio building residence residenza unite unita habitation abitazione ' +
+    'pavillon padiglione pavilion ecole scuola school universite universita university hotel albergo sede headquarters complesso ' +
+    'complexe progetto projet project notre dame saint san santa sainte nuovo nouveau new grand grande petit nord sud est ovest ' +
+    'ouest west east north south ' +
+    'del della dello delle dei degli gli per con sul nel dal alla alle der die das und von dem den los las por con sur aux').split(' '));
+  const archwebQueries = new Map(); // requête → [{title, url}] | null (échec)
+  async function archwebSearch(q){
+    if(archwebQueries.has(q)) return archwebQueries.get(q);
     const controller = new AbortController();
     const timer = setTimeout(()=> controller.abort(), 8000);
+    let out = null;
     try{
-      const res = await fetch('https://www.archweb.com/wp-json/wp/v2/search?per_page=1&search=' + encodeURIComponent(title), {signal: controller.signal});
-      if(!res.ok) return null;
-      const data = await res.json();
-      if(!Array.isArray(data)) return null;
-      archwebCache.set(key, data.length > 0);
-      return data.length > 0;
-    }catch(e){ return null; }
+      const res = await fetch('https://www.archweb.com/wp-json/wp/v2/search?per_page=100&search=' + encodeURIComponent(q), {signal: controller.signal});
+      if(res.ok){
+        const data = await res.json();
+        if(Array.isArray(data)){
+          const dec = document.createElement('textarea'); // titres WordPress : entités HTML (&#8217;…)
+          out = data.filter(r=> r && r.title && r.url).map(r=>{ dec.innerHTML = r.title; return {title: dec.value, url: r.url}; });
+        }
+      }
+    }catch(e){ out = null; }
     finally{ clearTimeout(timer); }
+    if(out) archwebQueries.set(q, out);
+    return out;
   }
+  // Requêtes : nom de famille de chaque architecte (2 au plus), puis le mot le plus distinctif du nom du bâtiment
+  function archwebQueriesFor(p){
+    const qs = [];
+    (p.architect || '').split(/[,;&]| et | and /).map(x=> x.trim()).filter(Boolean).slice(0, 2).forEach(a=>{
+      const last = searchTokens(a).pop(); if(last && last.length >= 3) qs.push(last);
+    });
+    const distinct = searchTokens(p.title || '').filter(t=> !ARCHWEB_GENERIC.has(t) && t.length >= 4).sort((x, y)=> y.length - x.length)[0];
+    if(distinct) qs.push(distinct);
+    return [...new Set(qs)];
+  }
+  // Renvoie {url, title} si une page correspond, false si aucune, null si Archweb n'a pas pu être interrogé
+  async function findArchwebPage(p){
+    const words = searchTokens([p.title, p.architect, p.city].filter(Boolean).join(' '));
+    const titleWords = searchTokens(p.title || '');
+    const cacheKey = sNorm(words.join(' '));
+    if(archwebCache.has(cacheKey)) return archwebCache.get(cacheKey);
+    let anyAnswer = false, best = null, bestScore = 0;
+    for(const q of archwebQueriesFor(p)){
+      const results = await archwebSearch(q);
+      if(!results) continue;
+      anyAnswer = true;
+      for(const r of results){
+        const distinct = searchTokens(r.title).filter(t=> t.length >= 3 && !ARCHWEB_GENERIC.has(t)); // ni petits mots (di, de, la…) ni génériques
+        if(!distinct.length) continue;
+        if(!distinct.every(t=> tokenScore(t, words) > 0)) continue;
+        if(!distinct.some(t=> tokenScore(t, titleWords) > 0)) continue; // écarte la page de l'architecte lui-même
+        if(distinct.length > bestScore){ best = r; bestScore = distinct.length; }
+      }
+      if(best) break;
+    }
+    const outcome = best || (anyAnswer ? false : null);
+    if(outcome !== null) archwebCache.set(cacheKey, outcome);
+    return outcome;
+  }
+  const archwebCache = new Map(); // fiche (mots normalisés) → {url, title} | false
   function setArchweb(el, title, state){
     if(!el) return;
     if(!title){ el.style.display = 'none'; return; }
@@ -2207,13 +2272,17 @@
     const off = state === false;
     el.classList.toggle('is-disabled', off);
     el.querySelector('span').textContent = off ? 'Pas de plans sur Archweb' : 'Plans sur Archweb';
-    if(off){ el.removeAttribute('href'); el.setAttribute('aria-disabled', 'true'); el.title = 'Aucune fiche trouvée sur Archweb pour ce bâtiment'; }
-    else { el.href = archwebUrl(title); el.removeAttribute('aria-disabled'); el.title = ''; }
+    if(off){ el.removeAttribute('href'); el.setAttribute('aria-disabled', 'true'); el.title = 'Aucune œuvre correspondante trouvée sur Archweb'; }
+    else {
+      el.href = state && state.url ? state.url : archwebUrl(title); // page de l'œuvre si trouvée, sinon recherche simple
+      el.removeAttribute('aria-disabled');
+      el.title = state && state.title ? 'Archweb : ' + state.title : '';
+    }
   }
   async function showArchweb(p, el){
     setArchweb(el, p.title, null);
     if(!p.title) return;
-    const state = await archwebHasResults(p.title);
+    const state = await findArchwebPage(p);
     if(currentShareId !== p.id) return; // fiche fermée ou changée entre-temps
     setArchweb(el, p.title, state);
   }
@@ -3644,7 +3713,7 @@
   const clampH = (h)=> Math.round(Math.min(Math.max(h, 30), 85));
   function applySideSize(){
     document.documentElement.style.setProperty('--panel-w', clampW(side.w) + 'px');
-    document.documentElement.style.setProperty('--sheet-h', clampH(side.h) + 'vh');
+    document.documentElement.style.setProperty('--sheet-h', clampH(side.h) + (CSS.supports('height', '1dvh') ? 'dvh' : 'vh'));
   }
   function saveSide(){ try{ localStorage.setItem(PANEL_KEY, JSON.stringify(side)); }catch(e){} }
   // La carte change de taille : Leaflet (et le fond MapLibre) doivent se recadrer, pendant et après l'animation
