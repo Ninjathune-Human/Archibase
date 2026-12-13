@@ -33,6 +33,12 @@
     --ease-out: cubic-bezier(0, 0, 0.58, 1);
     --duration-fast: 150ms;
     --duration-medium: 250ms;
+    /* Mouvement : courbes franches, entrées un peu plus longues que les sorties */
+    --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);  /* courbe des feuilles iOS */
+    --duration-enter: 320ms;
+    --duration-exit: 200ms;
+    --duration-sheet: 500ms;
     /* Concentric radius scale — outer = inner + padding */
     --radius-xs: 6px;
     --radius-sm: 10px;
@@ -78,7 +84,7 @@
   /* Mouvement réduit : seuls les effets décoratifs de l'interface sont coupés.
      La carte et le regroupement des épingles gardent leurs animations, qui aident à se repérer. */
   @media (prefers-reduced-motion: reduce){
-    #sidePanel, #map, #topbar, #legend, .lg-chevron, .fs-chevron, #addBtn, .btn-primary, .locate-btn .ico, .ln-dot, .ext-link, .mk-inner{
+    #sidePanel, #map, #topbar, #legend, .lg-chevron, .fs-chevron, #addBtn, .btn-primary, .locate-btn .ico, .ln-dot, .ext-link, .mk-inner, #toast, .map-ctrls, .maplibregl-ctrl-bottom-right{
       transition:none !important; animation:none !important;
     }
     #addBtn:hover, .btn-primary:hover{transform:none !important;}
@@ -321,9 +327,9 @@
   }
   @media (hover: hover) and (pointer: fine){ .m-close:hover{background:rgba(0,0,0,0.06); color:var(--text-on-paper);} }
   /* Onglets de la fiche : répartis sur la largeur utile, avec la même marge que le contenu de chaque côté */
-  #modalTabs{justify-content:space-between; padding:0 20px; gap:12px; overflow-x:auto; scrollbar-width:none;}
+  #modalTabs{justify-content:space-between; padding:0 16px; gap:8px; overflow-x:auto; scrollbar-width:none;}
   #modalTabs::-webkit-scrollbar{display:none;}
-  #modalTabs .m-tab{margin-right:0; flex-shrink:0; white-space:nowrap;}
+  #modalTabs .m-tab{margin-right:0; flex-shrink:0; white-space:nowrap; letter-spacing:0.03em; padding-left:2px; padding-right:2px;}
   #modal .m-body{flex:1 1 auto; min-height:0; overflow-y:auto;}
   #modalBanner{
     width:100%; height:180px; overflow:hidden; background:var(--paper-dim);
@@ -428,12 +434,23 @@
 
   /* Empty state toast */
   #toast{
-    position:absolute; bottom:20px; left:50%; transform:translateX(-50%);
+    position:absolute; bottom:calc(20px + env(safe-area-inset-bottom, 0px)); left:50%; translate:-50% 12px;
+    display:flex; align-items:center; gap:14px; max-width:calc(100vw - 32px);
     background:var(--ink-2); border:1px solid var(--copper); color:var(--paper);
     padding:10px 18px; border-radius:var(--radius-md); font-size:13px; z-index:2500;
-    display:none; font-family:'IBM Plex Sans';
+    font-family:'IBM Plex Sans';
+    opacity:0; visibility:hidden; pointer-events:none;
+    transition:opacity var(--duration-exit) var(--ease-out), translate var(--duration-exit) var(--ease-out), visibility 0s linear var(--duration-exit);
   }
-  #toast.show{display:block;}
+  #toast.show{
+    opacity:1; translate:-50% 0; visibility:visible; pointer-events:auto;
+    transition:opacity var(--duration-enter) var(--ease-out-strong), translate var(--duration-enter) var(--ease-out-strong), visibility 0s;
+  }
+  #toast .t-act{
+    margin:-6px -8px -6px 0; min-height:32px; padding:0 10px; border:none; border-radius:var(--radius-full);
+    background:none; color:var(--red-light); font:600 13px 'IBM Plex Sans', sans-serif; cursor:pointer;
+  }
+  #toast .t-act[hidden]{display:none;}
 
   #moveBar{
     position:absolute; top:80px; left:50%; transform:translateX(-50%); z-index:1000;
@@ -580,7 +597,7 @@
 
   /* Légende de la carte */
   #legend{
-    position:absolute; right:12px; bottom:calc(30px + env(safe-area-inset-bottom, 0px)); z-index:1000;
+    position:absolute; right:12px; bottom:calc(44px + env(safe-area-inset-bottom, 0px)); z-index:1000;
     min-width:200px; padding:0; border-radius:var(--radius-md); overflow:hidden;
   }
   #legendToggle{
@@ -606,9 +623,9 @@
     display:flex; flex-direction:column; background:var(--paper); color:var(--text-on-paper);
     border-left:1px solid var(--paper-dim); padding-top:env(safe-area-inset-top, 0px);
     transform:translateX(100%); visibility:hidden;
-    transition:transform var(--duration-medium) var(--ease-standard), visibility 0s linear var(--duration-medium);
+    transition:transform var(--duration-exit) var(--ease-drawer), visibility 0s linear var(--duration-exit);
   }
-  body.panel-open #sidePanel{transform:none; visibility:visible; transition:transform var(--duration-medium) var(--ease-standard), visibility 0s;}
+  body.panel-open #sidePanel{transform:none; visibility:visible; transition:transform var(--duration-enter) var(--ease-drawer), visibility 0s;}
   .sp-head{display:flex; align-items:center; gap:4px; padding:12px 10px 12px 16px; border-bottom:2px solid var(--copper); flex-shrink:0;}
   .sp-seg{flex:1; display:flex; padding:3px; background:var(--paper-dim); border-radius:var(--radius-sm); margin-right:6px;}
   .sp-seg button{
@@ -637,7 +654,8 @@
   @media (hover: hover) and (pointer: fine){ .sp-resize:hover::after{background:var(--copper);} }
   .sp-grab{display:none;}
   @media (min-width: 601px){
-    #map, #topbar, #legend{transition:right var(--duration-medium) var(--ease-standard);}
+    #map, #topbar, #legend{transition:right var(--duration-exit) var(--ease-drawer);}
+    body.panel-open #map, body.panel-open #topbar, body.panel-open #legend{transition-duration:var(--duration-enter);}
     body.panel-open #map{right:var(--panel-w);}
     body.panel-open #topbar{right:calc(var(--panel-w) + 16px);}
     body.panel-open #legend{right:calc(var(--panel-w) + 12px);}
@@ -645,15 +663,20 @@
     body.resizing #map, body.resizing #topbar, body.resizing #legend, body.resizing #sidePanel{transition:none;}
   }
   @media (max-width: 600px){
-    #sidePanel{top:auto; left:0; width:100%; height:var(--sheet-h); border-left:none; border-top:1px solid var(--paper-dim); border-radius:var(--radius-lg) var(--radius-lg) 0 0; padding-top:0; transform:translateY(100%);}
+    #sidePanel{top:auto; left:0; width:100%; height:var(--sheet-h); border-left:none; border-top:1px solid var(--paper-dim); border-radius:var(--radius-lg) var(--radius-lg) 0 0; padding-top:0; transform:translateY(100%); box-shadow:0 -8px 24px rgba(0,0,0,0.35);}
+    body.panel-open #sidePanel{transition:transform var(--duration-sheet) var(--ease-drawer), visibility 0s;}
+    #sidePanel.dragging{transition:none !important;}
     .sp-resize{display:none;}
-    .sp-grab{display:flex; justify-content:center; padding:8px 0 2px; cursor:row-resize; touch-action:none; flex-shrink:0;}
+    .sp-grab{display:flex; justify-content:center; padding:8px 0 2px; cursor:grab; touch-action:none; flex-shrink:0;}
     .sp-grab span{width:36px; height:5px; border-radius:3px; background:var(--paper-dim);}
-    #map{transition:bottom var(--duration-medium) var(--ease-standard);}
-    body.panel-open #map{bottom:var(--sheet-h);}
-    body.panel-open #legend{bottom:calc(var(--sheet-h) + 12px);}
-    body.panel-open #loadingNote{bottom:calc(var(--sheet-h) + 12px);}
-    body.resizing #map, body.resizing #sidePanel{transition:none;}
+    .sp-head, .fc-head{touch-action:none;} /* glisser l'en-tête déplace la feuille */
+    .map-ctrls, .maplibregl-ctrl-bottom-right, #legend, #loadingNote{transition:bottom var(--duration-exit) var(--ease-drawer), opacity var(--duration-exit) var(--ease-out);}
+    body.panel-open .map-ctrls{bottom:calc(var(--sheet-h) + 10px);}
+    body.panel-open .maplibregl-ctrl-bottom-right{bottom:var(--sheet-h);}
+    body.panel-open #legend, body.panel-open #loadingNote{bottom:calc(var(--sheet-h) + 44px);}
+    body.panel-open .map-ctrls, body.panel-open .maplibregl-ctrl-bottom-right, body.panel-open #legend, body.panel-open #loadingNote{transition-duration:var(--duration-sheet);}
+    /* Feuille haute : la carte ne garde que la barre du haut */
+    body.panel-open.sheet-tall .map-ctrls, body.panel-open.sheet-tall .maplibregl-ctrl-bottom-right, body.panel-open.sheet-tall #legend{opacity:0; pointer-events:none;}
   }
 
   .lp-sort{display:flex; align-items:center; gap:10px; padding:10px 20px; border-bottom:1px solid var(--paper-dim); flex-shrink:0;}
@@ -877,7 +900,7 @@
   <button type="button" id="moveCancel">Annuler</button>
   <button type="button" id="moveConfirm">Valider</button>
 </div>
-<div id="toast"></div>
+<div id="toast" role="status" aria-live="polite"><span class="t-msg"></span><button type="button" class="t-act" hidden></button></div>
 <div id="loadingNote" role="status" aria-live="polite"><span class="ln-dot" aria-hidden="true"></span>Chargement de la base de référence…</div>
 <div id="legend" class="panel" role="region" aria-label="Légende de la carte">
   <button id="legendToggle" type="button" aria-expanded="true" aria-controls="legendBody">
@@ -1442,12 +1465,17 @@
     rebuildMarkers();
   }
 
-  function showToast(msg, ms=2400){
+  // Message bref ; avec action (ex. « Annuler »), il reste plus longtemps
+  function showToast(msg, ms=2400, action){
     const t = document.getElementById('toast');
-    t.textContent = msg;
+    const btn = t.querySelector('.t-act');
+    t.querySelector('.t-msg').textContent = msg;
+    btn.hidden = !action;
+    btn.textContent = action ? action.label : '';
+    btn.onclick = action ? ()=>{ t.classList.remove('show'); clearTimeout(t._timer); action.run(); } : null;
     t.classList.add('show');
     clearTimeout(t._timer);
-    t._timer = setTimeout(()=>t.classList.remove('show'), ms);
+    t._timer = setTimeout(()=>t.classList.remove('show'), action ? Math.max(ms, 6000) : ms);
   }
 
   function popupHtml(p){
@@ -2065,6 +2093,8 @@
 
   function switchModalTab(tabName){
     modalTabs.querySelectorAll('.m-tab').forEach(t=> t.classList.toggle('active', t.dataset.mtab===tabName));
+    const act = modalTabs.querySelector('.m-tab.active');
+    if(act && modalTabs.scrollWidth > modalTabs.clientWidth) act.scrollIntoView({block: 'nearest', inline: 'nearest'}); // volet étroit : l'onglet choisi reste visible
     ['infos','photos','plans','comments','collections'].forEach(name=>{
       document.getElementById('m-pane-'+name).style.display = (name===tabName) ? '' : 'none';
     });
@@ -2319,9 +2349,15 @@
     fiche.open = true; fiche.kind = kind; fiche.mode = mode;
     const wasOpen = side.open;
     side.open = true;
-    if(matchMedia('(max-width: 600px)').matches && side.h < 60){ side.h = 60; applySideSize(); } // iPhone : la fiche a besoin de hauteur
-    renderFiche(); renderSide();
+    if(isPhone() && side.h < 55){ side.h = 55; applySideSize(); } // iPhone : la fiche s'ouvre au moins à mi-hauteur
+    renderFiche(); renderSide(); enterFiche();
     if(!wasOpen) refreshMapSize();
+  }
+  function enterFiche(){
+    const el = document.getElementById(fiche.mode === 'edit' ? 'modal' : 'pubViewBody');
+    if(!el.animate) return;
+    el.animate(reduceMotion.matches ? [{opacity: 0}, {opacity: 1}] : [{opacity: 0, transform: 'translateY(8px)'}, {opacity: 1, transform: 'none'}],
+      {duration: reduceMotion.matches ? 150 : 260, easing: 'cubic-bezier(0.23, 1, 0.32, 1)'});
   }
   function renderFiche(){
     const edit = fiche.mode === 'edit';
@@ -2374,7 +2410,7 @@
     if(fiche.kind !== 'own' || !fiche.p) return;
     if(fiche.mode === 'read'){ fillModal(fiche.p); fiche.mode = 'edit'; }
     else { fiche.mode = 'read'; }  // Annuler : le formulaire sera rechargé à la prochaine modification
-    renderFiche();
+    renderFiche(); enterFiche();
   };
   document.getElementById('ficheClose').onclick = closeFiche;
 
@@ -2653,13 +2689,23 @@
 
   document.getElementById('deleteBtn').onclick = async ()=>{
     if(!editingId) return;
-    if(!confirm('Supprimer ce projet ?')) return;
-    projects = projects.filter(x=>x.id!==editingId);
+    const idx = projects.findIndex(x=> x.id === editingId);
+    if(idx < 0) return;
+    const removed = projects[idx];
+    projects.splice(idx, 1);
     await persist();
     rebuildMarkers();
     rebuildReferenceLayer(); // s'il venait de la référence, le point gris réapparaît
     closeModal();
-    showToast('Projet supprimé.');
+    showToast('Projet supprimé.', 6000, {label: 'Annuler', run: async ()=>{
+      if(projects.some(x=> x.id === removed.id)) return;
+      projects.splice(Math.min(idx, projects.length), 0, removed);
+      delete tombstones.projects[removed.id]; // rétabli : plus une suppression à synchroniser
+      await persist();
+      rebuildMarkers();
+      rebuildReferenceLayer();
+      showToast('Projet rétabli.');
+    }});
   };
 
   document.getElementById('addBtn').onclick = ()=>{
@@ -3299,9 +3345,11 @@
     el.querySelectorAll('button[data-delete]').forEach(btn=>{
       btn.onclick = async ()=>{
         const cid = btn.dataset.delete;
-        const c = collections.find(x=>x.id===cid);
-        if(!confirm(`Supprimer la collection "${c ? c.name : ''}" ? Les projets qu'elle contient ne seront pas supprimés.`)) return;
-        collections = collections.filter(x=>x.id!==cid);
+        const idx = collections.findIndex(x=>x.id===cid);
+        if(idx < 0) return;
+        const c = collections[idx];
+        const members = projects.filter(p=> (p.collectionIds || []).includes(cid)).map(p=> p.id);
+        collections.splice(idx, 1);
         projects.forEach(p=>{ if(p.collectionIds) p.collectionIds = p.collectionIds.filter(id=>id!==cid); });
         if(collectionFilter) collectionFilter.delete(cid);
         await persistCollections();
@@ -3309,6 +3357,18 @@
         renderCollectionsPanel();
         updateFilterIndicator();
         rebuildMarkers();
+        showToast(`Collection « ${c.name} » supprimée. Ses projets restent dans ton relevé.`, 6000, {label: 'Annuler', run: async ()=>{
+          if(collections.some(x=> x.id === cid)) return;
+          collections.splice(Math.min(idx, collections.length), 0, c);
+          delete tombstones.collections[cid];
+          projects.forEach(p=>{ if(members.includes(p.id) && !(p.collectionIds || []).includes(cid)) p.collectionIds = (p.collectionIds || []).concat(cid); });
+          await persistCollections();
+          await persist();
+          renderCollectionsPanel();
+          updateFilterIndicator();
+          rebuildMarkers();
+          showToast('Collection rétablie.');
+        }});
       };
     });
   }
@@ -3916,10 +3976,26 @@
   const side = {open: false, tab: 'list', pinned: true, w: 380, h: 50};
   try{ Object.assign(side, JSON.parse(localStorage.getItem(PANEL_KEY) || '{}')); }catch(e){}
   const clampW = (w)=> Math.round(Math.min(Math.max(w, 300), Math.max(300, Math.min(640, window.innerWidth * 0.6))));
-  const clampH = (h)=> Math.round(Math.min(Math.max(h, 30), 85));
+  const SHEET_DETENTS = [30, 55, 90]; // iPhone : hauteurs de la feuille, en % de l'écran
+  const clampH = (h)=> SHEET_DETENTS.reduce((a, b)=> Math.abs(b - h) < Math.abs(a - h) ? b : a);
   function applySideSize(){
     document.documentElement.style.setProperty('--panel-w', clampW(side.w) + 'px');
     document.documentElement.style.setProperty('--sheet-h', clampH(side.h) + (CSS.supports('height', '1dvh') ? 'dvh' : 'vh'));
+    document.body.classList.toggle('sheet-tall', clampH(side.h) > 60);
+  }
+  const isPhone = ()=> matchMedia('(max-width: 600px)').matches;
+  // iPhone : la carte garde toute la hauteur ; son centre utile remonte au-dessus de la feuille, sans bouger ce qu'on voit
+  function updateSheetPadding(){
+    if(!map) return;
+    const bottom = isPhone() && side.open ? Math.round(window.innerHeight * clampH(side.h) / 100) : 0;
+    const p = map.getPadding();
+    if(p.bottom === bottom) return;
+    const c = map.getContainer();
+    try{
+      const ll = map.unproject([(p.left + c.clientWidth - p.right) / 2, (p.top + c.clientHeight - bottom) / 2]);
+      if(isFinite(ll.lng) && isFinite(ll.lat)) map.jumpTo({center: ll, padding: {...p, bottom}});
+      else map.jumpTo({padding: {...p, bottom}});
+    }catch(e){}
   }
   function saveSide(){ try{ localStorage.setItem(PANEL_KEY, JSON.stringify(side)); }catch(e){} }
   // La carte change de taille : MapLibre doit se recadrer, pendant et après l'animation
@@ -3927,7 +4003,7 @@
     if(!map) return;
     map.resize();
     clearTimeout(refreshMapSize.t);
-    refreshMapSize.t = setTimeout(()=> map.resize(), 300);
+    refreshMapSize.t = setTimeout(()=> map.resize(), 340);
   }
   function renderSide(){
     document.body.classList.toggle('panel-open', side.open);
@@ -3945,6 +4021,7 @@
       tab.classList.toggle('active', side.tab === t);
       tab.setAttribute('aria-selected', String(side.tab === t));
     });
+    updateSheetPadding();
     pinBtn.classList.toggle('on', side.pinned);
     pinBtn.setAttribute('aria-pressed', String(side.pinned));
     pinBtn.setAttribute('aria-label', side.pinned ? 'Désancrer le volet' : 'Ancrer le volet');
@@ -4010,8 +4087,74 @@
     });
   }
   dragResize(document.getElementById('spResize'), (ev)=>{ side.w = clampW(window.innerWidth - ev.clientX); });
-  dragResize(document.getElementById('spGrab'), (ev)=>{ side.h = clampH((window.innerHeight - ev.clientY) / window.innerHeight * 100); });
-  window.addEventListener('resize', ()=>{ applySideSize(); });
+  // iPhone : la feuille suit le doigt (poignée ou en-tête), se pose sur 30, 55 ou 90 % selon la position et l'élan,
+  // résiste au-delà de 90 %, se ferme si on la jette vers le bas. Un toucher bref sur la poignée passe à la hauteur suivante.
+  function sheetDrag(el){
+    el.addEventListener('pointerdown', (e)=>{
+      if(!isPhone() || !side.open || e.button > 0) return;
+      if(e.target.closest('button, a, input, select, textarea')) return;
+      e.preventDefault();
+      const vh = window.innerHeight, H = vh * 0.9 + 60; // hauteur de travail : marge sous l'écran pour la résistance
+      const startH = sidePanel.getBoundingClientRect().height;
+      sidePanel.classList.add('dragging');
+      sidePanel.style.height = H + 'px';
+      const place = (h)=>{ sidePanel.style.transform = `translateY(${H - h}px)`; };
+      place(startH);
+      el.setPointerCapture(e.pointerId);
+      const y0 = e.clientY, t0 = e.timeStamp;
+      let h = startH, moved = false;
+      const samples = [{t: e.timeStamp, y: e.clientY}];
+      const move = (ev)=>{
+        if(Math.abs(ev.clientY - y0) > 4) moved = true;
+        let raw = startH + (y0 - ev.clientY);
+        const top = vh * 0.9;
+        if(raw > top) raw = top + Math.min(50, (raw - top) * 0.2); // résistance au-delà de la hauteur maximale
+        h = Math.max(0, raw);
+        place(h);
+        samples.push({t: ev.timeStamp, y: ev.clientY});
+        if(samples.length > 6) samples.shift();
+      };
+      const up = (ev)=>{
+        el.removeEventListener('pointermove', move);
+        el.removeEventListener('pointerup', up);
+        el.removeEventListener('pointercancel', up);
+        try{ el.releasePointerCapture(e.pointerId); }catch(err){}
+        const recent = samples.filter(sm=> ev.timeStamp - sm.t < 100);
+        const first = recent[0] || samples[0], last = samples[samples.length - 1];
+        const v = last.t > first.t ? (first.y - last.y) / (last.t - first.t) : 0; // px/ms, positif vers le haut
+        const cur = clampH(side.h);
+        let target;
+        if(!moved && ev.timeStamp - t0 < 300 && el === spGrab) target = SHEET_DETENTS[(SHEET_DETENTS.indexOf(cur) + 1) % SHEET_DETENTS.length];
+        else{
+          const pct = h / vh * 100;
+          if(Math.abs(v) > 0.5){ // jetée : une hauteur plus loin dans le sens du geste, fermeture sous la plus basse
+            target = v > 0 ? (SHEET_DETENTS.find(d=> d > pct + 2) || SHEET_DETENTS[SHEET_DETENTS.length - 1])
+                           : ([...SHEET_DETENTS].reverse().find(d=> d < pct - 2) || 0);
+          }else target = pct < 18 ? 0 : clampH(pct); // posée : la hauteur la plus proche
+        }
+        sidePanel.classList.remove('dragging');
+        requestAnimationFrame(()=> place(target ? vh * target / 100 : 0));
+        const settle = ()=>{
+          clearTimeout(timer);
+          sidePanel.removeEventListener('transitionend', onEnd);
+          sidePanel.classList.add('dragging'); // remise à plat invisible : hauteur réelle, sans transformation
+          sidePanel.style.height = ''; sidePanel.style.transform = '';
+          if(target){ side.h = target; applySideSize(); saveSide(); renderSide(); }
+          else closeSide();
+          requestAnimationFrame(()=> sidePanel.classList.remove('dragging'));
+        };
+        const onEnd = (te)=>{ if(te.target === sidePanel && te.propertyName === 'transform') settle(); };
+        sidePanel.addEventListener('transitionend', onEnd);
+        const timer = setTimeout(settle, 560); // sans transition (mouvement réduit) ou si l'évènement manque
+      };
+      el.addEventListener('pointermove', move);
+      el.addEventListener('pointerup', up);
+      el.addEventListener('pointercancel', up);
+    });
+  }
+  const spGrab = document.getElementById('spGrab');
+  [spGrab, sidePanel.querySelector('.sp-head'), sidePanel.querySelector('.fc-head')].forEach(sheetDrag);
+  window.addEventListener('resize', ()=>{ applySideSize(); updateSheetPadding(); });
   applySideSize();
   renderSide();
 

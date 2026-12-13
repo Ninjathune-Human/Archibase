@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.18.0
+### Changé
+- Mouvement : courbes franches (sortie rapide, arrivée douce) et entrées un peu plus longues que les sorties ; le volet et la carte s'ouvrent et se referment d'un même geste ; le contenu de la fiche apparaît en fondu léger, en lecture comme en modification.
+- iPhone : la feuille du bas suit le doigt (poignée ou en-tête) et se pose sur trois hauteurs, 30, 55 et 90 % ; jetée, elle va à la hauteur suivante dans le sens du geste ; posée, à la plus proche ; elle résiste au-delà de 90 % et se ferme si on la jette vers le bas depuis la plus basse ; un toucher sur la poignée passe à la hauteur suivante.
+- iPhone : la carte garde tout l'écran sous la feuille, sans se recadrer à chaque geste ; les recentrages visent la partie visible. Commandes, légende et attribution suivent la feuille, et s'effacent quand elle est haute.
+- Suppression d'un projet ou d'une collection : immédiate, sans fenêtre de confirmation, avec « Annuler » dans le message pendant 6 secondes.
+- Messages : apparition et disparition en glissé-fondu.
+
+### Corrigé
+- Les cinq onglets du formulaire tiennent dans le volet à sa largeur par défaut ; s'il est plus étroit, l'onglet choisi reste visible.
+- La légende ne chevauche plus l'attribution de la carte.
+
 ## 1.17.0
 ### Changé
 - Fiche unique : un projet s'ouvre d'abord en lecture (photo, architecte, liens), « Modifier » passe au formulaire, « Annuler » revient à la lecture sans rien enregistrer, « Enregistrer » revient à la lecture à jour. Même fiche pour mon relevé, la sélection publiée et la base de référence.
