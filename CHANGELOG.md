@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.16.0
+### Changé
+- Carte en globe : moteur MapLibre GL JS 5 seul (Leaflet retiré). Vue du globe avec halo d'atmosphère aux petites échelles, carte plane en se rapprochant ; plan toujours nord en haut, sans rotation ni inclinaison. Réglages du fond conservés (couleurs, routes, limites, étiquettes).
+- Épingles du relevé : groupes calculés par supercluster ; en zoomant, les épingles glissent hors de leur groupe, en dézoomant elles s'y replient ; un zoom rapide reprend le mouvement en cours sans saut. Épingles masquées quand elles passent derrière le globe.
+- Base de référence : calque WebGL avec ses propres groupes (plus fluide avec des dizaines de milliers de points) ; point gris toujours touchable à 8 px près.
+- Commandes de carte redessinées (position, zoom) ; « Autour de moi » dessine la précision en mètres.
+- Sans WebGL, un message remplace la carte ; le volet reste utilisable.
+
+### Corrigé
+- iPhone : le texte du champ de recherche ne passe plus sous le bouton « + ».
+
 ## 1.15.0
 ### Changé
 - Couleurs lisibles : rouge « encre » #D42A22 pour le texte sur papier et les fonds porteurs de texte (boutons, groupes d'épingles, désormais en texte clair), rouge « lumière » #FF5A4E pour le texte sur fond sombre ; le rouge #E1332B reste celui des surfaces. Libellés gris portés à #5E5E5A, bordures « plan » à #707070 ; toutes les paires texte/fond à 4,5:1 ou plus.

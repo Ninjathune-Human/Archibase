@@ -35,7 +35,7 @@ A map to record, document and share the architecture you visit or want to see. O
 | | |
 |---|---|
 | Code d'Atlas / Atlas code | MIT, voir / see [LICENSE](LICENSE) |
-| Leaflet · Leaflet.markercluster · MapLibre GL JS · maplibre-gl-leaflet | BSD-2-Clause · MIT · BSD-3-Clause · ISC |
+| MapLibre GL JS · Supercluster | BSD-3-Clause · ISC |
 | Fond de carte / Basemap | © OpenFreeMap · © contributeurs OpenStreetMap / contributors (ODbL) |
 | Géocodage / Geocoding | Nominatim, données OpenStreetMap / data (ODbL) |
 | Base de référence / Reference base | Wikidata (CC0) |
