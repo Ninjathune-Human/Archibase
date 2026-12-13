@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.17.0
+### Changé
+- Fiche unique : un projet s'ouvre d'abord en lecture (photo, architecte, liens), « Modifier » passe au formulaire, « Annuler » revient à la lecture sans rien enregistrer, « Enregistrer » revient à la lecture à jour. Même fiche pour mon relevé, la sélection publiée et la base de référence.
+- La fiche s'ouvre dans le volet sur iPad et ordinateur, la carte reste visible et utilisable à côté ; sur iPhone, dans la feuille du bas (au moins 60 % de l'écran). La fermer rend le volet tel qu'il était.
+- Base de référence : fiche de lecture et bouton « Ajouter à mon relevé », qui crée le projet en un geste (adresse retrouvée automatiquement).
+- Sélection visible sur la carte : épingle agrandie au premier plan ; point cerclé de rouge pour un bâtiment de la base ou l'emplacement d'un nouveau projet.
+- Toucher la carte referme une fiche consultée ; pendant une modification, rien n'est perdu (message d'avertissement).
+
 ## 1.16.0
 ### Changé
 - Carte en globe : moteur MapLibre GL JS 5 seul (Leaflet retiré). Vue du globe avec halo d'atmosphère aux petites échelles, carte plane en se rapprochant ; plan toujours nord en haut, sans rotation ni inclinaison. Réglages du fond conservés (couleurs, routes, limites, étiquettes).

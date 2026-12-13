@@ -46,7 +46,7 @@
   }
   /* Socle mobile natif : zones sûres, couleur des contrôles, toucher sans flash ni délai, appui visible */
   :root{color-scheme:dark;}
-  #sidePanel, #modal, #pubView{color-scheme:light;} /* surfaces « papier » : contrôles natifs clairs */
+  #sidePanel{color-scheme:light;} /* surfaces « papier » : contrôles natifs clairs */
   html{-webkit-tap-highlight-color:transparent; -webkit-text-size-adjust:100%;}
   html, body{overscroll-behavior:none;}
   #listPanel .pj-scroll, #importPanel .wd-body, #syncPanel .wd-body, #modal, #modal .m-body, #pubViewBody, #searchResults{overscroll-behavior:contain;}
@@ -59,7 +59,7 @@
   @media (pointer: coarse){ input, textarea, select{font-size:16px !important;} }
   /* Typographie : chiffres alignés sur les compteurs, titres équilibrés sur plusieurs lignes */
   #searchCount, .sp-count, .fs-summary, .cr-count, .marker-cluster-custom, .ref-cluster, #refToggleLabel, .collection-row .cr-count, .dup-meta{font-variant-numeric:tabular-nums;}
-  h1, h2, h3, .pv-title, .vp-title, .pub-title, #modal .m-head h2{text-wrap:balance;}
+  h1, h2, h3, .pv-title, .vp-title, .pub-title, #modalTitle{text-wrap:balance;}
   *{box-sizing:border-box;}
   html,body{height:100%;margin:0;}
   body{
@@ -298,29 +298,21 @@
   }
   .pin-icon.editing{cursor:grabbing;}
 
-  /* Modal */
-  #modalOverlay{
-    position:fixed; inset:0; background:rgba(10,10,10,0.72);
-    z-index:2000; display:none; align-items:center; justify-content:center;
-    backdrop-filter:blur(2px);
+  /* Fiche unique : lecture ou modification, dans le volet (en bas sur iPhone) */
+  #sidePanel.fiche-open .sp-head{display:none;}
+  #fichePanel [hidden]{display:none !important;}
+  .fc-head{display:flex; align-items:center; gap:4px; min-height:62px; padding:9px 10px 9px 20px; border-bottom:2px solid var(--copper); flex-shrink:0;}
+  .fc-eyebrow{flex:1; min-width:0; font-family:'IBM Plex Mono'; font-size:11px; text-transform:uppercase; letter-spacing:0.06em; color:var(--gray-label); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .fc-mode{
+    min-height:34px; padding:0 14px; margin:0 4px; border:1px solid var(--paper-dim); border-radius:var(--radius-full);
+    background:#fff; color:var(--text-on-paper); font-family:'IBM Plex Sans', sans-serif; font-weight:600; font-size:13px; cursor:pointer;
+    transition:background var(--duration-fast) var(--ease-standard);
   }
-  #modalOverlay.show{display:flex;}
-  #modal{
-    width:420px; max-width:92vw; max-height:88vh; max-height:88dvh; overflow-y:auto;
-    background:var(--paper); color:var(--text-on-paper);
-    border-radius:var(--radius-lg); box-shadow:var(--shadow-lg);
-  }
-  #modal .m-head{
-    padding:16px 20px; border-bottom:2px solid var(--copper);
-    display:flex; justify-content:space-between; align-items:center;
-  }
-  #modal .m-head h2{
-    font-family:'IBM Plex Sans', sans-serif; font-size:17px; margin:0; font-weight:600;
-  }
-  #modal .m-head .m-eyebrow{
-    font-family:'IBM Plex Mono'; font-size:11px; text-transform:uppercase; letter-spacing:0.06em;
-    color:var(--gray-label); margin-bottom:3px;
-  }
+  @media (hover: hover) and (pointer: fine){ .fc-mode:hover{background:#F3F2EE;} }
+  #ficheReadActions{justify-content:flex-end; flex-shrink:0;}
+  #modal{flex:1; min-height:0; display:flex; flex-direction:column; overflow:hidden;}
+  #modal > *{flex-shrink:0;}
+  #modalTitle{font-family:'IBM Plex Sans', sans-serif; font-size:17px; margin:0; font-weight:600; padding:14px 20px 12px;}
   .m-close{
     width:44px; height:44px; display:flex; align-items:center; justify-content:center;
     background:none; border:none; border-radius:var(--radius-full); font-size:22px; cursor:pointer; color:var(--gray-label); line-height:1;
@@ -332,12 +324,9 @@
   #modalTabs{justify-content:space-between; padding:0 20px; gap:12px; overflow-x:auto; scrollbar-width:none;}
   #modalTabs::-webkit-scrollbar{display:none;}
   #modalTabs .m-tab{margin-right:0; flex-shrink:0; white-space:nowrap;}
-  #modal.tabbed{display:flex; flex-direction:column; height:min(88vh, 760px); height:min(88dvh, 760px); overflow:hidden;}
-  #modal.tabbed > *{flex-shrink:0;}
-  #modal.tabbed .m-body{flex:1 1 auto; min-height:0; overflow-y:auto;}
+  #modal .m-body{flex:1 1 auto; min-height:0; overflow-y:auto;}
   #modalBanner{
     width:100%; height:180px; overflow:hidden; background:var(--paper-dim);
-    border-bottom:2px solid var(--copper);
   }
   #modalBanner img{width:100%; height:100%; object-fit:cover; display:block;}
   #modal .m-body{padding:18px 20px;}
@@ -500,7 +489,10 @@
   /* Épingles : au-dessus de la trame ; masquées derrière le globe */
   .maplibregl-marker{z-index:400;}
   .maplibregl-marker-covered{pointer-events:none;}
-  .mk-inner{transition:opacity var(--duration-medium) var(--ease-out);}
+  .mk-inner{transition:opacity var(--duration-medium) var(--ease-out), scale var(--duration-medium) var(--ease-out);}
+  .pin-icon{transform-origin:50% 100%;}
+  .pin-icon.is-selected{scale:1.3; filter:drop-shadow(0 3px 4px rgba(0,0,0,0.6));}
+  .maplibregl-marker.mk-selected{z-index:401;}
   .marker-cluster-custom{cursor:pointer;}
 
   .marker-cluster-custom{
@@ -522,12 +514,7 @@
   #shareBtn{margin-right:0;}
 
   /* Fiche éditoriale (consultation d'un projet publié) */
-  #pubViewOverlay{position:fixed; inset:0; z-index:2000; display:none; align-items:center; justify-content:center; background:rgba(10,10,10,0.72); backdrop-filter:blur(2px);}
-  #pubViewOverlay.show{display:flex;}
-  #pubView{width:min(580px, 94vw); max-height:90vh; max-height:90dvh; display:flex; flex-direction:column; overflow:hidden; background:var(--paper); color:var(--text-on-paper); border-radius:var(--radius-lg); box-shadow:var(--shadow-lg);}
-  #pubView .m-head{padding:12px 16px 12px 24px; border-bottom:2px solid var(--copper); display:flex; justify-content:space-between; align-items:center; flex-shrink:0;}
-  #pubView .m-eyebrow{font-family:'IBM Plex Mono'; font-size:11px; text-transform:uppercase; letter-spacing:0.06em; color:var(--gray-label);}
-  #pubViewBody{overflow-y:auto; flex:1;}
+  #pubViewBody{overflow-y:auto; flex:1; min-height:0;}
   .pv-hero{aspect-ratio:3 / 2; background:var(--paper-dim);}
   .pv-hero img{width:100%; height:100%; object-fit:cover; display:block;}
   .pv-thumbs{display:flex; gap:6px; padding:8px 24px 0; overflow-x:auto; scrollbar-width:none;}
@@ -549,8 +536,6 @@
   .pv-comment{margin:0 0 10px; padding:10px 14px; border-left:2px solid var(--copper); background:#F3F2EE; font-size:15px; line-height:1.5;}
   .pv-comment span{display:block; margin-top:4px; font-family:'IBM Plex Mono'; font-size:11px; color:var(--gray-label);}
   @media (max-width: 600px){
-    #pubViewOverlay{align-items:flex-end;}
-    #pubView{width:100%; max-height:92vh; max-height:92dvh; border-radius:var(--radius-lg) var(--radius-lg) 0 0;}
     .pv-title{font-size:22px;}
   }
 
@@ -909,178 +894,11 @@
 </div>
 
 
-<div id="pubViewOverlay">
-  <article id="pubView" aria-labelledby="pvTitle">
-    <div class="m-head">
-      <div><div class="m-eyebrow">Sélection publiée</div></div>
-      <div class="m-head-actions">
-        <button class="m-close" id="pubViewShare" type="button" aria-label="Partager ce projet" title="Partager"><svg class="ico" aria-hidden="true"><use href="#i-share"/></svg></button>
-        <button class="m-close" id="pubViewClose" type="button" aria-label="Fermer"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
-      </div>
-    </div>
-    <div id="pubViewBody"></div>
-  </article>
-</div>
-
-<div id="modalOverlay">
-  <div id="modal">
-    <div class="m-head">
-      <div>
-        <div class="m-eyebrow" id="modalEyebrow">Nouveau relevé</div>
-        <h2 id="modalTitle">Ajouter un projet</h2>
-      </div>
-      <div class="m-head-actions">
-        <button class="m-close" id="shareBtn" type="button" aria-label="Partager ce projet" title="Partager" style="display:none;"><svg class="ico" aria-hidden="true"><use href="#i-share"/></svg></button>
-        <button class="m-close" id="modalClose" aria-label="Fermer"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
-      </div>
-    </div>
-
-    <div id="modalBanner" style="display:none;">
-      <img id="modalBannerImg" src="" alt="" />
-    </div>
-
-    <div class="wd-tabs" id="modalTabs" style="display:none;">
-      <button class="m-tab active" data-mtab="infos">Infos</button>
-      <button class="m-tab" data-mtab="photos">Photos</button>
-      <button class="m-tab" data-mtab="plans">Plans</button>
-      <button class="m-tab" data-mtab="comments">Commentaires</button>
-      <button class="m-tab" data-mtab="collections">Collections</button>
-    </div>
-
-    <div class="m-body">
-      <div id="m-pane-infos">
-        <div class="field">
-          <label>Nom du bâtiment / projet</label>
-          <input id="f-title" type="text" placeholder="ex. Musée des Confluences" />
-        </div>
-        <div class="field-row" style="align-items:center;">
-          <button class="wd-btn" id="autofillBtn" type="button"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg><span>Compléter automatiquement</span></button>
-        </div>
-        <div class="geocode-status" id="autofillStatus" style="margin-bottom:12px;"></div>
-        <div class="ext-links" id="f-extlinks" style="display:none;">
-          <a id="f-source-open" class="ext-link" target="_blank" rel="noopener" style="display:none;"><span id="f-source-label">Article</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2.5H9.5V8.5M9.5 2.5L2.5 9.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square"/></svg></a>
-          <a id="f-pss" class="ext-link" target="_blank" rel="noopener" style="display:none;"><span>PSS-archi</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2.5H9.5V8.5M9.5 2.5L2.5 9.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square"/></svg></a>
-          <a id="f-ai" class="ext-link" target="_blank" rel="noopener" style="display:none;"><span>archINFORM</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2.5H9.5V8.5M9.5 2.5L2.5 9.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square"/></svg></a>
-        </div>
-        <div class="field-row">
-          <div class="field">
-            <label>Architecte(s)</label>
-            <input id="f-architect" type="text" placeholder="ex. Coop Himmelb(l)au" />
-          </div>
-          <div class="field" style="max-width:130px; flex:none;">
-            <label>Année</label>
-            <input id="f-year" type="text" placeholder="ex. 2015" />
-          </div>
-        </div>
-        <div class="field">
-          <label>Adresse (pour géocodage)</label>
-          <input id="f-address" type="text" placeholder="ex. 86 Quai Perrache, 69002 Lyon" />
-          <button class="geocode-btn" id="geocodeBtn">Localiser cette adresse ↦</button>
-          <button class="geocode-btn" id="moveBtn" type="button" style="display:none; margin-left:18px;">Déplacer l'épingle ↦</button>
-          <div class="geocode-status" id="geocodeStatus"></div>
-        </div>
-        <div class="hint" id="createHint">Ou cliquez directement sur la carte pour placer l'épingle. Vous pourrez enrichir ville, photos, plans et commentaires après coup, en recliquant sur l'épingle.</div>
-
-        <div id="editOnlySections">
-          <label class="field-checkbox">
-            <input id="f-visited" type="checkbox" />
-            <span>Visité</span>
-          </label>
-          <div class="field">
-            <label>Ville / pays</label>
-            <input id="f-city" type="text" placeholder="ex. Lyon, France" />
-          </div>
-          <div class="field">
-            <label>Typologie</label>
-            <select id="f-typology">
-              <option value="">— Non renseignée —</option>
-              <option value="Musée">Musée</option>
-              <option value="Tour / gratte-ciel">Tour / gratte-ciel</option>
-              <option value="Logement">Logement</option>
-              <option value="Bureaux">Bureaux</option>
-              <option value="Équipement culturel">Équipement culturel</option>
-              <option value="Équipement sportif">Équipement sportif</option>
-              <option value="Religieux">Religieux</option>
-              <option value="Gare / transport">Gare / transport</option>
-              <option value="Infrastructure / pont">Infrastructure / pont</option>
-              <option value="Autre">Autre</option>
-            </select>
-          </div>
-          <div class="field">
-            <label>Lien vers l'article</label>
-            <div class="link-field">
-              <input id="f-source" type="text" placeholder="https://worldarchitecture.org/architecture-news/…" />
-            </div>
-          </div>
-          <div class="field">
-            <label>Notes</label>
-            <textarea id="f-notes" placeholder="Notes libres…"></textarea>
-          </div>
-        </div>
-      </div>
-
-      <div id="m-pane-photos" style="display:none;">
-        <div class="field">
-          <label>Photo d'illustration (URL)</label>
-          <input id="f-photo" type="text" placeholder="https://…jpg" />
-        </div>
-        <div class="field">
-          <label>Photos supplémentaires</label>
-          <div id="f-photos-list" class="chip-list"></div>
-          <div class="field-row">
-            <input id="f-photo-input" type="text" placeholder="URL d'une photo…" />
-            <button class="wd-btn" id="f-photo-add" type="button">Ajouter</button>
-          </div>
-        </div>
-      </div>
-
-      <div id="m-pane-plans" style="display:none;">
-        <div class="ext-links" id="f-planlinks">
-          <a id="f-archweb" class="ext-link" target="_blank" rel="noopener"><span>Plans sur Archweb</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2.5H9.5V8.5M9.5 2.5L2.5 9.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square"/></svg></a>
-        </div>
-        <div class="field">
-          <label>Plans / documents</label>
-          <div id="f-plans-list" class="link-list"></div>
-          <div class="field-row">
-            <input id="f-plan-label" type="text" placeholder="Libellé, ex. Plan RDC" style="max-width:130px; flex:none;" />
-            <input id="f-plan-url" type="text" placeholder="URL du plan ou du document…" />
-            <button class="wd-btn" id="f-plan-add" type="button">Ajouter</button>
-          </div>
-        </div>
-      </div>
-
-      <div id="m-pane-comments" style="display:none;">
-        <div class="field">
-          <label>Commentaires</label>
-          <div id="f-comments-list" class="comment-list"></div>
-          <div class="field-row">
-            <input id="f-comment-input" type="text" placeholder="Ajouter un commentaire…" />
-            <button class="wd-btn" id="f-comment-add" type="button">Ajouter</button>
-          </div>
-        </div>
-      </div>
-      <div id="m-pane-collections" style="display:none;">
-        <div class="field" id="f-collections-field">
-          <label>Collections</label>
-          <div id="f-collections-list" class="collection-chip-list"></div>
-          <div class="field-row">
-            <input id="f-collection-input" type="text" placeholder="Nouvelle collection…" />
-            <button class="wd-btn" id="f-collection-add" type="button">Créer et ajouter</button>
-          </div>
-        </div>
-        <div class="hint">Touche une pastille pour ajouter ou retirer ce projet. Pour supprimer une collection : volet <svg class="ico ico-inline" aria-hidden="true"><use href="#i-panel"/></svg> → Affichage → Collections.</div>
-      </div>
-    </div>
-    <div class="m-actions">
-      <button class="btn-danger" id="deleteBtn" style="display:none;">Supprimer ce projet</button>
-      <button class="btn-primary" id="saveBtn">Enregistrer</button>
-    </div>
-  </div>
-</div>
 
 
 
-<aside id="sidePanel" aria-label="Volet : projets, import et données" aria-hidden="true">
+
+<aside id="sidePanel" aria-label="Volet : projets, import, données et fiche" aria-hidden="true">
   <div class="sp-resize" id="spResize" title="Faire glisser pour ajuster la largeur" aria-hidden="true"></div>
   <div class="sp-grab" id="spGrab" aria-hidden="true"><span></span></div>
   <div class="sp-head">
@@ -1272,6 +1090,163 @@
       </div>
     </div>
   </div>
+  <section id="fichePanel" class="sp-pane" aria-hidden="true" aria-labelledby="modalEyebrow">
+    <div class="fc-head">
+      <div class="fc-eyebrow" id="modalEyebrow">Mon relevé</div>
+      <div class="m-head-actions">
+        <button class="m-close" id="shareBtn" type="button" aria-label="Partager ce projet" title="Partager"><svg class="ico" aria-hidden="true"><use href="#i-share"/></svg></button>
+        <button class="fc-mode" id="ficheMode" type="button">Modifier</button>
+        <button class="m-close" id="ficheClose" type="button" aria-label="Fermer la fiche"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+    </div>
+    <div id="pubViewBody"></div>
+    <div class="m-actions" id="ficheReadActions" hidden>
+      <button class="btn-primary" id="ficheAdd" type="button">Ajouter à mon relevé</button>
+    </div>
+    <div id="modal" hidden>
+      <h2 id="modalTitle">Ajouter un projet</h2>
+    <div id="modalBanner" style="display:none;">
+      <img id="modalBannerImg" src="" alt="" />
+    </div>
+
+    <div class="wd-tabs" id="modalTabs" style="display:none;">
+      <button class="m-tab active" data-mtab="infos">Infos</button>
+      <button class="m-tab" data-mtab="photos">Photos</button>
+      <button class="m-tab" data-mtab="plans">Plans</button>
+      <button class="m-tab" data-mtab="comments">Commentaires</button>
+      <button class="m-tab" data-mtab="collections">Collections</button>
+    </div>
+
+    <div class="m-body">
+      <div id="m-pane-infos">
+        <div class="field">
+          <label>Nom du bâtiment / projet</label>
+          <input id="f-title" type="text" placeholder="ex. Musée des Confluences" />
+        </div>
+        <div class="field-row" style="align-items:center;">
+          <button class="wd-btn" id="autofillBtn" type="button"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg><span>Compléter automatiquement</span></button>
+        </div>
+        <div class="geocode-status" id="autofillStatus" style="margin-bottom:12px;"></div>
+        <div class="ext-links" id="f-extlinks" style="display:none;">
+          <a id="f-source-open" class="ext-link" target="_blank" rel="noopener" style="display:none;"><span id="f-source-label">Article</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2.5H9.5V8.5M9.5 2.5L2.5 9.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square"/></svg></a>
+          <a id="f-pss" class="ext-link" target="_blank" rel="noopener" style="display:none;"><span>PSS-archi</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2.5H9.5V8.5M9.5 2.5L2.5 9.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square"/></svg></a>
+          <a id="f-ai" class="ext-link" target="_blank" rel="noopener" style="display:none;"><span>archINFORM</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2.5H9.5V8.5M9.5 2.5L2.5 9.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square"/></svg></a>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label>Architecte(s)</label>
+            <input id="f-architect" type="text" placeholder="ex. Coop Himmelb(l)au" />
+          </div>
+          <div class="field" style="max-width:130px; flex:none;">
+            <label>Année</label>
+            <input id="f-year" type="text" placeholder="ex. 2015" />
+          </div>
+        </div>
+        <div class="field">
+          <label>Adresse (pour géocodage)</label>
+          <input id="f-address" type="text" placeholder="ex. 86 Quai Perrache, 69002 Lyon" />
+          <button class="geocode-btn" id="geocodeBtn">Localiser cette adresse ↦</button>
+          <button class="geocode-btn" id="moveBtn" type="button" style="display:none; margin-left:18px;">Déplacer l'épingle ↦</button>
+          <div class="geocode-status" id="geocodeStatus"></div>
+        </div>
+        <div class="hint" id="createHint">Ou cliquez directement sur la carte pour placer l'épingle. Vous pourrez enrichir ville, photos, plans et commentaires après coup, en recliquant sur l'épingle.</div>
+
+        <div id="editOnlySections">
+          <label class="field-checkbox">
+            <input id="f-visited" type="checkbox" />
+            <span>Visité</span>
+          </label>
+          <div class="field">
+            <label>Ville / pays</label>
+            <input id="f-city" type="text" placeholder="ex. Lyon, France" />
+          </div>
+          <div class="field">
+            <label>Typologie</label>
+            <select id="f-typology">
+              <option value="">— Non renseignée —</option>
+              <option value="Musée">Musée</option>
+              <option value="Tour / gratte-ciel">Tour / gratte-ciel</option>
+              <option value="Logement">Logement</option>
+              <option value="Bureaux">Bureaux</option>
+              <option value="Équipement culturel">Équipement culturel</option>
+              <option value="Équipement sportif">Équipement sportif</option>
+              <option value="Religieux">Religieux</option>
+              <option value="Gare / transport">Gare / transport</option>
+              <option value="Infrastructure / pont">Infrastructure / pont</option>
+              <option value="Autre">Autre</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Lien vers l'article</label>
+            <div class="link-field">
+              <input id="f-source" type="text" placeholder="https://worldarchitecture.org/architecture-news/…" />
+            </div>
+          </div>
+          <div class="field">
+            <label>Notes</label>
+            <textarea id="f-notes" placeholder="Notes libres…"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div id="m-pane-photos" style="display:none;">
+        <div class="field">
+          <label>Photo d'illustration (URL)</label>
+          <input id="f-photo" type="text" placeholder="https://…jpg" />
+        </div>
+        <div class="field">
+          <label>Photos supplémentaires</label>
+          <div id="f-photos-list" class="chip-list"></div>
+          <div class="field-row">
+            <input id="f-photo-input" type="text" placeholder="URL d'une photo…" />
+            <button class="wd-btn" id="f-photo-add" type="button">Ajouter</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="m-pane-plans" style="display:none;">
+        <div class="ext-links" id="f-planlinks">
+          <a id="f-archweb" class="ext-link" target="_blank" rel="noopener"><span>Plans sur Archweb</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2.5H9.5V8.5M9.5 2.5L2.5 9.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square"/></svg></a>
+        </div>
+        <div class="field">
+          <label>Plans / documents</label>
+          <div id="f-plans-list" class="link-list"></div>
+          <div class="field-row">
+            <input id="f-plan-label" type="text" placeholder="Libellé, ex. Plan RDC" style="max-width:130px; flex:none;" />
+            <input id="f-plan-url" type="text" placeholder="URL du plan ou du document…" />
+            <button class="wd-btn" id="f-plan-add" type="button">Ajouter</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="m-pane-comments" style="display:none;">
+        <div class="field">
+          <label>Commentaires</label>
+          <div id="f-comments-list" class="comment-list"></div>
+          <div class="field-row">
+            <input id="f-comment-input" type="text" placeholder="Ajouter un commentaire…" />
+            <button class="wd-btn" id="f-comment-add" type="button">Ajouter</button>
+          </div>
+        </div>
+      </div>
+      <div id="m-pane-collections" style="display:none;">
+        <div class="field" id="f-collections-field">
+          <label>Collections</label>
+          <div id="f-collections-list" class="collection-chip-list"></div>
+          <div class="field-row">
+            <input id="f-collection-input" type="text" placeholder="Nouvelle collection…" />
+            <button class="wd-btn" id="f-collection-add" type="button">Créer et ajouter</button>
+          </div>
+        </div>
+        <div class="hint">Touche une pastille pour ajouter ou retirer ce projet. Pour supprimer une collection : volet <svg class="ico ico-inline" aria-hidden="true"><use href="#i-panel"/></svg> → Affichage → Collections.</div>
+      </div>
+    </div>
+    <div class="m-actions">
+      <button class="btn-danger" id="deleteBtn" style="display:none;">Supprimer ce projet</button>
+      <button class="btn-primary" id="saveBtn">Enregistrer</button>
+    </div>
+    </div>
+  </section>
 </aside>
 
 
@@ -1581,6 +1556,24 @@
       moveTo(it, to);
     });
     pinLeafKey = leafKey;
+    applySelected();
+  }
+
+  // Sélection : épingle agrandie, ou point (base de référence, emplacement d'un nouveau projet)
+  let selectedPinKey = null, selectedLngLat = null;
+  function setSelected(sel){
+    selectedPinKey = sel && sel.pin || null;
+    selectedLngLat = sel && sel.lngLat || null;
+    applySelected();
+    if(map && overlaysReady) map.getSource('sel').setData({type: 'FeatureCollection', features: selectedLngLat
+      ? [{type: 'Feature', geometry: {type: 'Point', coordinates: selectedLngLat}, properties: {}}] : []});
+  }
+  function applySelected(){
+    pinItems.forEach(it=>{
+      const on = !it.leaving && !it.f.properties.cluster && it.f.properties.k === selectedPinKey;
+      it.inner.classList.toggle('is-selected', on);
+      it.marker.getElement().classList.toggle('mk-selected', on);
+    });
   }
 
   function createPin(key, n, start){
@@ -1653,6 +1646,7 @@
   function onPinClick(key){
     const it = pinItems.get(key);
     if(!it || it.leaving) return;
+    if(!it.f.properties.cluster && !moving && ficheLocked()) return;
     const pr = it.f.properties;
     if(pr.cluster){ // « Touche un groupe pour zoomer dessus »
       map.easeTo({center: it.f.geometry.coordinates, zoom: Math.min(pinIndex.getClusterExpansionZoom(pr.cluster_id), 18)});
@@ -1864,9 +1858,7 @@
     });
 
     document.addEventListener('keydown', (e)=>{
-      if(e.key !== 'Escape') return;
-      if(placingNew) exitPlacingMode();
-      else if(modalOverlay.classList.contains('show')) closeModal();
+      if(e.key === 'Escape' && placingNew) exitPlacingMode();
     });
   }
 
@@ -1891,9 +1883,13 @@
       paint: {'text-color': '#9A9A9A'}});
     map.addLayer({id: 'ref-points', type: 'circle', source: 'ref', filter: ['!', ['has', 'point_count']], layout: {visibility: 'none'},
       paint: {'circle-radius': 4, 'circle-color': '#9A9A9A', 'circle-stroke-color': '#0A0A0A', 'circle-stroke-width': 1}});
+    map.addSource('sel', {type: 'geojson', data: empty});
+    map.addLayer({id: 'sel-point', type: 'circle', source: 'sel',
+      paint: {'circle-radius': 7, 'circle-color': '#9A9A9A', 'circle-stroke-color': '#E1332B', 'circle-stroke-width': 3}});
     overlaysReady = true;
     rebuildReferenceLayer();
     showMe();
+    setSelected(selectedPinKey ? {pin: selectedPinKey} : selectedLngLat ? {lngLat: selectedLngLat} : null);
   }
 
   // Point gris ou groupe de la base sous le doigt (cible tactile élargie à 8 px)
@@ -1913,7 +1909,7 @@
     if(f.properties.cluster){
       map.getSource('ref').getClusterExpansionZoom(f.properties.cluster_id)
         .then(z=> map.easeTo({center: f.geometry.coordinates, zoom: Math.min(z, 18)})).catch(()=>{});
-    }else openReferenceItem(f.properties.i);
+    }else if(!ficheLocked()) openReferenceItem(f.properties.i);
   }
 
   function enterPlacingMode(){
@@ -1938,7 +1934,6 @@
   }
 
   // ---- Modal ----
-  const modalOverlay = document.getElementById('modalOverlay');
   const fTitle = document.getElementById('f-title');
   const fArchitect = document.getElementById('f-architect');
   const fYear = document.getElementById('f-year');
@@ -2276,33 +2271,29 @@
   function openCreateModal(latlng){
     document.getElementById('moveBtn').style.display = 'none';
     editingId = null;
-    document.getElementById('shareBtn').style.display = 'none';
     pendingWikidataId = null;
     placeExtRow(false);
     setExtLinks({pss: '', ai: ''}, document.getElementById('f-pss'), document.getElementById('f-ai'), document.getElementById('f-extlinks'));
     autofillQid = null;
     clearForm();
     document.getElementById('saveBtn').textContent = 'Enregistrer';
-    document.getElementById('modalEyebrow').textContent = 'Nouveau relevé';
     document.getElementById('modalTitle').textContent = 'Ajouter un projet';
     document.getElementById('deleteBtn').style.display = 'none';
     editOnlySections.style.display = 'none';
     createHint.style.display = '';
     modalTabs.style.display = 'none';
-    document.getElementById('modal').classList.remove('tabbed');
-    document.getElementById('m-pane-photos').style.display = 'none';
-    document.getElementById('m-pane-plans').style.display = 'none';
-    document.getElementById('m-pane-comments').style.display = 'none';
-    document.getElementById('m-pane-infos').style.display = '';
+    switchModalTab('infos');
+    fiche.p = null;
+    showFiche('new', 'edit');
     pendingLatLng = latlng || null;
-    modalOverlay.classList.add('show');
+    setSelected(latlng ? {lngLat: [latlng.lng, latlng.lat]} : null);
     fTitle.focus();
     if(latlng){
       geocodeStatus.textContent = "Recherche de l'adresse…";
       const requestedLatLng = latlng;
       reverseGeocode(latlng.lat, latlng.lng).then(address=>{
         // n'applique le résultat que si la fiche est toujours ouverte sur ce même point
-        if(modalOverlay.classList.contains('show') && pendingLatLng === requestedLatLng){
+        if(isEditOpen() && pendingLatLng === requestedLatLng){
           if(address){ fAddress.value = address; geocodeStatus.textContent = 'Adresse détectée automatiquement — modifiable.'; }
           else{ geocodeStatus.textContent = ''; }
         }
@@ -2311,21 +2302,81 @@
   }
 
 
-  function openEditModal(id){
+  // ---- Fiche unique : lecture ou modification, dans le volet (iPad, ordinateur) ou la feuille (iPhone) ----
+  // kind : 'own' (mon relevé), 'pub' (sélection publiée), 'ref' (base de référence), 'new' (création)
+  const fiche = {open: false, kind: null, mode: 'read', p: null, back: null};
+  function isFicheOpen(){ return fiche.open; }
+  function isEditOpen(){ return fiche.open && fiche.mode === 'edit'; }
+  function isPubViewOpen(){ return fiche.open && fiche.mode === 'read'; }
+  // Une modification en cours n'est jamais perdue par un toucher sur la carte
+  function ficheLocked(){
+    if(!isEditOpen()) return false;
+    showToast('Enregistre ou annule la modification en cours.');
+    return true;
+  }
+  function showFiche(kind, mode){
+    if(!fiche.open) fiche.back = {open: side.open, tab: side.tab, h: side.h};
+    fiche.open = true; fiche.kind = kind; fiche.mode = mode;
+    const wasOpen = side.open;
+    side.open = true;
+    if(matchMedia('(max-width: 600px)').matches && side.h < 60){ side.h = 60; applySideSize(); } // iPhone : la fiche a besoin de hauteur
+    renderFiche(); renderSide();
+    if(!wasOpen) refreshMapSize();
+  }
+  function renderFiche(){
+    const edit = fiche.mode === 'edit';
+    document.getElementById('pubViewBody').hidden = edit;
+    document.getElementById('ficheReadActions').hidden = edit || fiche.kind !== 'ref';
+    document.getElementById('modal').hidden = !edit;
+    document.getElementById('modalEyebrow').textContent = fiche.kind === 'new' ? 'Nouveau relevé'
+      : fiche.kind === 'ref' ? 'Base de référence'
+      : fiche.kind === 'pub' ? 'Sélection publiée'
+      : edit ? 'Modifier le relevé' : 'Mon relevé';
+    const modeBtn = document.getElementById('ficheMode');
+    modeBtn.hidden = fiche.kind !== 'own';
+    modeBtn.textContent = edit ? 'Annuler' : 'Modifier';
+    document.getElementById('shareBtn').hidden = !(fiche.kind === 'own' || fiche.kind === 'pub') || edit;
+  }
+  // Ferme la fiche sans toucher au volet
+  function dropFiche(){
+    if(!fiche.open) return;
+    fiche.open = false; fiche.p = null;
+    setSelected(null);
+    if(currentShareId){ currentShareId = null; writeHash(); }
+    pendingLatLng = null; editingId = null; pendingWikidataId = null;
+  }
+  // Ferme la fiche et rend le volet tel qu'il était avant elle
+  function closeFiche(){
+    if(!fiche.open) return;
+    const b = fiche.back; fiche.back = null;
+    dropFiche();
+    if(b && b.h !== side.h){ side.h = b.h; applySideSize(); }
+    if(b && b.open) openSide(b.tab);
+    else { side.open = false; renderSide(); refreshMapSize(); }
+  }
+  function closeModal(){ closeFiche(); }
+  function closePubView(){ closeFiche(); }
+
+  // Projet de mon relevé : lecture par défaut, « Modifier » pour le formulaire
+  function openEditModal(id, mode){
     const p = projects.find(x=>x.id===id);
     if(!p) return;
     editingId = id;
     fillModal(p);
-    document.getElementById('modalEyebrow').textContent = 'Modifier le relevé';
     document.getElementById('deleteBtn').style.display = 'inline';
-    currentShareId = p.id; writeHash();
-    document.getElementById('shareBtn').style.display = '';
     document.getElementById('moveBtn').style.display = syncConfig ? '' : 'none';
     placeExtRow(true);
+    renderReadCard(p, 'own', mode || 'read');
     showExtLinks(p, document.getElementById('f-pss'), document.getElementById('f-ai'), document.getElementById('f-extlinks'));
     showArchweb(p, document.getElementById('f-archweb'));
-    modalOverlay.classList.add('show');
   }
+  document.getElementById('ficheMode').onclick = ()=>{
+    if(fiche.kind !== 'own' || !fiche.p) return;
+    if(fiche.mode === 'read'){ fillModal(fiche.p); fiche.mode = 'edit'; }
+    else { fiche.mode = 'read'; }  // Annuler : le formulaire sera rechargé à la prochaine modification
+    renderFiche();
+  };
+  document.getElementById('ficheClose').onclick = closeFiche;
 
   // ---- Liens externes : PSS-archi (Wikidata P1838), archINFORM (P5383), recherche de plans sur Archweb ----
   // Identifiants lus dans la base de référence, sinon demandés à Wikidata une seule fois par bâtiment.
@@ -2451,16 +2502,16 @@
     setArchweb(el, p.title, state);
   }
 
-  // ---- Fiche éditoriale : consultation d'un projet publié ----
-  const pvOverlay = document.getElementById('pubViewOverlay');
-  function isPubViewOpen(){ return pvOverlay.classList.contains('show'); }
+  // ---- Fiche de lecture : projet du relevé, de la sélection publiée ou de la base de référence ----
   function largeImg(u){ return /commons\.wikimedia\.org\/wiki\/Special:FilePath\//.test(u) && !/[?&]width=/.test(u) ? u + (u.includes('?') ? '&' : '?') + 'width=1280' : u; }
   function mapsUrl(p){
     const apple = /iPhone|iPad|Macintosh/.test(navigator.userAgent);
     return apple ? `https://maps.apple.com/?q=${encodeURIComponent(p.title || '')}&ll=${p.lat},${p.lng}`
                  : `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`;
   }
-  function openPublishedItem(p){
+  function openPublishedItem(p){ renderReadCard(p, 'pub', 'read'); }
+  function renderReadCard(p, kind, mode){
+    if(kind !== 'own'){ editingId = null; pendingWikidataId = null; }
     const imgs = (p.images && p.images.length) ? p.images : (p.image ? [p.image] : []);
     const kicker = [p.typology, p.city].filter(Boolean).join(' · ');
     const byline = [p.architect, p.year].filter(Boolean).join(' — ');
@@ -2496,21 +2547,13 @@
       };
     });
     body.scrollTop = 0;
+    fiche.p = p;
     currentShareId = p.id; writeHash();
-    pvOverlay.classList.add('show');
+    showFiche(kind, mode);
+    setSelected(kind === 'ref' ? {lngLat: [p.lng, p.lat]} : {pin: (kind === 'pub' ? 'pub:' : '') + p.id});
     showExtLinks(p, document.getElementById('pvPss'), document.getElementById('pvAi'), null);
     showArchweb(p, document.getElementById('pvArchweb'));
-    if(!matchMedia('(pointer: coarse)').matches) document.getElementById('pubViewClose').focus(); // au doigt, pas de cadre de focus à l'ouverture
   }
-  function closePubView(){
-    if(!isPubViewOpen()) return;
-    pvOverlay.classList.remove('show');
-    if(currentShareId){ currentShareId = null; writeHash(); }
-  }
-  document.getElementById('pubViewClose').onclick = closePubView;
-  pvOverlay.addEventListener('click', (e)=>{ if(e.target === pvOverlay) closePubView(); });
-  document.addEventListener('keydown', (e)=>{ if(e.key === 'Escape') closePubView(); });
-  document.getElementById('pubViewShare').onclick = ()=> shareProject(document.getElementById('pvTitle') ? document.getElementById('pvTitle').textContent : 'Atlas');
 
   function fillModal(p){
     pendingWikidataId = null;
@@ -2533,18 +2576,8 @@
     editOnlySections.style.display = 'block';
     createHint.style.display = 'none';
     modalTabs.style.display = '';
-    document.getElementById('modal').classList.add('tabbed');
     switchModalTab('infos');
   }
-
-  function closeModal(){
-    modalOverlay.classList.remove('show');
-    if(currentShareId){ currentShareId = null; writeHash(); }
-    pendingLatLng = null; editingId = null; pendingWikidataId = null;
-  }
-
-  document.getElementById('modalClose').onclick = closeModal;
-  modalOverlay.addEventListener('click', (e)=>{ if(e.target===modalOverlay) closeModal(); });
 
   document.getElementById('geocodeBtn').onclick = async ()=>{
     const q = fAddress.value.trim();
@@ -2592,6 +2625,8 @@
       await persist();
       rebuildMarkers();
       showToast('Projet mis à jour.');
+      openEditModal(p.id, 'read');
+      return;
     }else{
       if(!pendingLatLng){
         showToast('Cliquez sur la carte ou géocodez une adresse pour placer l\'épingle.');
@@ -2611,9 +2646,9 @@
       rebuildMarkers();
       if(pendingWikidataId) rebuildReferenceLayer(); // le point gris devient une épingle personnelle
       focusOn(p.lat, p.lng, 11);
-      showToast('Projet ajouté — cliquez sur l\'épingle pour enrichir ville, plans, commentaires…');
+      showToast('Projet ajouté.');
+      openEditModal(p.id, 'read');
     }
-    closeModal();
   };
 
   document.getElementById('deleteBtn').onclick = async ()=>{
@@ -3557,22 +3592,35 @@
   function openReferenceItem(i){
     const r = refRows[i];
     if(placingNew) exitPlacingMode();
-    openCreateModal({lat: r[4], lng: r[5]});
-    pendingWikidataId = 'Q' + r[0];
-    fTitle.value = r[1];
-    fArchitect.value = r[2];
-    fYear.value = r[3] ? String(r[3]) : '';
-    fPhoto.value = refImageUrl(r[6], 1280);
-    updateModalBanner();
-    fTitle.blur(); // pas de clavier qui surgit sur iPad pour une simple consultation
-    document.getElementById('modalEyebrow').textContent = 'Base de référence';
-    document.getElementById('modalTitle').textContent = r[1];
-    document.getElementById('saveBtn').textContent = 'Ajouter à mon relevé';
     const qid = 'Q' + r[0];
-    const show = (ids)=>{ if(pendingWikidataId === qid) setExtLinks(ids, document.getElementById('f-pss'), document.getElementById('f-ai'), document.getElementById('f-extlinks')); };
-    if(r.length > 8) show({pss: r[7] || '', ai: r[8] || ''}); // base récente : identifiants déjà présents
-    else extIdsFor({wikidataId: qid}).then(show);              // base plus ancienne : demandés à Wikidata
+    const img = refImageUrl(r[6], 1280);
+    if(r.length > 8 && !extCache.has(qid)) extCache.set(qid, {pss: r[7] || '', ai: r[8] || ''}); // base récente : identifiants déjà présents
+    fiche.refIndex = i;
+    renderReadCard({id: 'ref:' + qid, title: r[1], architect: r[2], year: r[3] ? String(r[3]) : '', lat: r[4], lng: r[5],
+      image: img, images: img ? [img] : [], wikidataId: qid, source: 'https://www.wikidata.org/wiki/' + qid}, 'ref', 'read');
   }
+  // « Ajouter à mon relevé » : le point gris devient une épingle, la fiche passe en lecture du projet
+  document.getElementById('ficheAdd').onclick = async ()=>{
+    const r = fiche.kind === 'ref' && refRows ? refRows[fiche.refIndex] : null;
+    if(!r) return;
+    const btn = document.getElementById('ficheAdd');
+    btn.disabled = true; btn.textContent = 'Ajout…';
+    const address = await Promise.race([reverseGeocode(r[4], r[5]), new Promise(res=> setTimeout(()=> res(''), 4000))]);
+    btn.disabled = false; btn.textContent = 'Ajouter à mon relevé';
+    if(fiche.kind !== 'ref' || refRows[fiche.refIndex] !== r) return; // fiche changée entre-temps
+    const img = refImageUrl(r[6], 1280);
+    const p = {
+      id: uid(), title: r[1], architect: r[2], year: r[3] ? String(r[3]) : '', city: '', typology: '',
+      address, lat: r[4], lng: r[5], image: img, images: img ? [img] : [], plans: [], comments: [], collectionIds: [],
+      source: 'https://www.wikidata.org/wiki/Q' + r[0], notes: '', visited: false, wikidataId: 'Q' + r[0]
+    };
+    projects.push(p);
+    await persist();
+    rebuildMarkers();
+    rebuildReferenceLayer(); // le point gris devient une épingle personnelle
+    showToast('Ajouté à ton relevé.');
+    openEditModal(p.id, 'read');
+  };
 
   function findReferenceByTitle(title){
     if(!refRows) return null;
@@ -3883,10 +3931,14 @@
   }
   function renderSide(){
     document.body.classList.toggle('panel-open', side.open);
+    sidePanel.classList.toggle('fiche-open', side.open && fiche.open);
+    const fp = document.getElementById('fichePanel');
+    fp.classList.toggle('open', side.open && fiche.open);
+    fp.setAttribute('aria-hidden', String(!(side.open && fiche.open)));
     sidePanel.setAttribute('aria-hidden', String(!side.open));
     panelBtn.setAttribute('aria-expanded', String(side.open));
     [['list', 'listPanel', 'tabList'], ['import', 'importPanel', 'tabImport'], ['sync', 'syncPanel', 'tabSync']].forEach(([t, paneId, tabId])=>{
-      const on = side.open && side.tab === t;
+      const on = side.open && !fiche.open && side.tab === t;
       const pane = document.getElementById(paneId), tab = document.getElementById(tabId);
       pane.classList.toggle('open', on);
       pane.setAttribute('aria-hidden', String(!on));
@@ -3899,6 +3951,7 @@
     pinBtn.title = side.pinned ? 'Volet ancré : toucher pour le désancrer' : 'Volet non ancré : toucher pour l\'ancrer';
   }
   function openSide(tab){
+    dropFiche(); // un onglet demandé remplace la fiche
     const wasOpen = side.open;
     if(tab) side.tab = tab;
     side.open = true;
@@ -3910,6 +3963,7 @@
     if(!wasOpen) refreshMapSize();
   }
   function closeSide(){
+    if(fiche.open){ fiche.back = null; closeFiche(); return; }
     if(!side.open) return;
     side.open = false;
     renderSide(); saveSide(); refreshMapSize();
@@ -3927,7 +3981,9 @@
   document.getElementById('sideClose').onclick = closeSide;
   pinBtn.onclick = ()=>{ side.pinned = !side.pinned; renderSide(); saveSide(); showToast(side.pinned ? 'Volet ancré.' : 'Volet désancré : il se refermera après usage.'); };
   document.addEventListener('keydown', (e)=>{
-    if(e.key === 'Escape' && side.open && !modalOverlay.classList.contains('show') && !(typeof isPubViewOpen === 'function' && isPubViewOpen())) closeSide();
+    if(e.key !== 'Escape' || moving) return;
+    if(fiche.open) closeFiche();
+    else if(side.open) closeSide();
   });
 
   // Largeur réglable (ordinateur, iPad) et hauteur réglable (iPhone), mémorisées
@@ -4009,7 +4065,7 @@
   // Met l'adresse à jour sans créer d'entrée dans l'historique (le bouton Retour reste utile)
   function writeHash(){
     const parts = [];
-    if(currentShareId) parts.push('projet=' + encodeURIComponent(currentShareId));
+    if(currentShareId && !currentShareId.startsWith('ref:')) parts.push('projet=' + encodeURIComponent(currentShareId));
     const q = (document.getElementById('search').value || '').trim();
     if(q) parts.push('q=' + encodeURIComponent(q));
     try{ history.replaceState(null, '', location.pathname + location.search + (parts.length ? '#' + parts.join('&') : '')); }catch(e){}
@@ -4018,7 +4074,7 @@
     const {projet, q} = readHash();
     const search = document.getElementById('search');
     if(q && search.value !== q){ search.value = q; runSearch(q); }
-    if(!projet || ((modalOverlay.classList.contains('show') || isPubViewOpen()) && currentShareId === projet)) return;
+    if(!projet || (isFicheOpen() && currentShareId === projet)) return;
     const own = projects.find(p=> p.id === projet);
     const pub = !own && published && Array.isArray(published.projects) ? published.projects.find(p=> p.id === projet) : null;
     const target = own || pub;
@@ -4028,7 +4084,7 @@
   }
   window.addEventListener('hashchange', handleHash);
 
-  document.getElementById('shareBtn').onclick = ()=> shareProject(fTitle.value || 'Atlas');
+  document.getElementById('shareBtn').onclick = ()=> shareProject(fiche.p && fiche.p.title || 'Atlas');
   async function shareProject(title){
     if(!currentShareId) return;
     const url = location.origin + location.pathname + '#projet=' + encodeURIComponent(currentShareId);
@@ -4471,7 +4527,11 @@
         fitPoints(projects.map(p=> [p.lat, p.lng]), 0.4, null, true);
       }
       loadReference(); // sans await : la carte personnelle s'affiche sans attendre la référence
-      if(map) map.on('click', (e)=>{ if(!e.defaultPrevented && side.open && !side.pinned && !placingNew && !modalOverlay.classList.contains('show')) closeSide(); });
+      if(map) map.on('click', (e)=>{
+        if(e.defaultPrevented || placingNew) return;
+        if(fiche.open){ if(!isEditOpen()) closeFiche(); return; } // toucher la carte referme la fiche consultée
+        if(side.open && !side.pinned) closeSide();
+      });
       if(side.open && side.pinned) openSide(side.tab === 'sync' ? 'list' : side.tab); else { side.open = false; renderSide(); } // volet ancré : rouvert tel qu'on l'a laissé
       handleHash();
       loadPublished().then(handleHash);
