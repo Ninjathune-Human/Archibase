@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.15.0
+### Changé
+- Couleurs lisibles : rouge « encre » #D42A22 pour le texte sur papier et les fonds porteurs de texte (boutons, groupes d'épingles, désormais en texte clair), rouge « lumière » #FF5A4E pour le texte sur fond sombre ; le rouge #E1332B reste celui des surfaces. Libellés gris portés à #5E5E5A, bordures « plan » à #707070 ; toutes les paires texte/fond à 4,5:1 ou plus.
+- Voiles des fenêtres et attribution de la carte en noir neutre (dernier reste de l'ancienne palette bleu marine).
+- Typographie : six tailles (11, 13, 15, 17, 22 et 28 px) au lieu de treize, 16 px pour les champs au toucher ; capitales en mono à +0,06 em, grands titres resserrés ; chiffres alignés sur les compteurs ; titres équilibrés sur plusieurs lignes ; polices préchargées.
+- Libellés « worldarchitecture.org » retirés (sous-titre du logo, champ du lien) ; sur iPad, la barre du haut tient de nouveau sur une ligne volet ouvert.
+- Au doigt, la fiche publiée s'ouvre sans cadre de focus sur le bouton de fermeture.
+
 ## 1.14.0
 ### Changé
 - Socle mobile natif (iPhone, iPad) : zones sûres actives sous l'encoche et au-dessus de la barre d'accueil (`viewport-fit=cover`), couleur de la barre du navigateur, contrôles natifs sombres sur la carte et clairs sur le papier.
