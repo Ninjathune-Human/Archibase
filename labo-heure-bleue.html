@@ -1,0 +1,654 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#060A13">
+<title>Atlas, laboratoire : l'heure bleue</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css">
+<style>
+  :root{
+    --nuit:#060A13; --encre:#0B1322; --outremer:#102446; --bleu:#6FA0FF; --or:#F3C77B; --washi:#F1EDE4; --vermillon:#E8402A;
+    --texte:#EDEAE3; --texte-2:#AEB7C8; --fil:rgba(241,237,228,0.14);
+    --verre:rgba(11,19,34,0.74);
+    --ease-out:cubic-bezier(0.23,1,0.32,1); --ease-feuille:cubic-bezier(0.32,0.72,0,1);
+    color-scheme:dark;
+  }
+  *{box-sizing:border-box;}
+  html{-webkit-tap-highlight-color:transparent; -webkit-text-size-adjust:100%;}
+  html,body{height:100%; margin:0; overscroll-behavior:none; background:var(--nuit); color:var(--texte); font-family:'Instrument Sans','Helvetica Neue',Arial,sans-serif;}
+  button,label,input{touch-action:manipulation;}
+  button{-webkit-user-select:none; user-select:none; font:inherit; color:inherit;}
+  button:not(:disabled):active{scale:0.96;}
+  :focus-visible{outline:2px solid var(--bleu); outline-offset:2px;}
+  #map{position:absolute; inset:0; background:var(--nuit);}
+  .verre{background:var(--verre); border:1px solid var(--fil); backdrop-filter:blur(22px) saturate(1.5); -webkit-backdrop-filter:blur(22px) saturate(1.5);}
+  @media (prefers-reduced-transparency: reduce){ .verre{background:var(--encre); backdrop-filter:none; -webkit-backdrop-filter:none;} }
+  .mono{font-family:'IBM Plex Mono',monospace;}
+
+  #bar{position:absolute; top:calc(16px + env(safe-area-inset-top,0px)); left:calc(16px + env(safe-area-inset-left,0px)); right:16px; display:flex; flex-wrap:wrap; gap:12px; align-items:center; pointer-events:none; z-index:5;}
+  #bar > *{pointer-events:auto;}
+  #marque{display:flex; align-items:center; gap:12px; height:52px; padding:0 20px 0 12px; border-radius:999px;}
+  #marque span{font-weight:500; font-size:15px; letter-spacing:0.32em; margin-right:-0.32em;}
+  #marque em{font-style:normal; font-size:11px; letter-spacing:0.1em; text-transform:uppercase; color:var(--texte-2); margin-left:16px;}
+  #heure{display:flex; align-items:center; gap:10px; height:52px; padding:0 18px; border-radius:999px; border-color:rgba(243,199,123,0.35); color:var(--or); font-size:12px; letter-spacing:0.04em; font-variant-numeric:tabular-nums;}
+  #heure svg{width:16px; height:16px; flex-shrink:0;}
+
+  #panneau{position:absolute; z-index:6; right:16px; top:calc(84px + env(safe-area-inset-top,0px)); width:320px; max-height:calc(100dvh - 116px); overflow-y:auto; overscroll-behavior:contain; border-radius:22px; padding:6px 20px 18px;}
+  #replier{width:100%; min-height:48px; display:flex; align-items:center; justify-content:space-between; background:none; border:none; padding:0; cursor:pointer; font-size:11px; letter-spacing:0.1em; text-transform:uppercase; color:var(--texte-2);}
+  #replier svg{width:18px; height:18px; transition:rotate 200ms var(--ease-out);}
+  #panneau.replie #replier svg{rotate:180deg;}
+  #panneau.replie #reglages{display:none;}
+  .groupe{padding:14px 0; border-top:1px solid var(--fil); display:flex; flex-direction:column; gap:12px;}
+  .groupe h2{margin:0; font-family:'Instrument Serif',Georgia,serif; font-weight:400; font-size:22px; line-height:1.1;}
+  .aide{margin:0; font-size:13px; line-height:1.45; color:var(--texte-2);}
+  .ligne{display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:44px;}
+  .ligne label{font-size:15px;}
+  .seg{display:flex; padding:3px; background:rgba(241,237,228,0.08); border-radius:12px;}
+  .seg button{flex:1; min-height:38px; border:none; background:none; border-radius:9px; font-size:14px; color:var(--texte-2); cursor:pointer; transition:background 150ms var(--ease-out), color 150ms var(--ease-out);}
+  .seg button[aria-pressed="true"]{background:var(--washi); color:#0D1422; font-weight:600;}
+  input[type=range]{width:100%; height:44px; margin:0; accent-color:var(--or); background:none;}
+  .bouton{min-height:38px; padding:0 14px; border-radius:999px; border:1px solid var(--fil); background:none; font-size:13px; font-weight:600; cursor:pointer;}
+  .bouton[aria-pressed="true"]{border-color:var(--or); color:var(--or);}
+  /* Interrupteur */
+  .inter{position:relative; width:52px; height:32px; flex-shrink:0; border-radius:999px; border:none; background:rgba(241,237,228,0.16); cursor:pointer; transition:background 200ms var(--ease-out);}
+  .inter::after{content:''; position:absolute; top:3px; left:3px; width:26px; height:26px; border-radius:50%; background:var(--washi); transition:translate 200ms var(--ease-out);}
+  .inter[aria-checked="true"]{background:var(--or);}
+  .inter[aria-checked="true"]::after{translate:20px 0;}
+  .mesures{display:grid; grid-template-columns:1fr auto; gap:6px 12px; font-size:12px; color:var(--texte-2); font-variant-numeric:tabular-nums;}
+  .mesures b{font-weight:500; color:var(--texte); text-align:right;}
+
+  /* Marques sur la carte */
+  .marque{width:44px; height:44px; padding:0; border:none; background:none; display:flex; align-items:center; justify-content:center; cursor:pointer;}
+  .marque i{width:10px; height:10px; border-radius:50%; background:var(--washi); box-shadow:0 0 0 2px var(--encre), 0 0 12px rgba(241,237,228,0.55); transition:scale 200ms var(--ease-out);}
+  .marque.visite i{background:var(--or); box-shadow:0 0 0 2px var(--encre), 0 0 14px rgba(243,199,123,0.7);}
+  .marque.choisie i{width:12px; height:12px; border-radius:0; background:var(--vermillon); box-shadow:0 0 0 1.5px var(--washi), 0 0 22px var(--vermillon);}
+  .marque.choisie::before, .marque.choisie::after{content:''; position:absolute; background:rgba(241,237,228,0.55); pointer-events:none;}
+  .marque.choisie::before{width:52px; height:1px;} .marque.choisie::after{width:1px; height:52px;}
+  .marque .nom{display:none; position:absolute; right:calc(50% + 14px); bottom:calc(50% + 12px); white-space:nowrap; padding:6px 13px; border-radius:999px; background:rgba(11,19,34,0.82); border:1px solid rgba(241,237,228,0.18); font-family:'Instrument Serif',Georgia,serif; font-size:17px; color:var(--washi);}
+  .marque.choisie .nom{display:block;}
+  .maplibregl-marker{z-index:2;} .maplibregl-marker:has(.choisie){z-index:3;}
+  .maplibregl-marker-covered{pointer-events:none;}
+  .maplibregl-ctrl-attrib{background:rgba(6,10,19,0.7) !important; color:var(--texte-2); font-family:'IBM Plex Mono',monospace; font-size:11px;}
+  .maplibregl-ctrl-attrib a{color:var(--texte) !important;}
+  .maplibregl-ctrl-attrib-button{filter:invert(1);}
+  .zoom{position:absolute; z-index:5; left:calc(16px + env(safe-area-inset-left,0px)); bottom:calc(16px + env(safe-area-inset-bottom,0px)); display:flex; flex-direction:column; border-radius:14px; overflow:hidden;}
+  .zoom button{width:44px; height:44px; border:none; background:none; font-size:20px; cursor:pointer;}
+  .zoom button + button{border-top:1px solid var(--fil);}
+  #avis{position:absolute; z-index:7; left:50%; bottom:24px; translate:-50% 0; max-width:calc(100vw - 32px); padding:10px 18px; border-radius:14px; font-size:13px; display:none;}
+  #avis.vu{display:block;}
+
+  @media (max-width: 700px){
+    #marque em{display:none;}
+    #panneau{left:0; right:0; top:auto; bottom:0; width:auto; max-height:62dvh; border-radius:22px 22px 0 0; padding-bottom:calc(18px + env(safe-area-inset-bottom,0px));}
+    .zoom{display:none;}
+  }
+  @media (prefers-reduced-motion: reduce){ *{transition:none !important;} }
+</style>
+</head>
+<body>
+<div id="map"></div>
+
+<div id="bar">
+  <div id="marque" class="verre">
+    <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><g fill="none" stroke-linecap="square"><path d="M3 29L29 3M3 3L19.069 29" stroke="#8792A8" stroke-width="1.1"/><rect x="3" y="3" width="26" height="26" stroke="#F1EDE4" stroke-width="1.8"/></g><rect x="10.731" y="16.869" width="4.4" height="4.4" fill="#E8402A"/></svg>
+    <span>ATLAS</span><em class="mono">Laboratoire</em>
+  </div>
+  <div id="heure" class="verre mono" aria-live="polite">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true"><path d="M3 17H21M6.5 17a5.5 5.5 0 0 1 11 0M12 5V8M4.5 9.5L6.5 11.5M19.5 9.5L17.5 11.5M8 21H16"/></svg>
+    <span id="heureTexte">…</span>
+  </div>
+</div>
+
+<div class="zoom verre"><button type="button" id="zPlus" aria-label="Zoomer">+</button><button type="button" id="zMoins" aria-label="Dézoomer">−</button></div>
+
+<aside id="panneau" class="verre" aria-label="Réglages du laboratoire">
+  <button type="button" id="replier" class="mono" aria-expanded="true" aria-controls="reglages"><span>Réglages</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true"><path d="M6 15L12 9L18 15"/></svg></button>
+  <div id="reglages">
+    <section class="groupe">
+      <h2>L'heure</h2>
+      <div class="ligne"><span class="mono" id="horloge" style="font-size:13px; font-variant-numeric:tabular-nums"></span><button type="button" class="bouton" id="maintenant" aria-pressed="true">Maintenant</button></div>
+      <input type="range" id="curseur" min="0" max="1435" step="5" aria-label="Heure simulée, sur la journée en cours">
+      <p class="aide">Fais glisser pour avancer ou reculer dans la journée : le jour, le reflet et les lumières suivent.</p>
+    </section>
+    <section class="groupe">
+      <h2>La carte</h2>
+      <div class="seg" role="group" aria-label="Style de la carte rapprochée">
+        <button type="button" data-theme="auto" aria-pressed="true">Auto</button>
+        <button type="button" data-theme="nuit" aria-pressed="false">Nuit</button>
+        <button type="button" data-theme="jour" aria-pressed="false">Jour</button>
+      </div>
+      <p class="aide">De près, la carte passe à l'encre bleue ou au papier washi. En Auto, elle suit le soleil au centre de la vue.</p>
+    </section>
+    <section class="groupe">
+      <h2>Les effets</h2>
+      <div class="ligne"><label id="lLum">Lumières de la base</label><button type="button" class="inter" role="switch" aria-checked="true" aria-labelledby="lLum" data-effet="lumieres"></button></div>
+      <div class="ligne"><label id="lRef">Reflet du soleil</label><button type="button" class="inter" role="switch" aria-checked="true" aria-labelledby="lRef" data-effet="reflet"></button></div>
+      <div class="ligne"><label id="lSci">Scintillement animé</label><button type="button" class="inter" role="switch" aria-checked="true" aria-labelledby="lSci" data-effet="scintillement"></button></div>
+      <div class="ligne"><label id="lAtm">Atmosphère</label><button type="button" class="inter" role="switch" aria-checked="true" aria-labelledby="lAtm" data-effet="atmosphere"></button></div>
+    </section>
+    <section class="groupe">
+      <div class="mesures mono">
+        <span>Soleil au centre de la vue</span><b id="mAlt">…</b>
+        <span>Style en cours</span><b id="mStyle">…</b>
+        <span>Lumières</span><b id="mLum">chargement…</b>
+        <span>Images par seconde</span><b id="mFps">…</b>
+      </div>
+    </section>
+  </div>
+</aside>
+<div id="avis" class="verre" role="status"></div>
+
+<script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js" crossorigin="anonymous"></script>
+<script>
+(function(){
+  'use strict';
+  document.addEventListener('touchstart', ()=>{}, {passive: true});
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const RAD = Math.PI / 180;
+  const avis = (t)=>{ const el = document.getElementById('avis'); el.textContent = t; el.classList.add('vu'); clearTimeout(avis.t); avis.t = setTimeout(()=> el.classList.remove('vu'), 6000); };
+  if(!window.maplibregl){ avis('La bibliothèque de carte n\'a pas pu être chargée (réseau ?).'); return; }
+
+  // ---- Le soleil : point subsolaire à une date donnée (formules de l'Astronomical Almanac, à 0,02° près) ----
+  function sunPosition(date){
+    const d = date.getTime() / 86400000 - 10957.5;                 // jours depuis J2000
+    const L = 280.460 + 0.9856474 * d;
+    const g = (357.528 + 0.9856003 * d) * RAD;
+    const lambda = (L + 1.915 * Math.sin(g) + 0.020 * Math.sin(2 * g)) * RAD;
+    const eps = (23.439 - 0.0000004 * d) * RAD;
+    const dec = Math.asin(Math.sin(eps) * Math.sin(lambda));
+    const ra = Math.atan2(Math.cos(eps) * Math.sin(lambda), Math.cos(lambda));
+    const gmst = 280.46061837 + 360.98564736629 * d;
+    const lng = ((ra / RAD - gmst) % 360 + 540) % 360 - 180;
+    return {lat: dec / RAD, lng};
+  }
+  // Vecteur unitaire dans le repère du globe de MapLibre (Y vers le nord, Z vers le méridien 0)
+  const vec = (lat, lng)=> [Math.sin(lng * RAD) * Math.cos(lat * RAD), Math.sin(lat * RAD), Math.cos(lng * RAD) * Math.cos(lat * RAD)];
+  const dot = (a, b)=> a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const norm = (a)=>{ const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+  const cross = (a, b)=> [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const smooth = (a, b, x)=>{ const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+  // ---- État ----
+  const etat = {
+    live: true, date: new Date(), sun: null, sunVec: [0, 0, 1],
+    themeChoisi: 'auto', theme: null,
+    lumieres: true, reflet: true, scintillement: !reduceMotion.matches, atmosphere: true,
+  };
+
+  // ---- Couleurs : le globe « tableau » de loin, puis deux cartes de près ----
+  const GLOBE = {land: '#B8AC98', water: '#245C96', ice: '#DDE2E9'};
+  const THEMES = {
+    nuit: {nom: 'Nuit, encre bleue', land: '#0E1626', water: '#102446', river: '#1B3A68', residential: '#111A2C', green: '#0F1D2A',
+      building: '#17223A', buildingLine: '#263657', path: '#1B2740', minor: '#22304D', major: '#34466B', motorway: '#4A6090', rail: '#2B3A5C',
+      border: 'rgba(214,222,240,0.38)', border2: 'rgba(214,222,240,0.2)', label: '#E9E5DB', label2: '#B9C2D6', label3: '#8792A8', halo: '#0E1626', sea: '#8FB3EE', seaHalo: '#102446'},
+    jour: {nom: 'Jour, papier washi', land: '#F1EDE4', water: '#C2D7E4', river: '#8FB1CC', residential: '#EAE5DA', green: '#E1E5D3',
+      building: '#E0DACD', buildingLine: '#C9C2B2', path: 'rgba(13,20,34,0.10)', minor: 'rgba(13,20,34,0.14)', major: 'rgba(13,20,34,0.26)', motorway: 'rgba(13,20,34,0.42)', rail: 'rgba(13,20,34,0.30)',
+      border: 'rgba(13,20,34,0.42)', border2: 'rgba(13,20,34,0.22)', label: '#0D1422', label2: '#3A4252', label3: '#565B66', halo: '#F1EDE4', sea: '#1B3552', seaHalo: '#C2D7E4'},
+  };
+  const Z0 = 4, Z1 = 6;                                             // du globe « tableau » à la carte rapprochée
+  const parZoom = (loin, pres)=> ['interpolate', ['linear'], ['zoom'], Z0, loin, Z1, pres];
+  const parPalier = (loin, pres)=> ['step', ['zoom'], loin, 5, pres];
+  const NOM_FR = ['coalesce', ['get', 'name:fr'], ['get', 'name:latin'], ['get', 'name']];
+
+  const map = new maplibregl.Map({
+    container: 'map', style: 'https://tiles.openfreemap.org/styles/dark',
+    center: [18, 44], zoom: 1.7, minZoom: 0, maxZoom: 18,
+    dragRotate: false, pitchWithRotate: false, touchPitch: false, maxPitch: 0,
+    attributionControl: {compact: true},
+  });
+  map.touchZoomRotate.disableRotation();
+  map.keyboard.disableRotation();
+  window.__labo = {map, etat, sunPosition, regler: (d)=>{ simuler(d); reglerCurseur(); }}; // pour les essais
+  document.getElementById('zPlus').onclick = ()=> map.zoomIn();
+  document.getElementById('zMoins').onclick = ()=> map.zoomOut();
+
+  const pose = (id, prop, val)=>{ if(map.getLayer(id)){ try{ map.setPaintProperty(id, prop, val); }catch(e){} } };
+  const plage = (id, min)=>{ const l = map.getLayer(id); if(l){ try{ map.setLayerZoomRange(id, Math.max(min, l.minzoom || 0), l.maxzoom || 24); }catch(e){} } };
+
+  // Réglages du fond repris d'Atlas : seuils d'apparition, limites sans le domaine maritime, noms en français, capitales
+  function reglerFond(){
+    const MINZOOM = {'highway_motorway_subtle': 7, 'highway_motorway_casing': 7, 'highway_motorway_inner': 7, 'highway_major_subtle': 7, 'highway_major_casing': 11,
+      'highway_major_inner': 11, 'highway_minor': 10, 'highway_path': 13, 'highway_name_motorway': 9, 'highway_name_other': 13, 'boundary_state': 6};
+    const PLACE = {'place_town': 8, 'place_village': 10, 'place_suburb': 12, 'place_other': 14};
+    Object.entries(MINZOOM).forEach(([id, z])=> plage(id, z));
+    ['boundary_country_z0-4', 'boundary_country_z5-', 'boundary_state'].forEach(id=>{
+      if(!map.getLayer(id)) return;
+      const f = map.getFilter(id), sansMer = ['!=', ['get', 'maritime'], 1];
+      try{ map.setFilter(id, f ? ['all', f, sansMer] : sansMer); }catch(e){}
+    });
+    const layers = map.getStyle().layers;
+    layers.forEach((l, i)=>{
+      if(l.type !== 'symbol') return;
+      if(l['source-layer'] === 'place'){
+        try{
+          map.setLayoutProperty(l.id, 'text-field', NOM_FR);
+          const desc = (l.id + ' ' + JSON.stringify(l.filter || '')).toLowerCase();
+          if(/state|province|region/.test(desc)) plage(l.id, 5);
+          else if(/city|capital/.test(desc) && !/country/.test(desc)){
+            const clone = JSON.parse(JSON.stringify(l));
+            clone.id = l.id + '-capitales'; clone.filter = ['all', l.filter, ['==', ['get', 'capital'], 2]]; delete clone.minzoom;
+            map.addLayer(clone, layers[i + 1] ? layers[i + 1].id : undefined);
+            map.setFilter(l.id, ['all', l.filter, ['!=', ['get', 'capital'], 2]]); plage(l.id, 5);
+          }else if(!/country|continent/.test(desc)) plage(l.id, PLACE[l.id] || 7);
+        }catch(e){}
+      }
+    });
+    // L'eau en italique : noms le long des cours d'eau (existant) et, en plus, mers et océans
+    if(map.getLayer('water_name')){
+      try{ map.setLayoutProperty('water_name', 'text-font', ['Noto Sans Italic']); map.setLayoutProperty('water_name', 'text-field', NOM_FR); }catch(e){}
+      const src = map.getLayer('water_name').source;
+      try{
+        map.addLayer({id: 'water_name_points', type: 'symbol', source: src, 'source-layer': 'water_name',
+          filter: ['match', ['geometry-type'], ['Point', 'MultiPoint'], true, false],
+          layout: {'text-field': NOM_FR, 'text-font': ['Noto Sans Italic'], 'text-letter-spacing': 0.14, 'text-max-width': 6,
+            'text-size': ['interpolate', ['linear'], ['zoom'], 0, 11, 4, 14, 9, 16]},
+          paint: {}});
+      }catch(e){}
+    }
+  }
+
+  function appliquerTheme(nom){
+    const T = THEMES[nom];
+    etat.theme = nom;
+    const clair = 'rgba(0,0,0,0)';
+    const paint = {
+      'background': {'background-color': parZoom(GLOBE.land, T.land)},
+      'water': {'fill-color': parZoom(GLOBE.water, T.water)},
+      'landcover_ice_shelf': {'fill-color': parZoom(GLOBE.ice, T.land)}, 'landcover_glacier': {'fill-color': parZoom(GLOBE.ice, T.land)},
+      'landuse_residential': {'fill-color': T.residential}, 'landcover_wood': {'fill-color': T.green}, 'landuse_park': {'fill-color': T.green},
+      'waterway': {'line-color': T.river},
+      'building': {'fill-color': T.building, 'fill-outline-color': T.buildingLine},
+      'aeroway-area': {'fill-color': T.residential}, 'aeroway-runway': {'line-color': T.minor}, 'aeroway-runway-casing': {'line-color': clair}, 'aeroway-taxiway': {'line-color': T.path},
+      'road_area_pier': {'fill-color': T.land}, 'road_pier': {'line-color': T.land},
+      'highway_path': {'line-color': T.path}, 'highway_minor': {'line-color': T.minor},
+      'highway_major_casing': {'line-color': clair}, 'highway_major_inner': {'line-color': T.major}, 'highway_major_subtle': {'line-color': T.major},
+      'highway_motorway_casing': {'line-color': clair}, 'highway_motorway_inner': {'line-color': T.motorway}, 'highway_motorway_subtle': {'line-color': T.major},
+      'railway': {'line-color': T.rail}, 'railway_transit': {'line-color': T.rail}, 'railway_minor': {'line-color': T.rail},
+      'railway_dashline': {'line-color': T.land}, 'railway_transit_dashline': {'line-color': T.land}, 'railway_minor_dashline': {'line-color': T.land},
+      'boundary_state': {'line-color': T.border2},
+      'boundary_country_z0-4': {'line-color': 'rgba(120,130,150,0.6)'}, 'boundary_country_z5-': {'line-color': T.border},
+      'masque-terres': {'fill-color': parZoom(GLOBE.land, T.land)},
+    };
+    Object.entries(paint).forEach(([id, p])=> Object.entries(p).forEach(([k, v])=> pose(id, k, v)));
+    // Toponymes : clairs sur le globe, puis couleur du style ; l'eau garde sa teinte
+    map.getStyle().layers.forEach(l=>{
+      if(l.type !== 'symbol') return;
+      const sl = l['source-layer'];
+      if(sl === 'place' || sl === 'transportation_name'){
+        pose(l.id, 'text-color', parPalier('#F4F1EA', ['match', ['get', 'class'], ['country', 'city'], T.label, ['town'], T.label2, T.label3]));
+        pose(l.id, 'text-halo-color', parPalier('rgba(6,10,19,0.8)', T.halo));
+        pose(l.id, 'text-halo-width', 1.4);
+      }else if(sl === 'water_name' || sl === 'waterway'){
+        pose(l.id, 'text-color', parPalier('#E6EFFF', T.sea));
+        pose(l.id, 'text-halo-color', parPalier('rgba(6,10,19,0.55)', T.seaHalo));
+        pose(l.id, 'text-halo-width', 1.2);
+      }
+    });
+    document.getElementById('mStyle').textContent = map.getZoom() < Z0 + 1 ? 'Globe, heure réelle' : T.nom;
+  }
+
+  // ---- Calque WebGL : voile de nuit, reflet du soleil, lumières ----
+  const FS_COMMUN = `#version 300 es
+precision highp float;
+const float PI_ = 3.141592653589793;
+vec3 normaleEn(vec2 m){
+  float lon = m.x * 2.0 * PI_ + PI_;
+  float lat = 2.0 * atan(exp(PI_ - m.y * 2.0 * PI_)) - PI_ * 0.5;
+  float c = cos(lat);
+  return vec3(sin(lon) * c, sin(lat), cos(lon) * c);
+}`;
+  const FS = {
+    nuit: FS_COMMUN + `
+in vec2 v_merc; uniform vec3 u_sun; uniform float u_force; out vec4 couleur;
+void main(){
+  float mu = dot(normaleEn(v_merc), u_sun);
+  float nuit = 1.0 - smoothstep(-0.16, 0.04, mu);
+  float couchant = exp(-pow((mu - 0.02) / 0.10, 2.0));
+  float bleue = exp(-pow((mu + 0.10) / 0.15, 2.0));
+  float a = nuit * 0.93;
+  vec3 rgb = vec3(0.030, 0.055, 0.115) * a + vec3(0.10, 0.18, 0.42) * bleue * 0.34 + vec3(0.55, 0.26, 0.12) * couchant * 0.20;
+  couleur = vec4(rgb, a) * u_force;
+}`,
+    reflet: FS_COMMUN + `
+in vec2 v_merc; uniform vec3 u_sun; uniform vec3 u_h; uniform vec3 u_er; uniform vec3 u_et;
+uniform float u_sr; uniform float u_force; uniform float u_temps; uniform float u_anime; uniform float u_grain; out vec4 couleur;
+float hasard(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+void main(){
+  vec3 n = normaleEn(v_merc);
+  float mu = dot(n, u_sun);
+  vec3 d = n - u_h;
+  float dr = dot(d, u_er), dt = dot(d, u_et);
+  float coeur = exp(-pow(dr / (u_sr * 0.45), 2.0) - pow(dt / 0.075, 2.0));
+  float trainee = exp(-pow(dr / u_sr, 2.0) - pow(dt / 0.30, 2.0));
+  float champ = exp(-pow(dr / (u_sr * 1.6), 2.0) - pow(dt / 0.42, 2.0));
+  vec2 gm = v_merc * u_grain, c = floor(gm);
+  float r = hasard(c);
+  float point = smoothstep(0.45, 0.10, length(fract(gm) - 0.5));       // éclat rond, plus petit que sa case
+  float clign = mix(1.0, 0.5 + 0.5 * sin(u_temps * (1.2 + r * 3.5) + r * 40.0), u_anime);
+  float eclat = step(0.965, hasard(c + 7.7)) * clign * point;
+  float g = coeur * 0.62 + trainee * 0.52 + champ * 0.08 + (champ * 1.1 + trainee * 2.4) * eclat * 0.9;
+  g *= smoothstep(-0.02, 0.12, mu) * u_force;
+  vec3 rgb = vec3(1.0, 0.70, 0.32) * g * 1.15 + vec3(1.0, 0.91, 0.75) * max(g - 0.85, 0.0) * 0.55;
+  couleur = vec4(rgb, min(g, 1.0) * 0.55);
+}`,
+    halo: FS_COMMUN + `
+in vec2 v_merc; uniform vec3 u_sun; uniform vec3 u_cam; uniform float u_rs; uniform float u_force; out vec4 couleur;
+void main(){
+  vec3 nrm = normaleEn(v_merc);
+  vec3 dir = normalize(nrm * u_rs - u_cam);
+  vec3 q = u_cam - dir * dot(u_cam, dir);            // point de la ligne de visée le plus proche du centre de la Terre
+  float b = length(q);
+  float t = (b - 1.0) / (u_rs - 1.0);                // 0 au limbe, 1 au bord de la coque, négatif au-dessus du disque
+  vec3 rgb;
+  if(t >= 0.0){
+    float mul = dot(q / b, u_sun);
+    float eclaire = smoothstep(-0.50, 0.18, mul) * (1.0 + 1.6 * pow(max(mul, 0.0), 5.0));
+    float lueur = (exp(-t * 0.9) * 0.16 + exp(-t * 2.6) * 0.50 + exp(-t * 11.0) * 0.9) * eclaire + exp(-t * 9.0) * 0.07;
+    vec3 teinte = mix(vec3(1.0, 0.52, 0.25), vec3(0.38, 0.61, 1.0), smoothstep(-0.10, 0.34, mul));
+    rgb = teinte * lueur * (1.0 - smoothstep(0.8, 1.0, t));
+  }else{
+    float mu = dot(nrm, u_sun);
+    float voile = pow(1.0 - sqrt(max(1.0 - b * b, 0.0)), 2.6);
+    vec3 teinte = mix(vec3(1.0, 0.54, 0.28), vec3(0.41, 0.63, 1.0), smoothstep(-0.08, 0.30, mu));
+    rgb = teinte * voile * smoothstep(-0.40, 0.22, mu) * 0.50 + vec3(0.24, 0.35, 0.63) * voile * 0.10;
+  }
+  couleur = vec4(rgb * u_force, 0.0);
+}`,
+    lumieres: `#version 300 es
+precision highp float;
+in float v_a; uniform vec3 u_teinte; uniform float u_additif; out vec4 couleur;
+void main(){
+  vec2 c = gl_PointCoord * 2.0 - 1.0; float r2 = dot(c, c);
+  if(r2 > 1.0) discard;
+  float a = v_a * exp(-r2 * 2.6);
+  couleur = vec4(u_teinte * a, a * (1.0 - u_additif));
+}`,
+  };
+  const vsMaillage = (sd)=> `#version 300 es
+${sd.vertexShaderPrelude}
+${sd.define}
+in vec2 a_pos; out vec2 v_merc;
+void main(){ v_merc = a_pos; gl_Position = projectTile(a_pos); }`;
+  const vsCoque = (sd)=> `#version 300 es
+${sd.vertexShaderPrelude}
+${sd.define}
+in vec2 a_pos; uniform float u_elev; out vec2 v_merc;
+void main(){ v_merc = a_pos; gl_Position = projectTileWithElevation(a_pos, u_elev); }`;
+  const vsPoints = (sd)=> `#version 300 es
+${sd.vertexShaderPrelude}
+${sd.define}
+in vec2 a_pos; uniform vec3 u_sun; uniform float u_taille; uniform float u_alpha; uniform float u_nuitSeule; out float v_a;
+void main(){
+  float lon = a_pos.x * 2.0 * PI + PI;
+  float lat = 2.0 * atan(exp(PI - a_pos.y * 2.0 * PI)) - PI * 0.5;
+  vec3 n = vec3(sin(lon) * cos(lat), sin(lat), cos(lon) * cos(lat));
+  float nuit = 1.0 - smoothstep(-0.14, 0.0, dot(n, u_sun));
+  v_a = u_alpha * mix(1.0, nuit, u_nuitSeule);
+  gl_Position = v_a < 0.004 ? vec4(2.0, 2.0, 2.0, 1.0) : projectTile(a_pos);
+  gl_PointSize = u_taille;
+}`;
+
+  class CalqueHeure{
+    constructor(id, mode){ this.id = id; this.type = 'custom'; this.renderingMode = '2d'; this.mode = mode; this.programmes = new Map(); this.n = 0; }
+    onAdd(carte, gl){
+      this.ok = typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext;
+      if(!this.ok) return;
+      this.vao = gl.createVertexArray(); this.tampon = gl.createBuffer();
+      if(this.mode !== 'lumieres'){                                  // voile, reflet, halo : un maillage
+        // Maillage en coordonnées Mercator [0..1], prolongé vers les pôles
+        const NX = 192, NY = 160, Y0 = -0.35, Y1 = 1.35, v = new Float32Array((NX + 1) * (NY + 1) * 2), idx = new Uint16Array(NX * NY * 6);
+        let k = 0;
+        for(let j = 0; j <= NY; j++) for(let i = 0; i <= NX; i++){ v[k++] = i / NX; v[k++] = Y0 + (Y1 - Y0) * j / NY; }
+        k = 0;
+        for(let j = 0; j < NY; j++) for(let i = 0; i < NX; i++){
+          const a = j * (NX + 1) + i, b = a + 1, c = a + NX + 1, d = c + 1;
+          idx[k++] = a; idx[k++] = c; idx[k++] = b; idx[k++] = b; idx[k++] = c; idx[k++] = d;
+        }
+        this.indices = gl.createBuffer(); this.n = idx.length;
+        gl.bindVertexArray(this.vao);
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.tampon); gl.bufferData(gl.ARRAY_BUFFER, v, gl.STATIC_DRAW);
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.indices); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
+        gl.bindVertexArray(null);
+      }
+      this.gl = gl;
+      if(this.attente){ this.points(this.attente); this.attente = null; }
+    }
+    points(xy){                                                      // Float32Array de coordonnées Mercator
+      if(!this.gl){ this.attente = xy; return; }
+      const gl = this.gl;
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.tampon); gl.bufferData(gl.ARRAY_BUFFER, xy, gl.STATIC_DRAW); gl.bindBuffer(gl.ARRAY_BUFFER, null);
+      this.n = xy.length / 2;
+    }
+    programme(gl, sd){
+      let p = this.programmes.get(sd.variantName);
+      if(p) return p;
+      const compile = (type, src)=>{ const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+        if(!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(this.mode + ' : ' + gl.getShaderInfoLog(s)); return s; };
+      const prog = gl.createProgram();
+      gl.attachShader(prog, compile(gl.VERTEX_SHADER, this.mode === 'lumieres' ? vsPoints(sd) : this.mode === 'halo' ? vsCoque(sd) : vsMaillage(sd)));
+      gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FS[this.mode]));
+      gl.bindAttribLocation(prog, 0, 'a_pos');
+      gl.linkProgram(prog);
+      if(!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(this.mode + ' : ' + gl.getProgramInfoLog(prog));
+      p = {prog, u: (nom)=> gl.getUniformLocation(prog, nom)};
+      this.programmes.set(sd.variantName, p);
+      return p;
+    }
+    render(gl, args){
+      if(!this.ok || !this.n) return;
+      const u = uniformes(this.mode);
+      if(!u) return;
+      let p;
+      try{ p = this.programme(gl, args.shaderData); }catch(e){ this.ok = false; console.error(e); avis('Effet « ' + this.mode + ' » indisponible sur cet appareil.'); return; }
+      const d = args.defaultProjectionData;
+      gl.useProgram(p.prog);
+      gl.uniformMatrix4fv(p.u('u_projection_matrix'), false, d.mainMatrix);
+      gl.uniformMatrix4fv(p.u('u_projection_fallback_matrix'), false, d.fallbackMatrix);
+      gl.uniform4f(p.u('u_projection_tile_mercator_coords'), ...d.tileMercatorCoords);
+      gl.uniform4f(p.u('u_projection_clipping_plane'), ...d.clippingPlane);
+      gl.uniform1f(p.u('u_projection_transition'), d.projectionTransition);
+      Object.entries(u).forEach(([nom, v])=>{ const loc = p.u(nom); if(loc === null) return; Array.isArray(v) ? gl.uniform3f(loc, v[0], v[1], v[2]) : gl.uniform1f(loc, v); });
+      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);       // couleurs prémultipliées
+      gl.bindVertexArray(this.vao);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.tampon);
+      gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      if(this.mode === 'lumieres') gl.drawArrays(gl.POINTS, 0, this.n);
+      else gl.drawElements(gl.TRIANGLES, this.n, gl.UNSIGNED_SHORT, 0);
+      gl.bindVertexArray(null);
+    }
+  }
+
+  // Valeurs des effets pour l'image en cours (null : rien à dessiner)
+  let refletVisible = false;
+  function uniformes(mode){
+    const z = map.getZoom(), loin = 1 - smooth(Z0, Z1, z);          // 1 sur le globe, 0 de près
+    if(mode === 'nuit') return loin > 0.002 ? {u_sun: etat.sunVec, u_force: loin} : null;
+    if(mode === 'reflet'){
+      refletVisible = false;
+      if(!etat.reflet || loin <= 0.002) return null;
+      const c = map.getCenter(), v = vec(c.lat, c.lng), s = etat.sunVec, sv = dot(s, v);
+      if(sv < -0.96) return null;                                    // soleil derrière la Terre : pas de reflet visible
+      const h = norm([s[0] + v[0], s[1] + v[1], s[2] + v[2]]), cosT = dot(h, v);
+      const force = loin * smooth(0.95, 0.65, cosT);                 // discret quand il tomberait au milieu de la vue
+      if(force <= 0.002) return null;
+      const er = norm([v[0] - cosT * h[0], v[1] - cosT * h[1], v[2] - cosT * h[2]]), et = cross(h, er);
+      refletVisible = true;
+      return {u_sun: s, u_h: h, u_er: er, u_et: et, u_sr: 0.055 / Math.max(cosT, 0.25), u_force: force,
+        u_temps: performance.now() / 1000, u_anime: etat.scintillement ? 1 : 0, u_grain: 512 * Math.pow(2, z) / 2.4};
+    }
+    if(mode === 'halo'){
+      if(!etat.atmosphere || loin <= 0.002) return null;
+      const c = map.getCenter(), v = vec(c.lat, c.lng);
+      const fov = (map.getVerticalFieldOfView ? map.getVerticalFieldOfView() : 36.87) * RAD;
+      const rayonPx = 512 * Math.pow(2, z) / (2 * Math.PI) / Math.cos(c.lat * RAD);
+      const d = 1 + (0.5 / Math.tan(fov / 2) * map.getContainer().clientHeight) / rayonPx;   // caméra, en rayons terrestres
+      return {u_sun: etat.sunVec, u_cam: [v[0] * d, v[1] * d, v[2] * d], u_rs: 1.05, u_elev: 0.05 * 6371008.8, u_force: loin};
+    }
+    if(mode === 'lumieres'){
+      if(!etat.lumieres) return null;
+      const pres = 1 - loin, nuitTheme = etat.theme === 'nuit';
+      const dpr = map.getPixelRatio();
+      return {u_sun: etat.sunVec, u_nuitSeule: loin,                 // sur le globe : côté nuit seulement
+        u_taille: (1.7 + 3.9 * smooth(2, 13, z)) * dpr,
+        u_alpha: (0.15 + 0.70 * smooth(1.5, 8, z)) * (nuitTheme ? 1 : 1 - pres * 0.35),
+        u_teinte: nuitTheme || pres < 0.5 ? [1.0, 0.66, 0.32] : [0.05, 0.08, 0.13],
+        u_additif: nuitTheme ? 1 : 1 - smooth(0.4, 0.6, pres)};       // or en lumière la nuit, encre le jour
+    }
+    return null;
+  }
+  const calques = {reflet: new CalqueHeure('heure-reflet', 'reflet'), nuit: new CalqueHeure('heure-nuit', 'nuit'), lumieres: new CalqueHeure('heure-lumieres', 'lumieres'), halo: new CalqueHeure('heure-halo', 'halo')};
+
+  // ---- Heure, soleil, atmosphère ----
+  function altitudeAuCentre(){ const c = map.getCenter(); return Math.asin(Math.max(-1, Math.min(1, dot(vec(c.lat, c.lng), etat.sunVec)))) / RAD; }
+  function majSoleil(){
+    etat.sun = sunPosition(etat.date);
+    etat.sunVec = vec(etat.sun.lat, etat.sun.lng);
+    majLecture();
+    map.triggerRepaint();
+  }
+  function majLecture(){
+    const alt = altitudeAuCentre();
+    const phase = alt > 6 ? 'plein jour' : alt > 0 ? 'heure dorée' : alt > -6 ? 'heure bleue' : 'nuit';
+    const h = etat.date.toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit'}).replace(':', ' h ');
+    const j = etat.date.toLocaleDateString('fr-FR', {day: 'numeric', month: 'short'});
+    document.getElementById('heureTexte').textContent = `${h} · ${phase} au centre de la vue`;
+    document.getElementById('horloge').textContent = `${j} · ${h}`;
+    document.getElementById('mAlt').textContent = `${alt >= 0 ? '+' : '−'}${Math.abs(alt).toFixed(1)}°`;
+    const voulu = etat.themeChoisi === 'auto' ? (alt < -2 ? 'nuit' : 'jour') : etat.themeChoisi;
+    if(voulu !== etat.theme && pret) appliquerTheme(voulu);
+    else if(pret) document.getElementById('mStyle').textContent = map.getZoom() < Z0 + 1 ? 'Globe, heure réelle' : THEMES[etat.theme].nom;
+  }
+  const curseur = document.getElementById('curseur'), btnMaintenant = document.getElementById('maintenant');
+  function reglerCurseur(){ curseur.value = String(Math.round((etat.date.getHours() * 60 + etat.date.getMinutes()) / 5) * 5); }
+  function simuler(d){ etat.live = false; btnMaintenant.setAttribute('aria-pressed', 'false'); etat.date = d; majSoleil(); }
+  curseur.addEventListener('input', ()=>{ const d = new Date(etat.date); d.setHours(0, Number(curseur.value), 0, 0); simuler(d); });
+  btnMaintenant.onclick = ()=>{ etat.live = true; btnMaintenant.setAttribute('aria-pressed', 'true'); etat.date = new Date(); reglerCurseur(); majSoleil(); };
+  setInterval(()=>{ if(etat.live){ etat.date = new Date(); reglerCurseur(); majSoleil(); } }, 30000);
+
+  document.querySelectorAll('[data-theme]').forEach(b=> b.onclick = ()=>{
+    etat.themeChoisi = b.dataset.theme;
+    document.querySelectorAll('[data-theme]').forEach(x=> x.setAttribute('aria-pressed', String(x === b)));
+    majLecture();
+  });
+  document.querySelectorAll('[data-effet]').forEach(b=>{
+    b.setAttribute('aria-checked', String(etat[b.dataset.effet]));
+    b.onclick = ()=>{
+      const k = b.dataset.effet; etat[k] = !etat[k]; b.setAttribute('aria-checked', String(etat[k]));
+      map.triggerRepaint();
+    };
+  });
+  const panneau = document.getElementById('panneau'), replier = document.getElementById('replier');
+  replier.onclick = ()=>{ const r = panneau.classList.toggle('replie'); replier.setAttribute('aria-expanded', String(!r)); };
+  if(window.matchMedia('(max-width: 700px)').matches){ panneau.classList.add('replie'); replier.setAttribute('aria-expanded', 'false'); }
+
+  // ---- Mise en place une fois le style chargé ----
+  let pret = false;
+  map.on('style.load', ()=>{ try{ map.setProjection({type: 'globe'}); map.setSky({'atmosphere-blend': 0}); }catch(e){} }); // l'atmosphère de MapLibre délave le côté jour : halo dessiné ici
+  map.on('load', async ()=>{
+    reglerFond();
+    const premierNom = (map.getStyle().layers.find(l=> l.type === 'symbol' && (l['source-layer'] === 'transportation_name' || l['source-layer'] === 'place')) || {}).id;
+    ['water_name', 'water_name_points'].forEach(id=>{ if(map.getLayer(id) && premierNom){ try{ map.moveLayer(id, premierNom); }catch(e){} } });
+    const auDessusDeLEau = (()=>{ const ls = map.getStyle().layers, i = ls.findIndex(l=> l.id === 'water'); return i >= 0 && ls[i + 1] ? ls[i + 1].id : premierNom; })();
+    const avantNoms = map.getLayer('water_name') ? 'water_name' : premierNom;
+    // Ordre : eau, reflet, masque des terres (le reflet ne déborde pas sur les continents), fond, voile de nuit, trait de côte, lumières, halo, noms
+    map.addLayer(calques.reflet, auDessusDeLEau);
+    map.addSource('terres', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
+    map.addLayer({id: 'masque-terres', type: 'fill', source: 'terres', maxzoom: Z1,
+      paint: {'fill-color': GLOBE.land, 'fill-antialias': false, 'fill-opacity': ['interpolate', ['linear'], ['zoom'], Z0, 1, Z1, 0]}}, auDessusDeLEau);
+    map.addLayer(calques.nuit, avantNoms);
+    map.addSource('cotes', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
+    map.addLayer({id: 'cotes', type: 'line', source: 'cotes', maxzoom: Z1,
+      paint: {'line-color': 'rgba(150,180,235,0.34)', 'line-width': 0.7, 'line-opacity': ['interpolate', ['linear'], ['zoom'], Z0, 1, Z1, 0]}}, avantNoms);
+    map.addLayer(calques.lumieres, avantNoms);
+    map.addLayer(calques.halo, avantNoms);
+    pret = true;
+    reglerCurseur(); majSoleil();
+    if(!etat.theme) appliquerTheme('nuit');
+    map.on('move', majLecture);
+    poserMarques();
+    chargerTerres(); chargerLumieres();
+  });
+
+  // Terres : Natural Earth au 1:50 000 000 (polygones déjà coupés au méridien 180, donc sûrs sur une carte plane)
+  async function chargerTerres(){
+    try{
+      const terres = await (await fetch('https://cdn.jsdelivr.net/gh/nvkelso/natural-earth-vector@v5.1.2/geojson/ne_50m_land.geojson')).json();
+      map.getSource('terres').setData(terres);
+      // Trait de côte : contours des terres, sans les coutures du méridien 180 ni le bord du pôle Sud
+      const lignes = [], bord = (p)=> Math.abs(p[0]) > 179.99 || p[1] < -89.9;
+      terres.features.forEach(f=>{
+        const g = f.geometry; if(!g) return;
+        (g.type === 'MultiPolygon' ? g.coordinates : [g.coordinates]).forEach(poly=> poly.forEach(l=>{
+          let cur = [];
+          for(let i = 0; i < l.length; i++){
+            if(i && bord(l[i]) && bord(l[i - 1])){ if(cur.length > 1) lignes.push(cur); cur = [l[i]]; }
+            else cur.push(l[i]);
+          }
+          if(cur.length > 1) lignes.push(cur);
+        }));
+      });
+      map.getSource('cotes').setData({type: 'Feature', properties: {}, geometry: {type: 'MultiLineString', coordinates: lignes}});
+    }catch(e){ etat.reflet = false; document.querySelector('[data-effet="reflet"]').setAttribute('aria-checked', 'false'); avis('Contours des terres indisponibles : reflet désactivé.'); }
+  }
+  async function chargerLumieres(){
+    const sources = ['./data/reference.json', 'https://ninjathune-human.github.io/Archibase/data/reference.json'];
+    for(const url of sources){
+      try{
+        const res = await fetch(url); if(!res.ok) continue;
+        const rows = (await res.json()).rows;
+        const xy = new Float32Array(rows.length * 2);
+        rows.forEach((r, i)=>{                                        // r[4] latitude, r[5] longitude
+          xy[2 * i] = (r[5] + 180) / 360;
+          xy[2 * i + 1] = (1 - Math.log(Math.tan(Math.PI / 4 + Math.max(-85, Math.min(85, r[4])) * RAD / 2)) / Math.PI) / 2;
+        });
+        calques.lumieres.points(xy);
+        document.getElementById('mLum').textContent = rows.length.toLocaleString('fr-FR');
+        map.triggerRepaint();
+        return;
+      }catch(e){ /* source suivante */ }
+    }
+    document.getElementById('mLum').textContent = 'indisponibles';
+    avis('Base de référence indisponible : pas de lumières.');
+  }
+
+  // ---- Marques : projet, visité, sélection (carré rouge du logo) ----
+  function poserMarques(){
+    const exemples = [['Villa Savoye', 48.9244, 2.0283, true], ['Cité radieuse', 43.2616, 5.3964, true], ['Chapelle de Ronchamp', 47.7046, 6.6206, false],
+      ['Thermes de Vals', 46.6205, 9.1868, false], ['Elbphilharmonie', 53.5413, 9.9841, false], ['Pavillon de Barcelone', 41.3705, 2.15, true],
+      ['Casa da Música', 41.1588, -8.6308, false], ['Musée Guggenheim', 43.2687, -2.934, true], ['Fallingwater', 39.9063, -79.4679, false],
+      ['Église de la Lumière', 34.8167, 135.5644, false], ['Opéra de Sydney', -33.8568, 151.2153, false], ['Congrès national', -15.7997, -47.8645, false]]
+      .map(([title, lat, lng, visited])=> ({title, lat, lng, visited}));
+    let projets = exemples;
+    try{
+      const miens = JSON.parse(localStorage.getItem('wa-atlas-projects') || 'null');
+      if(Array.isArray(miens)){ const ok = miens.filter(p=> isFinite(p.lat) && isFinite(p.lng) && !p.seed); if(ok.length) projets = ok.slice(0, 300); }
+    }catch(e){}
+    let choisie = null;
+    projets.forEach(p=>{
+      const el = document.createElement('button');
+      el.type = 'button'; el.className = 'marque' + (p.visited ? ' visite' : '');
+      el.setAttribute('aria-label', (p.visited ? 'Projet visité : ' : 'Projet : ') + (p.title || ''));
+      const nom = document.createElement('span'); nom.className = 'nom'; nom.textContent = p.title || '';
+      el.append(document.createElement('i'), nom);
+      el.addEventListener('click', (e)=>{ e.stopPropagation(); if(choisie && choisie !== el) choisie.classList.remove('choisie'); el.classList.toggle('choisie'); choisie = el.classList.contains('choisie') ? el : null; });
+      new maplibregl.Marker({element: el, anchor: 'center', opacityWhenCovered: '0'}).setLngLat([p.lng, p.lat]).addTo(map);
+    });
+    map.on('click', ()=>{ if(choisie){ choisie.classList.remove('choisie'); choisie = null; } });
+  }
+
+  // ---- Scintillement : redessine seulement tant que le reflet est à l'écran ; mesure du débit d'images ----
+  let images = 0, t0 = performance.now(), dernier = 0;
+  map.on('render', ()=>{ images++; });
+  (function boucle(t){
+    requestAnimationFrame(boucle);
+    if(etat.scintillement && refletVisible && !document.hidden && t - dernier > 40){ dernier = t; map.triggerRepaint(); }
+    if(t - t0 >= 1000){ document.getElementById('mFps').textContent = images ? String(Math.round(images * 1000 / (t - t0))) : 'au repos'; images = 0; t0 = t; }
+  })(performance.now());
+})();
+</script>
+</body>
+</html>
