@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.19.0
+### Ajouté
+- Icône d'écran d'accueil (PNG 180, 192 et 512 px) et manifeste : Atlas s'ajoute à l'écran d'accueil de l'iPhone et de l'iPad (Partager, puis « Sur l'écran d'accueil ») et s'installe depuis Chrome ou Edge sur PC ; il s'ouvre alors en plein écran, sous le nom « Atlas ».
+
+### Changé
+- Logo en trois tailles optiques du même tracé régulateur : grande (bannière : carré, division au nombre d'or, diagonales, point rouge), moyenne (barre : carré, diagonales et point rouge en traits pleins d'au moins 1 px), petite (onglet et écran d'accueil : carré épais, une diagonale, point rouge agrandi).
+- Bannière accordée à l'app : gris des traits, police mono IBM Plex, mention de la carte en globe et des fiches.
+
 ## 1.18.0
 ### Changé
 - Mouvement : courbes franches (sortie rapide, arrivée douce) et entrées un peu plus longues que les sorties ; le volet et la carte s'ouvrent et se referment d'un même geste ; le contenu de la fiche apparaît en fondu léger, en lecture comme en modification.

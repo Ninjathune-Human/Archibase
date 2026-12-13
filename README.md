@@ -13,7 +13,7 @@
 Une carte pour relever, documenter et partager les bâtiments d'architecture que l'on visite ou que l'on veut voir. Plus de 90 000 bâtiments de référence, des fiches qui se remplissent seules, une recherche qui tolère les fautes, et un relevé qui suit sur PC, iPad et iPhone, sans compte ni installation.
 
 **Principes**
-- **Un seul fichier** : `index.html`, publié tel quel sur GitHub Pages.
+- **Un seul fichier** : `index.html`, publié tel quel sur GitHub Pages ; un manifeste et des icônes permettent de l'ajouter à l'écran d'accueil.
 - **Base de référence** : chaque semaine, une GitHub Action extrait de Wikidata les bâtiments ayant un architecte, une position et une photo, dans `data/reference.json`.
 - **Fiches** : complétées depuis Wikidata, Wikipédia et Wikimedia Commons, avec liens vers PSS-archi, archINFORM et Archweb.
 - **Données personnelles** : gardées dans le navigateur, synchronisées si on le souhaite entre appareils via un dépôt GitHub **privé**.
@@ -24,7 +24,7 @@ Une carte pour relever, documenter et partager les bâtiments d'architecture que
 A map to record, document and share the architecture you visit or want to see. Over 90,000 reference buildings, entries that fill themselves in, typo-tolerant search, and a record that follows you across PC, iPad and iPhone, with no account or install.
 
 **How it works**
-- **One file**: `index.html`, served as is on GitHub Pages.
+- **One file**: `index.html`, served as is on GitHub Pages; a manifest and icons let you add it to the home screen.
 - **Reference base**: every week, a GitHub Action pulls from Wikidata the buildings that have an architect, a location and a photo, into `data/reference.json`.
 - **Entries**: filled in from Wikidata, Wikipedia and Wikimedia Commons, with links to PSS-archi, archINFORM and Archweb.
 - **Personal data**: kept in the browser, optionally synced across devices through a **private** GitHub repository.

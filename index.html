@@ -5,7 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#111214">
 <title>Atlas — relevé de projets d'architecture</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23111214'/%3E%3Cg fill='none' stroke='%23FAFAF8' stroke-linecap='square'%3E%3Cpath d='M19.069 3V29M3 19.069H19.069' stroke-width='1.2' opacity='0.6'/%3E%3Cpath d='M3 29L29 3M3 3L19.069 29' stroke-width='1.2' opacity='0.45'/%3E%3Crect x='3' y='3' width='26' height='26' stroke-width='2'/%3E%3C/g%3E%3Crect x='10.631' y='16.769' width='4.6' height='4.6' fill='%23E1332B'/%3E%3C/svg%3E" />
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Crect x='0' y='0' width='32' height='32' fill='%23111214'/%3E%3Cpath d='M4.5 27.5L27.5 4.5' fill='none' stroke='%238E8E8A' stroke-width='2.4' stroke-linecap='butt'/%3E %3Crect x='4.5' y='4.5' width='23' height='23' fill='none' stroke='%23FAFAF8' stroke-width='3'/%3E %3Crect x='9.79' y='15.21' width='7' height='7' fill='%23E1332B'/%3E%3C/svg%3E" />
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<link rel="manifest" href="./manifest.json">
+<meta name="apple-mobile-web-app-title" content="Atlas">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css" />
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -866,13 +870,12 @@
 <div id="topbar">
   <div id="brand" class="panel">
     <svg id="brandMark" width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
-      <!-- Tracés régulateurs : carré, division au nombre d'or, diagonales se croisant sur la ligne d'or -->
-      <g fill="none" stroke="#FAFAF8" stroke-linecap="square">
-        <path d="M19.069 3V29M3 19.069H19.069" stroke-width="0.9" opacity="0.55"/>
-        <path d="M3 29L29 3M3 3L19.069 29" stroke-width="0.9" opacity="0.4"/>
-        <rect x="3" y="3" width="26" height="26" stroke-width="1.6"/>
+      <!-- Tracés régulateurs, dessin de taille moyenne : carré, diagonales, point rouge à leur croisement (sur l'horizontale du nombre d'or) -->
+      <g fill="none" stroke-linecap="square">
+        <path d="M3 29L29 3M3 3L19.069 29" stroke="#8E8E8A" stroke-width="1.1"/>
+        <rect x="3" y="3" width="26" height="26" stroke="#FAFAF8" stroke-width="1.8"/>
       </g>
-      <rect x="11.131" y="17.269" width="3.6" height="3.6" fill="#E1332B"/>
+      <rect x="10.731" y="16.869" width="4.4" height="4.4" fill="#E1332B"/>
     </svg>
     <div class="brand-text">
       <div class="title">Atlas</div>

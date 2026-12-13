@@ -9,14 +9,14 @@
   <rect width="1280" height="320" fill="url(#grid)" opacity="0.05"/>
 
   <!-- corner drafting ticks -->
-  <g stroke="#525252" stroke-width="1.5">
+  <g stroke="#707070" stroke-width="1.5">
     <path d="M20 20H60M20 20V60" fill="none"/>
     <path d="M1260 20H1220M1260 20V60" fill="none"/>
     <path d="M20 300H60M20 300V260" fill="none"/>
     <path d="M1260 300H1220M1260 300V260" fill="none"/>
   </g>
 
-  <!-- symbole : tracés régulateurs (nombre d'or), identique au logo de l'app -->
+  <!-- symbole, dessin de grande taille : tracés régulateurs complets (les tailles moyenne et petite servent à la barre et aux icônes) -->
   <g transform="translate(96,96) scale(4)">
     <g fill="none" stroke="#FAFAF8" stroke-linecap="square">
       <path d="M19.069 3V29M3 19.069H19.069" stroke-width="0.5" opacity="0.55"/>
@@ -28,9 +28,9 @@
 
   <!-- text block -->
   <text x="272" y="148" font-family="IBM Plex Sans, Helvetica Neue, Arial, sans-serif" font-size="60" fill="#FAFAF8" font-weight="500" letter-spacing="20">ATLAS</text>
-  <text x="272" y="190" font-family="Consolas, 'Courier New', monospace" font-size="17" fill="#9A9A9A" letter-spacing="3">RELEVÉ DE PROJETS D'ARCHITECTURE</text>
+  <text x="272" y="190" font-family="IBM Plex Mono, Consolas, 'Courier New', monospace" font-size="17" fill="#9A9A9A" letter-spacing="3">RELEVÉ DE PROJETS D'ARCHITECTURE</text>
   <line x1="272" y1="208" x2="720" y2="208" stroke="#E1332B" stroke-width="2"/>
-  <text x="272" y="238" font-family="IBM Plex Sans, Helvetica Neue, Arial, sans-serif" font-size="16" fill="#C8C8C4">Carte, liste, collections et filtres · base de référence Wikidata</text>
+  <text x="272" y="238" font-family="IBM Plex Sans, Helvetica Neue, Arial, sans-serif" font-size="16" fill="#C8C8C4">Carte en globe, fiches, collections et filtres · base de référence Wikidata</text>
   <text x="272" y="261" font-family="IBM Plex Sans, Helvetica Neue, Arial, sans-serif" font-size="16" fill="#C8C8C4">Synchronisation entre appareils · publication · mono-fichier HTML/JS</text>
 
   <!-- stylized elevation, right side -->
@@ -38,7 +38,7 @@
     <path d="M880 256 V180 H920 V150 H950 V120 H982 V256 Z"/>
     <path d="M1010 256 L1056 150 L1102 256 Z"/>
     <rect x="1130" y="110" width="80" height="146"/>
-    <g stroke="#525252" stroke-width="1">
+    <g stroke="#707070" stroke-width="1">
       <line x1="1130" y1="146" x2="1210" y2="146"/>
       <line x1="1130" y1="182" x2="1210" y2="182"/>
       <line x1="1130" y1="218" x2="1210" y2="218"/>
