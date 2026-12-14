@@ -8,6 +8,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css">
 <style>
   :root{
@@ -61,17 +63,12 @@
   .mesures{display:grid; grid-template-columns:1fr auto; gap:6px 12px; font-size:12px; color:var(--texte-2); font-variant-numeric:tabular-nums;}
   .mesures b{font-weight:500; color:var(--texte); text-align:right;}
 
-  /* Marques sur la carte */
-  .marque{width:44px; height:44px; padding:0; border:none; background:none; display:flex; align-items:center; justify-content:center; cursor:pointer;}
-  .marque i{width:10px; height:10px; border-radius:50%; background:var(--washi); box-shadow:0 0 0 2px var(--encre), 0 0 12px rgba(241,237,228,0.55); transition:scale 200ms var(--ease-out);}
-  .marque.visite i{background:var(--or); box-shadow:0 0 0 2px var(--encre), 0 0 14px rgba(243,199,123,0.7);}
-  .marque.choisie i{width:12px; height:12px; border-radius:0; background:var(--vermillon); box-shadow:0 0 0 1.5px var(--washi), 0 0 22px var(--vermillon);}
-  .marque.choisie::before, .marque.choisie::after{content:''; position:absolute; background:rgba(241,237,228,0.55); pointer-events:none;}
-  .marque.choisie::before{width:52px; height:1px;} .marque.choisie::after{width:1px; height:52px;}
-  .marque .nom{display:none; position:absolute; right:calc(50% + 14px); bottom:calc(50% + 12px); white-space:nowrap; padding:6px 13px; border-radius:999px; background:rgba(11,19,34,0.82); border:1px solid rgba(241,237,228,0.18); font-family:'Instrument Serif',Georgia,serif; font-size:17px; color:var(--washi);}
-  .marque.choisie .nom{display:block;}
-  .maplibregl-marker{z-index:2;} .maplibregl-marker:has(.choisie){z-index:3;}
-  .maplibregl-marker-covered{pointer-events:none;}
+  /* Marque de sélection : carré rouge du logo, réticule, nom (les projets, eux, sont dessinés par la carte) */
+  .marque{width:44px; height:44px; display:flex; align-items:center; justify-content:center; pointer-events:none;}
+  .marque i{width:12px; height:12px; background:var(--vermillon); box-shadow:0 0 0 1.5px var(--washi), 0 0 22px var(--vermillon);}
+  .marque::before, .marque::after{content:''; position:absolute; background:rgba(241,237,228,0.55);}
+  .marque::before{width:52px; height:1px;} .marque::after{width:1px; height:52px;}
+  .marque .nom{position:absolute; right:calc(50% + 14px); bottom:calc(50% + 12px); white-space:nowrap; padding:6px 13px; border-radius:999px; background:rgba(11,19,34,0.82); border:1px solid rgba(241,237,228,0.18); font-family:'Instrument Serif',Georgia,serif; font-size:17px; color:var(--washi);}
   .maplibregl-ctrl-attrib{background:rgba(6,10,19,0.7) !important; color:var(--texte-2); font-family:'IBM Plex Mono',monospace; font-size:11px;}
   .maplibregl-ctrl-attrib a{color:var(--texte) !important;}
   .maplibregl-ctrl-attrib-button{filter:invert(1);}
@@ -142,6 +139,11 @@
 </aside>
 <div id="avis" class="verre" role="status"></div>
 
+<script>
+  // Terres (Natural Earth, 1:50 000 000, polygones déjà coupés au méridien 180) : demandées tout de suite, sans attendre la carte
+  window.terresNE = fetch('https://cdn.jsdelivr.net/gh/nvkelso/natural-earth-vector@v5.1.2/geojson/ne_50m_land.geojson').then(r=> r.ok ? r.json() : Promise.reject(new Error('terres ' + r.status)));
+  window.terresNE.catch(()=>{});
+</script>
 <script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js" crossorigin="anonymous"></script>
 <script>
 (function(){
@@ -183,14 +185,15 @@
   const GLOBE = {land: '#B8AC98', water: '#245C96', ice: '#DDE2E9'};
   const THEMES = {
     nuit: {nom: 'Nuit, encre bleue', land: '#0E1626', water: '#102446', river: '#1B3A68', residential: '#111A2C', green: '#0F1D2A',
-      building: '#17223A', buildingLine: '#263657', path: '#1B2740', minor: '#22304D', major: '#34466B', motorway: '#4A6090', rail: '#2B3A5C',
+      building: '#17223A', buildingLine: '#263657', path: '#243352', minor: '#2E4067', major: '#455C8F', motorway: '#6382BD', rail: '#33456C',
       border: 'rgba(214,222,240,0.38)', border2: 'rgba(214,222,240,0.2)', label: '#E9E5DB', label2: '#B9C2D6', label3: '#8792A8', halo: '#0E1626', sea: '#8FB3EE', seaHalo: '#102446'},
     jour: {nom: 'Jour, papier washi', land: '#F1EDE4', water: '#C2D7E4', river: '#8FB1CC', residential: '#EAE5DA', green: '#E1E5D3',
-      building: '#E0DACD', buildingLine: '#C9C2B2', path: 'rgba(13,20,34,0.10)', minor: 'rgba(13,20,34,0.14)', major: 'rgba(13,20,34,0.26)', motorway: 'rgba(13,20,34,0.42)', rail: 'rgba(13,20,34,0.30)',
+      building: '#E0DACD', buildingLine: '#C9C2B2', path: '#D6D1C6', minor: '#C8C3B7', major: '#A9A49A', motorway: '#7F7C76', rail: '#B1ADA4',
       border: 'rgba(13,20,34,0.42)', border2: 'rgba(13,20,34,0.22)', label: '#0D1422', label2: '#3A4252', label3: '#565B66', halo: '#F1EDE4', sea: '#1B3552', seaHalo: '#C2D7E4'},
   };
-  const Z0 = 4, Z1 = 6;                                             // du globe « tableau » à la carte rapprochée
+  const Z0 = 4, ZM = 4.5, Z1 = 6;                                   // du globe « tableau » à la carte rapprochée
   const parZoom = (loin, pres)=> ['interpolate', ['linear'], ['zoom'], Z0, loin, Z1, pres];
+  const melange = (a, b, t)=>{ const c = (h)=> [1, 3, 5].map(i=> parseInt(h.slice(i, i + 2), 16)), A = c(a), B = c(b); return 'rgb(' + A.map((v, i)=> Math.round(v + (B[i] - v) * t)).join(',') + ')'; };
   const parPalier = (loin, pres)=> ['step', ['zoom'], loin, 5, pres];
   const NOM_FR = ['coalesce', ['get', 'name:fr'], ['get', 'name:latin'], ['get', 'name']];
 
@@ -198,6 +201,8 @@
     container: 'map', style: 'https://tiles.openfreemap.org/styles/dark',
     center: [18, 44], zoom: 1.7, minZoom: 0, maxZoom: 18,
     dragRotate: false, pitchWithRotate: false, touchPitch: false, maxPitch: 0,
+    pixelRatio: Math.min(window.devicePixelRatio || 1, 2),          // plafonnée à 2 : en 3x, plus du double de pixels à calculer pour un gain à peine visible
+    fadeDuration: 150,                                              // les noms apparaissent plus vite
     attributionControl: {compact: true},
   });
   map.touchZoomRotate.disableRotation();
@@ -211,8 +216,12 @@
 
   // Réglages du fond repris d'Atlas : seuils d'apparition, limites sans le domaine maritime, noms en français, capitales
   function reglerFond(){
-    const MINZOOM = {'highway_motorway_subtle': 7, 'highway_motorway_casing': 7, 'highway_motorway_inner': 7, 'highway_major_subtle': 7, 'highway_major_casing': 11,
-      'highway_major_inner': 11, 'highway_minor': 10, 'highway_path': 13, 'highway_name_motorway': 9, 'highway_name_other': 13, 'boundary_state': 6};
+    const MINZOOM = {'highway_motorway_inner': 7, 'highway_major_subtle': 7, 'highway_major_inner': 11, 'highway_minor': 10, 'highway_path': 13,
+      'highway_name_motorway': 9, 'highway_name_other': 13, 'boundary_state': 6};
+    // Allègement : ces calques n'apportent rien ici ; masqués, ils ne sont même plus décodés dans les tuiles
+    ['aeroway-area', 'aeroway-taxiway', 'aeroway-runway', 'aeroway-runway-casing', 'road_area_pier', 'road_pier', 'road_oneway', 'road_oneway_opposite',
+      'highway_major_casing', 'highway_motorway_casing', 'highway_motorway_subtle', 'railway_transit', 'railway_minor', 'railway_dashline', 'railway_transit_dashline', 'railway_minor_dashline']
+      .forEach(id=>{ if(map.getLayer(id)){ try{ map.setLayoutProperty(id, 'visibility', 'none'); }catch(e){} } });
     const PLACE = {'place_town': 8, 'place_village': 10, 'place_suburb': 12, 'place_other': 14};
     Object.entries(MINZOOM).forEach(([id, z])=> plage(id, z));
     ['boundary_country_z0-4', 'boundary_country_z5-', 'boundary_state'].forEach(id=>{
@@ -254,32 +263,32 @@
   function appliquerTheme(nom){
     const T = THEMES[nom];
     etat.theme = nom;
-    const clair = 'rgba(0,0,0,0)';
     const paint = {
-      'background': {'background-color': parZoom(GLOBE.land, T.land)},
+      // Sur le globe, le fond est la mer et les terres viennent du masque local : rien n'attend les tuiles.
+      // De Z0 à ZM le fond passe à la couleur des terres sous le masque encore opaque, puis le masque s'efface.
+      'background': {'background-color': etat.sansTerres ? parZoom(GLOBE.land, T.land)
+        : ['interpolate', ['linear'], ['zoom'], Z0, GLOBE.water, ZM, melange(GLOBE.land, T.land, (ZM - Z0) / (Z1 - Z0)), Z1, T.land]},
       'water': {'fill-color': parZoom(GLOBE.water, T.water)},
       'landcover_ice_shelf': {'fill-color': parZoom(GLOBE.ice, T.land)}, 'landcover_glacier': {'fill-color': parZoom(GLOBE.ice, T.land)},
       'landuse_residential': {'fill-color': T.residential}, 'landcover_wood': {'fill-color': T.green}, 'landuse_park': {'fill-color': T.green},
       'waterway': {'line-color': T.river},
       'building': {'fill-color': T.building, 'fill-outline-color': T.buildingLine},
-      'aeroway-area': {'fill-color': T.residential}, 'aeroway-runway': {'line-color': T.minor}, 'aeroway-runway-casing': {'line-color': clair}, 'aeroway-taxiway': {'line-color': T.path},
-      'road_area_pier': {'fill-color': T.land}, 'road_pier': {'line-color': T.land},
-      'highway_path': {'line-color': T.path}, 'highway_minor': {'line-color': T.minor},
-      'highway_major_casing': {'line-color': clair}, 'highway_major_inner': {'line-color': T.major}, 'highway_major_subtle': {'line-color': T.major},
-      'highway_motorway_casing': {'line-color': clair}, 'highway_motorway_inner': {'line-color': T.motorway}, 'highway_motorway_subtle': {'line-color': T.major},
-      'railway': {'line-color': T.rail}, 'railway_transit': {'line-color': T.rail}, 'railway_minor': {'line-color': T.rail},
-      'railway_dashline': {'line-color': T.land}, 'railway_transit_dashline': {'line-color': T.land}, 'railway_minor_dashline': {'line-color': T.land},
+      'highway_path': {'line-color': T.path, 'line-opacity': 1}, 'highway_minor': {'line-color': T.minor, 'line-opacity': 1},
+      'highway_major_inner': {'line-color': T.major}, 'highway_major_subtle': {'line-color': T.major},
+      'highway_motorway_inner': {'line-color': T.motorway},
+      'railway': {'line-color': T.rail},
       'boundary_state': {'line-color': T.border2},
       'boundary_country_z0-4': {'line-color': 'rgba(120,130,150,0.6)'}, 'boundary_country_z5-': {'line-color': T.border},
       'masque-terres': {'fill-color': parZoom(GLOBE.land, T.land)},
     };
     Object.entries(paint).forEach(([id, p])=> Object.entries(p).forEach(([k, v])=> pose(id, k, v)));
-    // Toponymes : clairs sur le globe, puis couleur du style ; l'eau garde sa teinte
+    // Toponymes : clairs sur le globe, puis couleur du style ; l'eau garde sa teinte.
+    // Une couleur par calque, jamais selon l'objet : sinon chaque changement de style ferait redécoder toutes les tuiles.
     map.getStyle().layers.forEach(l=>{
       if(l.type !== 'symbol') return;
       const sl = l['source-layer'];
       if(sl === 'place' || sl === 'transportation_name'){
-        pose(l.id, 'text-color', parPalier('#F4F1EA', ['match', ['get', 'class'], ['country', 'city'], T.label, ['town'], T.label2, T.label3]));
+        pose(l.id, 'text-color', parPalier('#F4F1EA', /country|city/.test(l.id) ? T.label : /town/.test(l.id) ? T.label2 : T.label3));
         pose(l.id, 'text-halo-color', parPalier('rgba(6,10,19,0.8)', T.halo));
         pose(l.id, 'text-halo-width', 1.4);
       }else if(sl === 'water_name' || sl === 'waterway'){
@@ -545,10 +554,12 @@ void main(){
   replier.onclick = ()=>{ const r = panneau.classList.toggle('replie'); replier.setAttribute('aria-expanded', String(!r)); };
   if(window.matchMedia('(max-width: 700px)').matches){ panneau.classList.add('replie'); replier.setAttribute('aria-expanded', 'false'); }
 
-  // ---- Mise en place une fois le style chargé ----
+  // ---- Mise en place dès que le style est lu, avant la première tuile : le globe naît avec ses couleurs,
+  // et aucun réglage ne vient plus obliger la carte à redécoder des tuiles déjà reçues ----
   let pret = false;
-  map.on('style.load', ()=>{ try{ map.setProjection({type: 'globe'}); map.setSky({'atmosphere-blend': 0}); }catch(e){} }); // l'atmosphère de MapLibre délave le côté jour : halo dessiné ici
-  map.on('load', async ()=>{
+  map.on('style.load', ()=>{
+    try{ map.setProjection({type: 'globe'}); map.setSky({'atmosphere-blend': 0}); }catch(e){} // l'atmosphère de MapLibre délave le côté jour : halo dessiné ici
+    if(pret) return;
     reglerFond();
     const premierNom = (map.getStyle().layers.find(l=> l.type === 'symbol' && (l['source-layer'] === 'transportation_name' || l['source-layer'] === 'place')) || {}).id;
     ['water_name', 'water_name_points'].forEach(id=>{ if(map.getLayer(id) && premierNom){ try{ map.moveLayer(id, premierNom); }catch(e){} } });
@@ -558,7 +569,7 @@ void main(){
     map.addLayer(calques.reflet, auDessusDeLEau);
     map.addSource('terres', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
     map.addLayer({id: 'masque-terres', type: 'fill', source: 'terres', maxzoom: Z1,
-      paint: {'fill-color': GLOBE.land, 'fill-antialias': false, 'fill-opacity': ['interpolate', ['linear'], ['zoom'], Z0, 1, Z1, 0]}}, auDessusDeLEau);
+      paint: {'fill-color': GLOBE.land, 'fill-antialias': false, 'fill-opacity': ['interpolate', ['linear'], ['zoom'], ZM, 1, Z1, 0]}}, auDessusDeLEau);
     map.addLayer(calques.nuit, avantNoms);
     map.addSource('cotes', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
     map.addLayer({id: 'cotes', type: 'line', source: 'cotes', maxzoom: Z1,
@@ -568,15 +579,18 @@ void main(){
     pret = true;
     reglerCurseur(); majSoleil();
     if(!etat.theme) appliquerTheme('nuit');
-    map.on('move', majLecture);
+    map.on('moveend', majLecture);                                  // à la fin du geste seulement : rien à recalculer pendant qu'on déplace la carte
     poserMarques();
-    chargerTerres(); chargerLumieres();
+    poserTerres();
+    // Les lumières (base de référence, 5 Mo à télécharger) passent après les premières tuiles
+    let demandees = false;
+    const lumieres = ()=>{ if(!demandees){ demandees = true; chargerLumieres(); } };
+    map.once('load', lumieres); setTimeout(lumieres, 8000);
   });
 
-  // Terres : Natural Earth au 1:50 000 000 (polygones déjà coupés au méridien 180, donc sûrs sur une carte plane)
-  async function chargerTerres(){
+  async function poserTerres(){
     try{
-      const terres = await (await fetch('https://cdn.jsdelivr.net/gh/nvkelso/natural-earth-vector@v5.1.2/geojson/ne_50m_land.geojson')).json();
+      const terres = await window.terresNE;
       map.getSource('terres').setData(terres);
       // Trait de côte : contours des terres, sans les coutures du méridien 180 ni le bord du pôle Sud
       const lignes = [], bord = (p)=> Math.abs(p[0]) > 179.99 || p[1] < -89.9;
@@ -592,30 +606,40 @@ void main(){
         }));
       });
       map.getSource('cotes').setData({type: 'Feature', properties: {}, geometry: {type: 'MultiLineString', coordinates: lignes}});
-    }catch(e){ etat.reflet = false; document.querySelector('[data-effet="reflet"]').setAttribute('aria-checked', 'false'); avis('Contours des terres indisponibles : reflet désactivé.'); }
-  }
-  async function chargerLumieres(){
-    const sources = ['./data/reference.json', 'https://ninjathune-human.github.io/Archibase/data/reference.json'];
-    for(const url of sources){
-      try{
-        const res = await fetch(url); if(!res.ok) continue;
-        const rows = (await res.json()).rows;
-        const xy = new Float32Array(rows.length * 2);
-        rows.forEach((r, i)=>{                                        // r[4] latitude, r[5] longitude
-          xy[2 * i] = (r[5] + 180) / 360;
-          xy[2 * i + 1] = (1 - Math.log(Math.tan(Math.PI / 4 + Math.max(-85, Math.min(85, r[4])) * RAD / 2)) / Math.PI) / 2;
-        });
-        calques.lumieres.points(xy);
-        document.getElementById('mLum').textContent = rows.length.toLocaleString('fr-FR');
-        map.triggerRepaint();
-        return;
-      }catch(e){ /* source suivante */ }
+    }catch(e){                                                      // sans les terres locales : retour au dessin par les tuiles, sans reflet
+      etat.sansTerres = true; appliquerTheme(etat.theme);
+      etat.reflet = false; document.querySelector('[data-effet="reflet"]').setAttribute('aria-checked', 'false'); avis('Contours des terres indisponibles : reflet désactivé.');
     }
-    document.getElementById('mLum').textContent = 'indisponibles';
-    avis('Base de référence indisponible : pas de lumières.');
+  }
+  // Lumières : téléchargement et lecture de la base dans un fil à part, la carte ne se fige pas
+  function chargerLumieres(){
+    const sources = [...new Set(['./data/reference.json', 'https://ninjathune-human.github.io/Archibase/data/reference.json'].map(u=> new URL(u, location.href).href))];
+    const code = `onmessage = async (e)=>{
+      for(const url of e.data){
+        try{
+          const res = await fetch(url); if(!res.ok) continue;
+          const rows = (await res.json()).rows, xy = new Float32Array(rows.length * 2), RAD = Math.PI / 180;
+          rows.forEach((r, i)=>{                                    // r[4] latitude, r[5] longitude
+            xy[2 * i] = (r[5] + 180) / 360;
+            xy[2 * i + 1] = (1 - Math.log(Math.tan(Math.PI / 4 + Math.max(-85, Math.min(85, r[4])) * RAD / 2)) / Math.PI) / 2;
+          });
+          return postMessage(xy, [xy.buffer]);
+        }catch(err){ /* source suivante */ }
+      }
+      postMessage(null);
+    };`;
+    const fil = new Worker(URL.createObjectURL(new Blob([code], {type: 'text/javascript'})));
+    fil.onmessage = (e)=>{
+      fil.terminate();
+      if(!e.data){ document.getElementById('mLum').textContent = 'indisponibles'; avis('Base de référence indisponible : pas de lumières.'); return; }
+      calques.lumieres.points(e.data);
+      document.getElementById('mLum').textContent = (e.data.length / 2).toLocaleString('fr-FR');
+      map.triggerRepaint();
+    };
+    fil.postMessage(sources);
   }
 
-  // ---- Marques : projet, visité, sélection (carré rouge du logo) ----
+  // ---- Marques : projet, visité, dessinés par la carte (aucun élément à déplacer à chaque image) ; sélection : carré rouge du logo ----
   function poserMarques(){
     const exemples = [['Villa Savoye', 48.9244, 2.0283, true], ['Cité radieuse', 43.2616, 5.3964, true], ['Chapelle de Ronchamp', 47.7046, 6.6206, false],
       ['Thermes de Vals', 46.6205, 9.1868, false], ['Elbphilharmonie', 53.5413, 9.9841, false], ['Pavillon de Barcelone', 41.3705, 2.15, true],
@@ -627,25 +651,52 @@ void main(){
       const miens = JSON.parse(localStorage.getItem('wa-atlas-projects') || 'null');
       if(Array.isArray(miens)){ const ok = miens.filter(p=> isFinite(p.lat) && isFinite(p.lng) && !p.seed); if(ok.length) projets = ok.slice(0, 300); }
     }catch(e){}
-    let choisie = null;
-    projets.forEach(p=>{
-      const el = document.createElement('button');
-      el.type = 'button'; el.className = 'marque' + (p.visited ? ' visite' : '');
-      el.setAttribute('aria-label', (p.visited ? 'Projet visité : ' : 'Projet : ') + (p.title || ''));
-      const nom = document.createElement('span'); nom.className = 'nom'; nom.textContent = p.title || '';
-      el.append(document.createElement('i'), nom);
-      el.addEventListener('click', (e)=>{ e.stopPropagation(); if(choisie && choisie !== el) choisie.classList.remove('choisie'); el.classList.toggle('choisie'); choisie = el.classList.contains('choisie') ? el : null; });
-      new maplibregl.Marker({element: el, anchor: 'center', opacityWhenCovered: '0'}).setLngLat([p.lng, p.lat]).addTo(map);
+    map.addSource('projets', {type: 'geojson', data: {type: 'FeatureCollection', features: projets.map((p, i)=>
+      ({type: 'Feature', id: i, properties: {visite: !!p.visited}, geometry: {type: 'Point', coordinates: [Number(p.lng), Number(p.lat)]}}))}});
+    const teinte = ['case', ['get', 'visite'], '#F3C77B', '#F1EDE4'];
+    map.addLayer({id: 'projets-lueur', type: 'circle', source: 'projets', paint: {'circle-radius': 12, 'circle-blur': 1, 'circle-color': teinte, 'circle-opacity': 0.5}});
+    map.addLayer({id: 'projets', type: 'circle', source: 'projets', paint: {'circle-radius': 5, 'circle-color': teinte, 'circle-stroke-width': 2, 'circle-stroke-color': '#0B1322'}});
+    const el = document.createElement('div'), nom = document.createElement('span');
+    el.className = 'marque'; nom.className = 'nom'; el.append(document.createElement('i'), nom);
+    const selection = new maplibregl.Marker({element: el, anchor: 'center', opacityWhenCovered: '0'});
+    let choisi = null;
+    map.on('click', (e)=>{                                          // le projet le plus proche du doigt, dans un rayon confortable
+      const r = 18, ecart = (f)=>{ const q = map.project([projets[f.id].lng, projets[f.id].lat]); return Math.hypot(q.x - e.point.x, q.y - e.point.y); };
+      const f = map.queryRenderedFeatures([[e.point.x - r, e.point.y - r], [e.point.x + r, e.point.y + r]], {layers: ['projets']}).sort((a, b)=> ecart(a) - ecart(b))[0];
+      if(!f || f.id === choisi){ selection.remove(); choisi = null; return; }
+      choisi = f.id; nom.textContent = projets[f.id].title || '';
+      selection.setLngLat([projets[f.id].lng, projets[f.id].lat]).addTo(map);
     });
-    map.on('click', ()=>{ if(choisie){ choisie.classList.remove('choisie'); choisie = null; } });
   }
 
-  // ---- Scintillement : redessine seulement tant que le reflet est à l'écran ; mesure du débit d'images ----
+  // ---- Anticipation : au repos, les quatre tuiles du niveau de zoom suivant sous le centre de la vue sont demandées d'avance.
+  // Le navigateur les garde (le serveur les déclare valables dix ans) : au zoom suivant, la carte les trouve sur place. ----
+  const prevues = new Set(); let avance = null, vuePrevue = '';
+  map.on('idle', ()=>{
+    const src = map.getSource('openmaptiles'), gabarit = src && src.tiles && src.tiles[0];
+    const z = Math.floor(map.getZoom()) + 1;
+    if(!gabarit || z > (src.maxzoom || 14) || (navigator.connection && navigator.connection.saveData)) return;
+    const c = map.getCenter(), n = 2 ** z;
+    const x = Math.round((c.lng + 180) / 360 * n), y = Math.round((1 - Math.log(Math.tan(Math.PI / 4 + c.lat * RAD / 2)) / Math.PI) / 2 * n);
+    if(vuePrevue === z + '/' + x + '/' + y) return;
+    vuePrevue = z + '/' + x + '/' + y;
+    avance = new AbortController();
+    for(const tx of [x - 1, x]) for(const ty of [y - 1, y]){
+      if(ty < 0 || ty >= n) continue;
+      const url = gabarit.replace('{z}', z).replace('{x}', (tx % n + n) % n).replace('{y}', ty);
+      if(prevues.has(url)) continue;
+      prevues.add(url);
+      fetch(url, {signal: avance.signal, priority: 'low'}).then(r=> r.arrayBuffer()).catch(()=> prevues.delete(url));
+    }
+  });
+  map.on('movestart', ()=>{ if(avance){ avance.abort(); avance = null; vuePrevue = ''; } });   // le geste reprend : le réseau revient aux tuiles à l'écran
+
+  // ---- Scintillement : redessine seulement tant que le reflet est à l'écran et qu'aucune tuile n'est en attente ; mesure du débit d'images ----
   let images = 0, t0 = performance.now(), dernier = 0;
   map.on('render', ()=>{ images++; });
   (function boucle(t){
     requestAnimationFrame(boucle);
-    if(etat.scintillement && refletVisible && !document.hidden && t - dernier > 40){ dernier = t; map.triggerRepaint(); }
+    if(etat.scintillement && refletVisible && !document.hidden && t - dernier > 40 && map.areTilesLoaded()){ dernier = t; map.triggerRepaint(); }
     if(t - t0 >= 1000){ document.getElementById('mFps').textContent = images ? String(Math.round(images * 1000 / (t - t0))) : 'au repos'; images = 0; t0 = t; }
   })(performance.now());
 })();
