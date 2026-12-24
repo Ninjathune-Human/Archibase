@@ -1,0 +1,999 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B0B0B">
+<title>Atlas, laboratoire Semis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css">
+<link rel="preload" href="data/terres.png" as="fetch" crossorigin="anonymous">
+<style>
+  :root{
+    --fond:#0B0B0B; --bande:#171717; --commande:#232323; --champ:#050505; --filet:#414141; --axe:#5C5C5A;
+    --texte:#F4F4F2; --texte-2:#B4B4B0; --rouge:#FF4A3D; --carre:#E1332B;
+    --h:36px; --r:10px; --pad:13.21px;                      /* commande : rayon 0,28 × hauteur, marge du texte compensée */
+    --haut:env(safe-area-inset-top,0px); --bas:env(safe-area-inset-bottom,0px);
+    --bord-g:env(safe-area-inset-left,0px); --bord-d:env(safe-area-inset-right,0px);
+    --annees:132px; --fiche:320px;
+    --sortie:cubic-bezier(.23,1,.32,1);
+    color-scheme:dark;
+  }
+  @media (pointer:coarse){ :root{--h:44px; --r:12px; --pad:13.48px;} }
+  *{box-sizing:border-box;}
+  html{-webkit-tap-highlight-color:transparent; -webkit-text-size-adjust:100%;}
+  html,body{height:100%; margin:0; overflow:hidden; overscroll-behavior:none; background:var(--fond); color:var(--texte); font:400 15px/1.35 'IBM Plex Sans','Helvetica Neue',Arial,sans-serif;}
+  h1,p{margin:0;}
+  button,a{touch-action:manipulation; -webkit-user-select:none; user-select:none;}
+  button{font:inherit; color:inherit;}
+  svg{display:block; flex:none;}
+  [hidden]{display:none !important;}
+  :focus-visible{outline:2px solid var(--texte); outline-offset:2px;}
+  .cache{position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap;}
+
+  #carte{position:absolute; inset:0; background:var(--fond);}
+  #carte canvas:focus-visible{outline:none;}
+
+  /* Commandes */
+  .btn{position:relative; display:inline-flex; align-items:center; justify-content:center; gap:8px; height:var(--h); min-width:var(--h); padding:0 var(--pad); border:0; border-radius:var(--r);
+    background:var(--commande); color:var(--texte); box-shadow:inset 0 0 0 1.5px var(--filet); font-weight:600; line-height:1; white-space:nowrap; text-decoration:none; cursor:pointer; transition:background-color .15s, scale .1s;}
+  .btn::before{content:''; position:absolute; inset:min(0px, (var(--h) - 44px) / 2);}
+  .btn:has(> svg:first-child){padding-left:calc((var(--h) - 20px) / 2);}
+  .btn:has(> svg:last-child){padding-right:calc((var(--h) - 20px) / 2);}
+  .btn.plein{background:var(--texte); color:var(--fond); box-shadow:none;}
+  .btn:active{scale:.97;}
+  .btn .chevron{transition:rotate .2s var(--sortie);}
+  .btn[aria-expanded="true"] .chevron{rotate:180deg;}
+  @media (hover:hover){ .btn:hover{background:#343434;} .btn.plein:hover{background:#E2E2E0;} }
+
+  #barre{position:absolute; z-index:5; top:calc(16px + var(--haut)); left:calc(16px + var(--bord-g)); display:flex; align-items:center; gap:24px; pointer-events:none;}
+  #barre > *{pointer-events:auto;}
+  #marque{display:flex; align-items:center; gap:10px; font-size:18px; font-weight:600; pointer-events:none;}
+  #recherche{position:relative; width:min(400px, 100vw - 220px);}
+  .champ{display:flex; align-items:center; gap:8px; height:var(--h); padding:0 var(--pad) 0 calc((var(--h) - 20px) / 2); border-radius:var(--r); background:var(--champ); box-shadow:inset 0 0 0 1.5px var(--filet); cursor:text;}
+  .champ:focus-within{box-shadow:inset 0 0 0 1.5px var(--texte);}
+  .champ input{flex:1; min-width:0; padding:0; border:0; outline:0; background:none; color:var(--texte); font:inherit;}
+  .champ input::placeholder{color:#A6A6A2; opacity:1;}
+  @media (pointer:coarse){ .champ input{font-size:16px;} }     /* sous 16 px, iOS agrandit la page à la saisie */
+
+  .surface{background:var(--bande); border-radius:16px; box-shadow:inset 0 0 0 1.5px var(--filet), 0 12px 32px rgba(0,0,0,.5);}
+  #resultats{position:absolute; top:calc(100% + 8px); left:0; right:0; max-height:min(440px, 60dvh); overflow-y:auto; overscroll-behavior:contain; padding:6px;}
+  .rang{display:flex; align-items:center; gap:10px; width:100%; min-height:44px; padding:6px 10px; border:0; border-radius:10px; background:none; color:inherit; font-weight:400; text-align:left; text-decoration:none; cursor:pointer;}
+  .rang[aria-selected="true"]{background:var(--filet);}
+  @media (hover:hover){ .rang:hover{background:#2E2E2E;} .rang[aria-selected="true"]:hover{background:var(--filet);} }
+  .rang span{min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .rang b{display:block; font-weight:500; overflow:hidden; text-overflow:ellipsis;}
+  .rang small{display:block; font-size:13px; color:var(--texte-2); overflow:hidden; text-overflow:ellipsis;}
+  .note{padding:8px 10px; font-size:13px; color:var(--texte-2);}
+  .pt{flex:none; width:7px; height:7px; border-radius:50%; background:var(--texte-2);}
+  .pt.mien{background:var(--rouge);}
+
+  #commandes{position:absolute; z-index:4; top:calc(16px + var(--haut)); right:calc(16px + var(--bord-d)); display:flex; flex-direction:column; gap:8px;}
+
+  #legende{position:absolute; z-index:3; left:calc(8px + var(--bord-g)); bottom:calc(var(--dessous) + 8px); padding:8px; border-radius:10px; background:var(--fond); display:flex; flex-direction:column; gap:6px; font-size:14px; color:var(--texte-2); pointer-events:none; transition:bottom .36s var(--sortie);}
+  #legende span{display:flex; align-items:center; gap:8px;}
+  .pt.vu{background:var(--rouge); box-shadow:0 0 0 2px var(--fond), 0 0 0 3.5px var(--texte);}
+  #toutes{position:absolute; z-index:3; right:calc(56px + var(--bord-d)); bottom:calc(var(--annees) + var(--bas) + 12px);}
+  .maplibregl-ctrl-bottom-right{bottom:var(--dessous); right:var(--bord-d); transition:bottom .36s var(--sortie);}
+  .maplibregl-ctrl-attrib.maplibregl-compact{margin:0 16px 12px 0; background:var(--commande); color:var(--texte-2); font:13px/20px 'IBM Plex Sans',sans-serif;}
+  .maplibregl-ctrl-attrib a{color:var(--texte) !important;}
+  .maplibregl-ctrl-attrib-button{filter:invert(1);}
+
+  /* Frise des années */
+  #annees{position:absolute; z-index:3; left:0; right:0; bottom:0; height:calc(var(--annees) + var(--bas)); background:var(--fond); touch-action:none;}
+  #annees svg{position:absolute; left:calc(16px + var(--bord-g)); top:8px; overflow:visible; pointer-events:none;}
+  #annees text, #frise text{fill:var(--texte-2); font-size:13px; font-variant-numeric:tabular-nums;}
+  #annees text.borne{fill:var(--texte); font-weight:500;}
+  #plage{position:absolute; top:0; height:92px; cursor:grab;}
+  #plage.tenue{cursor:grabbing;}
+  .poignee{position:absolute; top:28px; width:44px; height:64px; margin-left:-22px; padding:0; border:0; background:none; cursor:ew-resize; touch-action:none;}
+  .poignee::after{content:''; position:absolute; left:19.5px; top:21px; width:5px; height:33px; border-radius:2.5px; background:var(--texte);}
+  .poignee:focus-visible{outline:none;} .poignee:focus-visible::after{outline:2px solid var(--texte); outline-offset:2px;}
+
+  /* Fiche en frise */
+  #fiche{position:absolute; z-index:6; left:0; right:0; bottom:0; height:calc(var(--fiche) + var(--bas)); padding:0 calc(16px + var(--bord-d)) 0 calc(24px + var(--bord-g)); background:var(--bande); display:grid; grid-template-columns:344px minmax(0,1fr) var(--h); column-gap:24px;
+    translate:0 100%; visibility:hidden; transition:translate .36s var(--sortie), visibility 0s .36s;}
+  #fiche.ouverte{translate:0 0; visibility:visible; transition:translate .36s var(--sortie), visibility 0s;}
+  #cartouche{padding:16px 0; display:flex; flex-direction:column; min-height:0; height:var(--fiche);}
+  #titre{font-size:28px; font-weight:600; line-height:1.2; letter-spacing:-.01em; text-wrap:balance; overflow-wrap:break-word; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:4; line-clamp:4; overflow:hidden;}
+  #auteur{margin-top:8px; font-size:17px;}
+  #auteur, #lieu{overflow:hidden; text-overflow:ellipsis; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2;}
+  #titre,#auteur,#actions{flex:none;} #lieu{min-height:0; color:var(--texte-2);}
+  #actions{margin-top:auto; display:flex; align-items:center; gap:8px;}
+  #visite{margin-left:auto; display:flex; align-items:center; gap:10px; height:var(--h); padding:0; border:0; background:none; font-weight:500; cursor:pointer;}
+  #visite i{position:relative; width:36px; height:20px; border-radius:10px; background:#6E6E6C; transition:background-color .15s;}
+  #visite i::after{content:''; position:absolute; left:2px; top:2px; width:16px; height:16px; border-radius:8px; background:#fff; transition:translate .2s var(--sortie);}
+  #visite[aria-checked="true"] i{background:var(--carre);} #visite[aria-checked="true"] i::after{translate:16px 0;}
+  #fermer{margin-top:16px;}
+  #menu{position:absolute; z-index:7; left:calc(24px + var(--bord-g)); bottom:calc(var(--bas) + 16px + var(--h) + 8px); min-width:220px; padding:6px;}
+
+  #frise{position:relative; padding-top:20px; min-width:0;}
+  #vues{position:relative; height:var(--vue-h); overflow-x:auto; overflow-y:hidden; scrollbar-width:none; overscroll-behavior-x:contain; -webkit-overflow-scrolling:touch;}
+  #vues::-webkit-scrollbar{display:none;}
+  #rail{position:relative; height:100%;}
+  .vue{position:absolute; left:0; bottom:0; width:calc(var(--vue-h) * 1.5); height:var(--vue-h); padding:0; border:0; background:#262626; overflow:hidden; transform-origin:0 100%; cursor:pointer; will-change:transform;}
+  .vue img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0; transition:opacity .25s;}
+  .vue img.la{opacity:1;}
+  .vue[aria-current="true"]{cursor:default;}
+  .vue:focus-visible{outline-offset:-3px;}
+  #liens{height:50px; width:100%; overflow:visible;}
+  #liens path, #axe path{fill:none; stroke-width:1; stroke:var(--axe);}
+  #liens path.la{stroke:var(--texte);}
+  #axe{height:62px; width:100%; overflow:visible; cursor:pointer;}
+  #axe path.c{stroke:none; fill:#82827E;} #axe path.c.mien{fill:var(--rouge);} #axe path.c.la{fill:var(--texte);}
+
+  /* Repère : le carré du logo */
+  .repere{width:0; height:0; pointer-events:none;}
+  .repere::before,.repere::after,.repere i{content:''; position:absolute; background:var(--texte);}
+  .repere::before{left:-26px; top:-.75px; width:52px; height:1.5px;} .repere::after{top:-26px; left:-.75px; height:52px; width:1.5px;}
+  .repere i{z-index:1; left:-8px; top:-8px; width:16px; height:16px; background:var(--carre); box-shadow:0 0 0 2px var(--texte);}
+  .plaque{position:absolute; font:500 14px/22px 'IBM Plex Sans',sans-serif; white-space:nowrap; max-width:300px; overflow:hidden; text-overflow:ellipsis; padding:3px 8px; border-radius:8px; background:var(--bande); color:var(--texte); pointer-events:none;}
+  .repere .plaque{left:18px; bottom:12px;} .repere.gauche .plaque{left:auto; right:18px;}
+  #survol{z-index:3; left:0; top:0;}
+  .ici{width:14px; height:14px; border-radius:50%; box-shadow:inset 0 0 0 3px var(--texte), 0 0 0 1.5px var(--fond);}
+  #avis{position:absolute; z-index:8; left:50%; bottom:calc(var(--dessous) + 16px); translate:-50% 0; max-width:calc(100vw - 32px); padding:10px 16px;}
+
+  /* Tablette en hauteur : photos sur toute la largeur, cartouche dessous */
+  @media (max-width:999px) and (orientation:portrait){
+    #fiche{grid-template-columns:minmax(0,1fr) var(--h); grid-template-rows:auto minmax(0,1fr); padding-left:calc(16px + var(--bord-g));}
+    #frise{grid-column:1 / -1; grid-row:1;}
+    #cartouche{height:auto; padding:8px 0 16px; grid-column:1; grid-row:2;}
+    #fermer{grid-column:2; grid-row:2; margin-top:8px;}
+    #titre{font-size:22px; -webkit-line-clamp:2; line-clamp:2;} #auteur{margin-top:4px; font-size:15px;}
+    #actions{margin-right:calc(-24px - var(--h));}
+    #menu{left:calc(16px + var(--bord-g));}
+  }
+  /* Téléphone */
+  @media (max-width:699px) and (orientation:portrait){
+    #barre{top:calc(12px + var(--haut)); left:12px; right:calc(20px + var(--h)); gap:8px;}
+    #marque span{display:none;} #recherche{flex:1; width:auto; min-width:0;}
+    #resultats{left:-36px; right:calc(-8px - var(--h));}
+    #commandes{top:calc(12px + var(--haut)); right:12px;}
+    #plus,#moins{display:none;}
+    .avec-fiche #legende{display:none;}
+    #fiche{padding:0; column-gap:0; grid-template-columns:minmax(0,1fr) auto;}
+    #frise{padding-top:16px;}
+    #vues{scroll-snap-type:x mandatory;}
+    .vue{scroll-snap-align:center; scroll-snap-stop:always; will-change:auto; border-radius:6px;}
+    #liens{display:none;} #axe{margin:8px 20px 0; width:calc(100% - 40px);}
+    #cartouche{padding:8px 0 12px 20px;} #titre{font-size:20px; -webkit-line-clamp:3; line-clamp:3;} #fermer{margin:8px 20px 0 8px;}
+    #actions{margin-right:calc(-8px - var(--h));} #menu{left:20px; bottom:calc(var(--bas) + 12px + var(--h) + 8px);}
+  }
+  /* Téléphone à l'horizontale */
+  @media (max-height:559px) and (orientation:landscape){
+    #fiche{grid-template-columns:300px minmax(0,1fr) var(--h); column-gap:16px;} #titre{font-size:20px; -webkit-line-clamp:2; line-clamp:2;} #auteur{margin-top:4px; font-size:15px;} .avec-fiche #legende{display:none;}
+  }
+  @media (prefers-reduced-motion:reduce){ *,*::before,*::after{transition-duration:.01ms !important;} .btn:active{scale:none;} }
+</style>
+</head>
+<body>
+<div id="carte" role="application" aria-label="Carte des projets"></div>
+
+<header id="barre">
+  <div id="marque"><svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><g fill="none" stroke-linecap="square"><path d="M3 29L29 3M3 3L19.069 29" stroke="#8C8C88" stroke-width="1.2"/><rect x="3" y="3" width="26" height="26" stroke="#F4F4F2" stroke-width="1.8"/></g><rect x="10.531" y="16.669" width="4.8" height="4.8" fill="#FF4A3D"/></svg><span>Atlas</span></div>
+  <div id="recherche">
+    <label class="champ"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#A6A6A2" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="9" r="5"/><path d="M12.8 12.8L16 16"/></svg>
+      <input id="q" type="text" role="combobox" aria-label="Rechercher" aria-expanded="false" aria-controls="resultats" aria-autocomplete="list" placeholder="Bâtiment, architecte ou ville" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></label>
+    <div id="resultats" class="surface" role="listbox" aria-label="Résultats" hidden></div>
+  </div>
+</header>
+
+<div id="commandes">
+  <button class="btn" type="button" id="moi" aria-label="Autour de moi" title="Autour de moi"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="4.6"/><path d="M10 2.6V5.4M10 14.6V17.4M2.6 10H5.4M14.6 10H17.4"/></svg></button>
+  <button class="btn" type="button" id="plus" aria-label="Zoomer" title="Zoomer"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M10 4.5V15.5M4.5 10H15.5"/></svg></button>
+  <button class="btn" type="button" id="moins" aria-label="Dézoomer" title="Dézoomer"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4.5 10H15.5"/></svg></button>
+</div>
+
+<div id="legende"><span id="legendeVu" hidden><i class="pt vu"></i>Visité</span><span><i class="pt mien"></i>Mon relevé</span><span><i class="pt"></i>Base de référence</span></div>
+<button class="btn" type="button" id="toutes" hidden><span>Toutes les années</span></button>
+<div id="survol" class="plaque" hidden></div>
+
+<section id="annees" aria-label="Projets par année">
+  <svg id="barres" height="100" aria-hidden="true"></svg>
+  <div id="plage"></div>
+  <button class="poignee" type="button" id="debut" role="slider" aria-label="Première année"></button>
+  <button class="poignee" type="button" id="fin" role="slider" aria-label="Dernière année"></button>
+</section>
+
+<article id="fiche" aria-labelledby="titre">
+  <div id="cartouche">
+    <h1 id="titre"></h1><p id="auteur"></p><p id="lieu"></p>
+    <div id="actions">
+      <a class="btn plein" id="itineraire" target="_blank" rel="noopener"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M10 17C10 17 15 12.4 15 8.4A5 5 0 0 0 5 8.4C5 12.4 10 17 10 17Z"/><circle cx="10" cy="8.4" r="1.7"/></svg><span>Itinéraire</span></a>
+      <button class="btn" type="button" id="plusBtn" aria-expanded="false" aria-controls="menu"><span>Plus</span><svg class="chevron" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8L10 12L14 8"/></svg></button>
+      <button type="button" id="visite" role="switch" aria-checked="false"><span>Visité</span><i></i></button>
+    </div>
+  </div>
+  <div id="frise">
+    <div id="vues"><div id="rail"></div></div>
+    <svg id="liens" aria-hidden="true"></svg>
+    <svg id="axe" aria-hidden="true"></svg>
+  </div>
+  <button class="btn" type="button" id="fermer" aria-label="Fermer la fiche" title="Fermer la fiche"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M5.5 5.5L14.5 14.5M14.5 5.5L5.5 14.5"/></svg></button>
+  <div id="menu" class="surface" hidden></div>
+</article>
+<div id="avis" class="surface" role="status" hidden></div>
+
+<script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js" crossorigin="anonymous"></script>
+<script>
+// Partagé entre la page et l'ouvrier : normalisation, recherche tolérante (la même que dans l'app), clé d'architecte
+function OUTILS(){
+  const VIDES = new Set(['le','la','les','l','de','du','des','d','et','a','au','aux','en','un','une','the','of','and']);
+  const norm = t=> (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  function jetons(t){
+    const m = norm(t).replace(/[^a-z0-9]+/g, ' ').split(' ').filter(Boolean), g = m.filter(x=> !VIDES.has(x));
+    return g.length ? g : m;
+  }
+  function proche(a, b, max){                                  // distance d'édition bornée
+    if(Math.abs(a.length - b.length) > max) return false;
+    let p2 = null, p = Array.from({length: b.length + 1}, (_, j)=> j);
+    for(let i = 1; i <= a.length; i++){
+      const c = [i]; let min = i;
+      for(let j = 1; j <= b.length; j++){
+        let v = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        if(p2 && i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, p2[j - 2] + 1);
+        c[j] = v; if(v < min) min = v;
+      }
+      if(min > max) return false;
+      p2 = p; p = c;
+    }
+    return p[b.length] <= max;
+  }
+  function noteMot(q, mots){                                   // 3 = mot exact, 2 = début de mot, 1 = faute tolérée
+    let n = 0;
+    for(const w of mots){
+      if(w === q) return 3;
+      if(q.length >= 2 && w.startsWith(q)){ n = 2; continue; }
+      if(n < 1 && q.length >= 4 && w[0] === q[0] && proche(q, w, q.length >= 8 ? 2 : 1)) n = 1;
+    }
+    return n;
+  }
+  function note(q, champs){                                    // champs : [[mots, poids], …]
+    let trouves = 0, total = 0;
+    for(const t of q){
+      let m = 0;
+      for(const [mots, poids] of champs){ const v = noteMot(t, mots) * poids; if(v > m) m = v; }
+      if(m > 0){ trouves++; total += m; }
+    }
+    return {trouves, total};
+  }
+  // « Skidmore, Owings and Merrill » est une agence ; « Alvaro Siza, Rudolf Finsterwalder », deux auteurs
+  function auteurs(t){
+    const p = (t || '').split(',').map(x=> x.trim()).filter(Boolean);
+    return p.length > 1 && /^\S+ (and|&|et) \S+$/i.test(p[p.length - 1]) && p.slice(0, -1).every(x=> !x.includes(' ')) ? [t] : p;
+  }
+  const SUFFIXE = /( (and|&|\+|et) (associates|partners|associes)| architects?| architectes?| architekten| associates| (&|and|\+))+$/;
+  const cle = t=> norm(t).replace(/[^a-z0-9&+ ]+/g, ' ').replace(/ +/g, ' ').trim().replace(SUFFIXE, '');
+  const mx = lng=> (lng + 180) / 360, my = lat=> .5 - Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)) / (2 * Math.PI);
+  return {jetons, note, auteurs, cle, mx, my, H: Math.sqrt(3) / 2};
+}
+
+// Ouvrier : lit la base de référence, range les points par année et les répartit sur la trame à chaque niveau de zoom
+function OUVRIER(O){
+  let base = [], parAuteur = null, mots = null, derniere = 0;
+  const fiche = i=>{ const r = base[i]; return {i, qid: 'Q' + r[0], titre: r[1], archi: r[2], annee: r[3], lat: r[4], lng: r[5], image: r[6], pss: r[7] || '', ai: r[8] || ''}; };
+
+  // Trame triangulaire de N colonnes, doublée à chaque niveau : les points d'un niveau restent en place au suivant
+  function trames(xy, n, serie, {N0, l0, l1}){
+    let avant = null;
+    for(let l = l0; l <= l1; l++){
+      const N = N0 * 2 ** l, P = new Map(), cel = new Uint32Array(n), ij = [];
+      for(let p = 0; p < n; p++){
+        const X = xy[2 * p] * N, Y = xy[2 * p + 1] * N / O.H, j0 = Math.floor(Y);
+        let bi = 0, bj = 0, min = 9;
+        for(let j = j0; j <= j0 + 1; j++){
+          const i = Math.round(X - j / 2), dx = X - j / 2 - i, dy = (Y - j) * O.H, d = dx * dx + dy * dy;
+          if(d < min){ min = d; bi = i; bj = j; }
+        }
+        bi = ((bi % N) + N) % N;
+        const k = bj * N + bi; let c = P.get(k);
+        if(c === undefined){ c = P.size; P.set(k, c); ij.push(bi, bj); }
+        cel[p] = c;
+      }
+      const t = {l, nc: P.size, ij: Float32Array.from(ij), cel, fin: new Int32Array(P.size).fill(-1)};
+      if(avant){
+        for(let c = 0; c < avant.nc; c++){ const f = P.get(2 * avant.ij[2 * c + 1] * N + (2 * avant.ij[2 * c]) % N); if(f !== undefined) avant.fin[c] = f; }
+        postMessage({t: 'trame', serie, ...avant}, [avant.ij.buffer, avant.cel.buffer, avant.fin.buffer]);
+      }
+      avant = t;
+    }
+    postMessage({t: 'trame', serie, ...avant}, [avant.ij.buffer, avant.cel.buffer, avant.fin.buffer]);
+  }
+
+  const faire = {
+    async debut(m){
+      trames(m.xy, m.xy.length / 2, 0, m);                     // d'abord le relevé seul, sans attendre la base
+      const r = await fetch(m.url); if(!r.ok) throw new Error('base ' + r.status);
+      const pris = new Set(m.pris);
+      base = (await r.json()).rows.filter(x=> !pris.has('Q' + x[0]));
+      base.sort((a, b)=> (a[3] || 9999) - (b[3] || 9999));     // sans date : à la fin
+      const nB = base.length, n = nB + m.xy.length / 2, xy = new Float64Array(2 * n), an = new Int16Array(nB);
+      base.forEach((x, i)=>{ xy[2 * i] = O.mx(x[5]); xy[2 * i + 1] = O.my(x[4]); an[i] = x[3]; });
+      xy.set(m.xy, 2 * nB);
+      postMessage({t: 'jeu', serie: 1, nB, xy, an});
+      trames(xy, n, 1, m);
+    },
+    ligne: ({i, qid})=>{ const k = qid ? base.findIndex(r=> 'Q' + r[0] === qid) : i; return k >= 0 ? fiche(k) : null; },
+    auteur({cle}){
+      if(!parAuteur){
+        parAuteur = new Map();
+        base.forEach((r, i)=> new Set(O.auteurs(r[2]).map(O.cle)).forEach(k=>{ if(k) parAuteur.has(k) ? parAuteur.get(k).push(i) : parAuteur.set(k, [i]); }));
+      }
+      return (parAuteur.get(cle) || []).map(fiche);
+    },
+    async cherche({q, id}){
+      derniere = id;
+      if(!mots) mots = base.map(r=> [[O.jetons(r[1]), 1.5], [O.jetons(r[2]), 1.2]]);
+      await new Promise(f=> setTimeout(f));                    // laisse passer une frappe plus récente
+      if(id !== derniere) return null;
+      const t = O.jetons(q), tous = []; let max = 0;
+      mots.forEach((c, i)=>{ const n = O.note(t, c); if(n.trouves){ if(n.trouves > max) max = n.trouves; if(n.trouves === max) tous.push([i, n]); } });
+      return tous.filter(x=> x[1].trouves === max).sort((a, b)=> b[1].total - a[1].total || base[a[0]][1].length - base[b[0]][1].length).slice(0, 8).map(([i, n])=> ({...fiche(i), ...n}));
+    }
+  };
+  onmessage = async ({data: m})=>{
+    try{ const v = await faire[m.t](m); if(m.id) postMessage({t: 'reponse', id: m.id, v}); }
+    catch(e){ m.id ? postMessage({t: 'reponse', id: m.id, v: null}) : postMessage({t: 'echec', message: String(e)}); }
+  };
+}
+</script>
+<script>
+(()=>{
+  'use strict';
+  const O = OUTILS(), $ = id=> document.getElementById(id), ech = s=> String(s).replace(/[&<>"]/g, c=> ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+  const TACTILE = matchMedia('(pointer:coarse)'), CALME = matchMedia('(prefers-reduced-motion:reduce)'), PETIT = matchMedia('(max-width:699px) and (orientation:portrait)'), MOYEN = matchMedia('(max-width:999px) and (orientation:portrait)');
+  const borne = (v, a, b)=> Math.min(b, Math.max(a, v)), lisse = (a, b, x)=>{ const t = borne((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  const maj = t=> t ? t[0].toUpperCase() + t.slice(1) : 'Sans titre';
+  const sortie = t=> 1 - (1 - t) ** 4;
+
+  // ---------------------------------------------------------------- Cadre
+  const AN0 = 1880, AN1 = 2026, HAUT = O.my(80), BAS = O.my(-58);   // latitudes utiles
+  const racine = document.documentElement.style;
+  let L = innerWidth, H = innerHeight, hAnnees = 132, hFiche = 320, hVue = 176, surBas = 0;
+  function mesurer(){
+    L = innerWidth; H = innerHeight;
+    surBas = parseFloat(getComputedStyle($('annees')).height) - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--annees')) || 0) || 0;
+    const petit = PETIT.matches, bas = !petit && H < 560;
+    hAnnees = petit || bas ? 104 : 132;
+    hVue = petit ? Math.round(borne(H * .225, 112, 190)) : bas ? 76 : 176;
+    hFiche = hVue + (petit ? 252 : MOYEN.matches ? 300 : 144);
+    racine.setProperty('--annees', hAnnees + 'px'); racine.setProperty('--fiche', hFiche + 'px'); racine.setProperty('--vue-h', hVue + 'px');
+    racine.setProperty('--dessous', (etat.o ? hFiche + surBas : hAnnees + surBas) + 'px');
+  }
+  const dessous = ()=> (etat.o ? hFiche : hAnnees) + surBas;
+
+  const etat = {a: null, b: null, o: null, oeuvres: [], sel: 0};      // a, b : période (null = sans limite)
+  mesurer();
+
+  // ---------------------------------------------------------------- Relevé (lu, jamais modifié)
+  let mes = [];
+  async function lireReleve(){
+    let p = [];
+    try{ p = JSON.parse(localStorage.getItem('wa-atlas-projects') || '[]').filter(x=> !x.seed); }catch(e){}
+    const pris = new Set(p.flatMap(x=> [x.id, x.wikidataId, ...(x.altWikidataIds || [])]).filter(Boolean));
+    try{
+      const r = await fetch('data/published.json');
+      if(r.ok) p = p.concat((await r.json()).projects.filter(x=> !pris.has(x.id) && !pris.has(x.wikidataId)));
+    }catch(e){}
+    mes = p.filter(x=> Number.isFinite(+x.lat) && Number.isFinite(+x.lng)).map((x, i)=>{
+      const an = String(x.year || '').match(/\d{4}/);
+      return {mien: true, i, id: x.id, qid: x.wikidataId || '', titre: x.title, archi: x.architect || '', annee: an ? +an[0] : 0, lat: +x.lat, lng: +x.lng,
+        lieu: /^Q\d+$/.test(x.city || '') ? '' : x.city || '', adresse: x.address || '', image: x.image || '', source: x.source || '', visite: !!x.visited, x: O.mx(+x.lng), y: O.my(+x.lat)};
+    });
+  }
+  let frequence = new Map();                                          // architecte → nombre de projets du relevé
+  const cleDe = o=> O.auteurs(o.archi).map(O.cle).filter(Boolean).sort((a, b)=> (frequence.get(b) || 0) - (frequence.get(a) || 0))[0] || '';
+
+  // ---------------------------------------------------------------- Ouvrier
+  const ouvrier = new Worker(URL.createObjectURL(new Blob([`(${OUVRIER})((${OUTILS})())`], {type: 'text/javascript'})));
+  const attentes = new Map(); let numero = 0;
+  const demander = (t, m)=> new Promise(f=>{ const id = ++numero; attentes.set(id, f); ouvrier.postMessage({t, id, ...m}); });
+  let J = null, suivant = null, baseLue; const basePrete = new Promise(f=> baseLue = f);
+  ouvrier.onmessage = ({data: m})=>{
+    if(m.t === 'reponse'){ attentes.get(m.id)(m.v); attentes.delete(m.id); }
+    else if(m.t === 'jeu') suivant = nouveauJeu(m);
+    else if(m.t === 'trame'){
+      const j = m.serie ? suivant || J : J.nB ? null : J; if(!j) return;
+      j.trames.set(m.l, m);
+      const {k} = cran();
+      if(j === suivant && j.trames.has(k) && j.trames.has(k + 1)){ J = j; suivant = null; naissance = performance.now(); baseLue(true); }
+      perimer();
+    }
+    else{ avis('La base de référence n’a pas pu être chargée.'); baseLue(false); }
+  };
+  const nouveauJeu = ({nB, xy, an})=> ({nB, xy, an, n: xy.length / 2, trames: new Map(), sansDate: (()=>{ let i = nB; while(i && !an[i - 1]) i--; return i; })()});
+
+  // ---------------------------------------------------------------- Carte
+  const N0 = 8 * Math.round(Math.max(L, 1.15 * (H - hAnnees)) / 5.6 / 8), ZB = Math.log2(N0 * 5.6 / 512);   // au zoom ZB, un point tous les 5,6 px
+  const Z_EXACT = 9.6, L1 = Math.ceil(Z_EXACT + .7 - ZB) + 1;
+  const cran = (z = map.getZoom())=>{ const k = borne(Math.floor(z - ZB), -2, L1 - 1), f = z - ZB - k; return {z, k, f, g: lisse(.25, .85, f)}; };
+
+  // Cadrage : jamais plus petit que le monde, jamais au-delà des latitudes utiles, bandeau du bas compris
+  function contraindre(c, z){
+    z = Math.max(z, Math.log2(L / 512)); const W = 512 * 2 ** z;
+    const a = HAUT + H / 2 / W, b = BAS - (H / 2 - margeBas) / W, y = a > b ? (HAUT + BAS) / 2 + (margeBas / 2) / W : borne(O.my(borne(c.lat, -85, 85)), a, b);
+    return {center: new maplibregl.LngLat(c.lng, latDe(y)), zoom: z};
+  }
+  const latDe = y=> Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180 / Math.PI;
+  let margeBas = dessous();
+
+  const enUrl = new URLSearchParams(location.hash.slice(1)), vue = (enUrl.get('vue') || '').split('/').map(Number);
+  const vueOk = vue.length === 3 && vue.every(Number.isFinite);
+  if(enUrl.get('de')) etat.a = borne(+enUrl.get('de') || AN0, AN0, AN1);
+  if(enUrl.get('a')) etat.b = borne(+enUrl.get('a') || AN1, etat.a || AN0, AN1);
+
+  const z = (...p)=> ['interpolate', ['linear'], ['zoom'], ...p];
+  const route = (id, classes, min, couleur, ...l)=> ({id, type: 'line', source: 'omt', 'source-layer': 'transportation', minzoom: min,
+    filter: ['all', ['match', ['get', 'class'], classes, true, false], ['!=', ['get', 'brunnel'], 'tunnel']], layout: {'line-cap': 'round', 'line-join': 'round'}, paint: {'line-color': couleur, 'line-width': ['interpolate', ['exponential', 1.5], ['zoom'], ...l]}});
+  const nom = ['coalesce', ['get', 'name:fr'], ['get', 'name:latin'], ['get', 'name']];
+  const lieu = (id, classes, min, max, couleur, ...t)=> ({id, type: 'symbol', source: 'omt', 'source-layer': 'place', minzoom: min, maxzoom: max, filter: ['match', ['get', 'class'], classes, true, false],
+    layout: {'text-field': nom, 'text-font': ['IBM Plex Sans'], 'text-size': z(...t), 'text-max-width': 8, 'symbol-sort-key': ['coalesce', ['get', 'rank'], 99]}, paint: {'text-color': couleur, 'text-halo-color': '#0B0B0B', 'text-halo-width': 1.4}});
+  const STYLE = {version: 8, sources: {omt: {type: 'vector', url: 'https://tiles.openfreemap.org/planet'}}, layers: [
+    {id: 'fond', type: 'background', paint: {'background-color': z(4.6, '#0B0B0B', 6.2, '#181818')}},
+    {id: 'vert', type: 'fill', source: 'omt', 'source-layer': 'landcover', minzoom: 9, filter: ['match', ['get', 'class'], ['wood', 'grass'], true, false], paint: {'fill-color': '#1B1C1A', 'fill-antialias': false}},
+    {id: 'eau', type: 'fill', source: 'omt', 'source-layer': 'water', minzoom: 4.5, paint: {'fill-color': '#0B0B0B', 'fill-opacity': z(4.5, 0, 5.3, 1)}},
+    {id: 'rivieres', type: 'line', source: 'omt', 'source-layer': 'waterway', minzoom: 8, paint: {'line-color': '#0B0B0B', 'line-width': z(8, .6, 14, 3)}},
+    {id: 'bati', type: 'fill', source: 'omt', 'source-layer': 'building', minzoom: 13, paint: {'fill-color': '#262626', 'fill-outline-color': '#333333'}},
+    {id: 'frontieres', type: 'line', source: 'omt', 'source-layer': 'boundary', minzoom: 4.5, filter: ['all', ['==', ['get', 'admin_level'], 2], ['!=', ['get', 'maritime'], 1]], paint: {'line-color': '#4A4A48', 'line-width': 1, 'line-opacity': z(4.5, 0, 5.5, 1)}},
+    route('chemins', ['path', 'track'], 14, '#262626', 14, .6, 18, 3),
+    route('rues', ['minor', 'service'], 12, '#2A2A2A', 12, .5, 18, 14),
+    route('fer', ['rail', 'transit'], 11, '#303030', 11, .5, 18, 2),
+    route('routes', ['primary', 'secondary', 'tertiary'], 8.5, '#2E2E2E', 8.5, .5, 18, 20),
+    route('autoroutes', ['motorway', 'trunk'], 6, '#363636', 6, .6, 10, 1.6, 18, 26)
+  ]};
+  const NOMS = [
+    {id: 'n-rues', type: 'symbol', source: 'omt', 'source-layer': 'transportation_name', minzoom: 13.5, layout: {'text-field': nom, 'text-font': ['IBM Plex Sans'], 'text-size': 12, 'symbol-placement': 'line'}, paint: {'text-color': '#8C8C88', 'text-halo-color': '#181818', 'text-halo-width': 1.4}},
+    lieu('n-quartiers', ['suburb', 'quarter', 'neighbourhood'], 12, 16, '#9A9A96', 12, 12, 16, 14),
+    lieu('n-villages', ['village', 'hamlet'], 10.5, 15, '#A8A8A4', 10, 12, 15, 15),
+    lieu('n-villes', ['town'], 8, 14, '#B4B4B0', 8, 12, 14, 17),
+    lieu('n-grandes', ['city'], 5, 13, '#D8D8D4', 5, 13, 12, 20),
+    lieu('n-pays', ['country'], 4.5, 7, '#A8A8A4', 4.5, 13, 7, 17)
+  ];
+
+  const map = new maplibregl.Map({
+    container: 'carte', style: STYLE, transformConstrain: contraindre, minZoom: -2, maxZoom: 18.5, pixelRatio: Math.min(devicePixelRatio, 2),
+    center: vueOk ? [vue[2], vue[1]] : [PETIT.matches ? 12 : 8, 25], zoom: vueOk ? vue[0] : ZB,
+    dragRotate: false, pitchWithRotate: false, touchPitch: false, attributionControl: {compact: true}, fadeDuration: 200,
+    locale: {'AttributionControl.ToggleAttribution': 'Sources de la carte'}
+  });
+  map.touchZoomRotate.disableRotation(); map.keyboard.disableRotation();
+  map.on('sourcedata', function plier(){                              // les sources de la carte se replient après cinq secondes
+    const a = document.querySelector('.maplibregl-ctrl-attrib.maplibregl-compact');
+    if(a){ map.off('sourcedata', plier); setTimeout(()=> a.classList.remove('maplibregl-compact-show'), 5000); }
+  });
+  const police = Promise.race([Promise.all(['Aé', 'ōū'].map(t=> document.fonts.load('400 48px "IBM Plex Sans"', t))), new Promise(f=> setTimeout(f, 2500))]).catch(()=>{});
+  map.on('style.load', async ()=>{                                    // aussi après une perte de contexte graphique (iPad en arrière-plan)
+    map.addLayer(semis); await police;
+    if(!map.getLayer('n-pays')) NOMS.forEach(n=> map.addLayer(n));    // noms dessinés dans la police de l'interface
+  });
+
+  // ---------------------------------------------------------------- Semis : la carte dessinée par ses points
+  const VS = {
+    terres: `uniform ivec4 u_grille; uniform sampler2D u_terres; uniform float u_lod;
+      void main(){
+        float j = float(u_grille.x + gl_VertexID / u_grille.y) + u_ci.y;
+        float i = floor(u_ci.x + float(u_grille.z) - j * .5) + float(gl_VertexID % u_grille.y);
+        vec2 m = vec2(fract((i + j * .5) / u_n), j * ${O.H} / u_n);
+        float t = m.y < 0. || m.y > 1. ? 0. : textureLod(u_terres, m, u_lod).r;
+        float r = .62 * (mod(i, 2.) == 0. && mod(j, 2.) == 0. ? 1. : u_g) * smoothstep(.3, .6, t);
+        placer(vec2(i, j), r); v_c = vec4(vec3(u_ton), 1.) * u_alpha;
+      }`,
+    trame: `in vec2 a_ij; in vec4 a_rc; uniform float u_ech, u_nait;
+      void main(){
+        float r = mix(a_rc.x, a_rc.z, u_g) * u_ech;
+        vec3 c = mix(teinte(a_rc.y, u_ech), teinte(a_rc.w, u_ech), u_g);
+        if(max(a_rc.y, a_rc.w) <= 1.) r *= u_nait;
+        placer(a_ij, r); v_c = vec4(c, 1.) * u_alpha;
+      }`,
+    exact: `in vec4 a_xy; in vec3 a_rc; uniform vec4 u_centre; uniform float u_monde, u_ech;
+      void main(){
+        vec2 d = (a_xy.xy - u_centre.xy); d.x -= floor(d.x + .5); d += a_xy.zw - u_centre.zw;
+        poser(u_ctr + d * u_monde, a_rc.x * u_ech + 1.5); v_c = vec4(teinte(a_rc.y, 1.3), 1.) * u_alpha; v_bord = a_rc.z;
+      }`
+  };
+  const COMMUN = `uniform vec2 u_ci, u_cf, u_vue, u_ctr; uniform float u_n, u_pas, u_g, u_dpr, u_alpha, u_ton; out vec4 v_c; out float v_r; out float v_bord;
+    vec3 teinte(float c, float e){ return c > 1.5 ? vec3(1., .29, .24) : vec3(min(.97, c + (e - 1.) * .3)); }
+    void poser(vec2 p, float r){
+      v_r = r * u_dpr; v_bord = 0.; gl_PointSize = 2. * v_r + 2.;
+      gl_Position = r < .05 || any(lessThan(p, vec2(-9.))) || any(greaterThan(p, u_vue + 9.)) ? vec4(2., 2., 2., 1.) : vec4(p.x / u_vue.x * 2. - 1., 1. - p.y / u_vue.y * 2., 0., 1.);
+    }
+    void placer(vec2 ij, float r){
+      float dx = ij.x + ij.y * .5 - u_ci.x; dx -= u_n * floor(dx / u_n + .5);
+      poser(u_ctr + vec2(dx - u_cf.x, (ij.y - u_ci.y - u_cf.y) * ${O.H}) * u_pas, r);
+    }`;
+  const FS = `#version 300 es
+    precision highp float; in vec4 v_c; in float v_r; in float v_bord; uniform float u_dpr; out vec4 o;
+    void main(){
+      float d = length(gl_PointCoord - .5) * (2. * v_r + 2.), a = clamp(v_r + .5 - d, 0., 1.);
+      vec4 c = v_c;
+      if(v_bord > 0.){                                              // points à leur adresse : liseré sombre, anneau clair si visité
+        float e = 1.5 * u_dpr, s = clamp(v_r - e + .5 - d, 0., 1.);
+        c = mix(vec4(.043, .043, .043, 1.) * v_c.a, c, s);
+        if(v_bord > 1.5){ float n = clamp(v_r - e + .5 - d, 0., 1.) - clamp(v_r - 2.6 * e + .5 - d, 0., 1.); c = mix(c, vec4(.96, .96, .95, 1.) * v_c.a, n); }
+      }
+      o = c * a;
+    }`;
+  const semis = {id: 'semis', type: 'custom', renderingMode: '2d',
+    onAdd(m, gl){ this.gl = gl; this.prog = {}; this.tex = null; this.tampons = null; this.perime = this.perimeExact = true; },
+    programme(nom){
+      if(this.prog[nom]) return this.prog[nom];
+      const gl = this.gl, p = gl.createProgram();
+      [[gl.VERTEX_SHADER, '#version 300 es\nprecision highp float; precision highp int; precision highp sampler2D;\n' + COMMUN + VS[nom]], [gl.FRAGMENT_SHADER, FS]].forEach(([t, src])=>{
+        const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s);
+        if(!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(nom + ' : ' + gl.getShaderInfoLog(s));
+        gl.attachShader(p, s);
+      });
+      gl.bindAttribLocation(p, 0, nom === 'exact' ? 'a_xy' : 'a_ij'); gl.bindAttribLocation(p, 1, 'a_rc'); gl.linkProgram(p);
+      if(!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(nom + ' : ' + gl.getProgramInfoLog(p));
+      const lieux = {}; return this.prog[nom] = {p, u: n=> n in lieux ? lieux[n] : lieux[n] = gl.getUniformLocation(p, n)};
+    },
+    tampon(a, b){                                                     // un tableau de sommets : a puis b composantes
+      const gl = this.gl, vao = gl.createVertexArray(), buf = gl.createBuffer(), pas = 4 * (a + b);
+      gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, a, gl.FLOAT, false, pas, 0);
+      gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, b, gl.FLOAT, false, pas, 4 * a);
+      return {vao, buf, n: 0, a, b};
+    },
+    remplir(t, donnees){ const gl = this.gl; gl.bindVertexArray(t.vao); gl.bindBuffer(gl.ARRAY_BUFFER, t.buf); gl.bufferData(gl.ARRAY_BUFFER, donnees, gl.DYNAMIC_DRAW); t.n = donnees.length / (t.a + t.b); },
+    render(gl){
+      if(!this.tampons) this.tampons = {trame: this.tampon(2, 4), avant: this.tampon(2, 4), exact: this.tampon(4, 3), vide: {vao: gl.createVertexArray()}};
+      const T = this.tampons, c = map.getCenter(), {z, k, g} = cran(), x = O.mx(c.lng), y = O.my(c.lat), monde = 512 * 2 ** z, maintenant = performance.now();
+      if(terres && !this.tex){
+        this.tex = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, terres); gl.generateMipmap(gl.TEXTURE_2D);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      }
+      if(this.perime || this.k !== k){
+        const d = tracer(k);
+        if(d){
+          if(this.perime === 'fondu' && this.k === k && !CALME.matches){ [T.trame, T.avant] = [T.avant, T.trame]; this.fondu = maintenant; } else this.fondu = 0;
+          this.remplir(T.trame, d); this.k = k; this.perime = false;
+        }
+      }
+      if(z > Z_EXACT - .6 && this.perimeExact){ const d = exacts(); if(d){ this.remplir(T.exact, d); this.perimeExact = false; } }
+
+      // Unités de la trame fine (niveau k + 1), centre coupé en entier et reste : précis au plus près
+      const kt = this.k ?? k, N = N0 * 2 ** (kt + 1), pas = monde / N, X = x * N, Y = y * N / O.H, w = map.getCanvas().clientWidth, h = map.getCanvas().clientHeight;
+      const poser = (nom, tampon, alpha, plus)=>{
+        const {p, u} = this.programme(nom); gl.useProgram(p); gl.bindVertexArray(tampon.vao);
+        gl.uniform2f(u('u_ci'), Math.floor(X), Math.floor(Y)); gl.uniform2f(u('u_cf'), X % 1, Y % 1); gl.uniform2f(u('u_vue'), w, h); gl.uniform2f(u('u_ctr'), w / 2, h / 2);
+        gl.uniform1f(u('u_n'), N); gl.uniform1f(u('u_pas'), pas); gl.uniform1f(u('u_g'), kt === k ? g : kt < k ? 1 : 0); gl.uniform1f(u('u_dpr'), map.getPixelRatio()); gl.uniform1f(u('u_alpha'), alpha);
+        if(plus) plus(u, p);
+        gl.drawArrays(gl.POINTS, 0, tampon.n);
+      };
+      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.DEPTH_TEST);
+      const aTerres = 1 - lisse(4.8, 6.2, z), aTrame = 1 - lisse(Z_EXACT, Z_EXACT + .7, z), aExact = lisse(Z_EXACT - .1, Z_EXACT + .6, z), grossi = 1 + .45 * lisse(4, 9.5, z);
+      if(this.tex && aTerres > 0){
+        const ni = Math.ceil(w / pas) + 4, nj = Math.ceil(h / pas / O.H) + 4;
+        poser('terres', {vao: T.vide.vao, n: ni * nj}, aTerres, u=>{
+          gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex); gl.uniform1i(u('u_terres'), 0); gl.uniform1f(u('u_lod'), Math.max(0, Math.log2(2048 / N) - 1));
+          gl.uniform4i(u('u_grille'), -Math.ceil(nj / 2), ni, -Math.ceil(ni / 2), 0); gl.uniform1f(u('u_ton'), etat.o ? .22 : .27);
+        });
+      }
+      let anime = false;
+      if(aTrame > 0 && T.trame.n){
+        const nait = CALME.matches ? 1 : sortie(borne((maintenant - naissance) / 700, 0, 1)), f = this.fondu ? borne((maintenant - this.fondu) / 260, 0, 1) : 1;
+        const plus = u=>{ gl.uniform1f(u('u_ech'), grossi); gl.uniform1f(u('u_nait'), nait); };
+        if(f < 1) poser('trame', T.avant, aTrame * (1 - f), plus); else this.fondu = 0;
+        poser('trame', T.trame, aTrame * (f < 1 ? Math.min(1, f * 1.6) : 1), plus);
+        anime = f < 1 || nait < 1;
+      }
+      if(aExact > 0 && T.exact.n) poser('exact', T.exact, aExact, u=>{
+        const xh = Math.fround(x), yh = Math.fround(y);
+        gl.uniform4f(u('u_centre'), xh, yh, x - xh, y - yh); gl.uniform1f(u('u_monde'), monde); gl.uniform1f(u('u_ech'), 1 + .5 * lisse(10, 16, z));
+      });
+      gl.bindVertexArray(null);
+      if(anime) map.triggerRepaint();
+    }
+  };
+  let terres = null, naissance = -1e9;
+  function perimer(fondu){ semis.perime = fondu ? 'fondu' : true; semis.perimeExact = true; map.triggerRepaint(); }
+  fetch('data/terres.png').then(r=> r.blob()).then(b=> createImageBitmap(b, {colorSpaceConversion: 'none'})).then(b=>{ terres = b; map.triggerRepaint(); }).catch(()=>{});
+
+  // Quels points sont montrés : la période, et l'architecte de la fiche ouverte
+  function plageBase(){                                               // la base est triée par année : la période est une tranche
+    const cherche = v=>{ let a = 0, b = J.sansDate; while(a < b){ const m = (a + b) >> 1; J.an[m] < v ? a = m + 1 : b = m; } return a; };
+    return [etat.a ? cherche(etat.a) : 0, etat.b ? cherche(etat.b + 1) : etat.a ? J.sansDate : J.nB];
+  }
+  const dansPeriode = o=> (!etat.a && !etat.b) || (o.annee && (!etat.a || o.annee >= etat.a) && (!etat.b || o.annee <= etat.b));
+  const LOG = Array.from({length: 262}, (_, n)=> Math.log(1 + n)), log = n=> n < 262 ? LOG[n] : Math.log(1 + n);
+  const rayonRouge = (n, r)=> r + Math.min(1, log(n) / LOG[39]) * 1.05;
+
+  function compter(t){                                                // rayon et teinte de chaque point de la trame (teinte 2 : rouge)
+    const nb = new Uint32Array(t.nc), nm = new Uint32Array(t.nc), rc = new Float32Array(2 * t.nc), [a, b] = plageBase(), {cel} = t, {nB} = J;
+    for(let i = a; i < b; i++) nb[cel[i]]++;
+    const fiche = !!etat.o, eux = fiche ? new Uint32Array(t.nc) : null;
+    if(fiche){ for(const o of mes) if(dansPeriode(o)) nb[cel[nB + o.i]]++; for(const o of etat.oeuvres) (o.mien ? nm : eux)[cel[o.mien ? nB + o.i : o.i]]++; }
+    else for(const o of mes) if(dansPeriode(o)) nm[cel[nB + o.i]]++;
+    for(let c = 0; c < t.nc; c++){
+      if(nm[c]){ rc[2 * c] = rayonRouge(nm[c], fiche ? 2.1 : 1.75); rc[2 * c + 1] = 2; }
+      else if(fiche && eux[c]){ rc[2 * c] = rayonRouge(eux[c], 1.9); rc[2 * c + 1] = .95; }
+      else if(nb[c]){ const v = Math.min(1.1, log(nb[c]) / LOG[260]); rc[2 * c] = .85 + 1.85 * v; rc[2 * c + 1] = fiche ? .27 + .25 * v : .36 + .48 * v; }
+    }
+    return rc;
+  }
+  function tracer(k){
+    const A = J && J.trames.get(k), B = J && J.trames.get(k + 1); if(!A || !B) return null;
+    const ra = compter(A), rb = compter(B), s = new Float32Array(6 * (A.nc + B.nc)); let n = 0;
+    for(let c = 0; c < A.nc; c++){
+      const f = A.fin[c]; if(!ra[2 * c]) continue;
+      s[n++] = 2 * A.ij[2 * c]; s[n++] = 2 * A.ij[2 * c + 1]; s[n++] = ra[2 * c]; s[n++] = ra[2 * c + 1];
+      const vit = f >= 0 && rb[2 * f]; s[n++] = vit ? rb[2 * f] : 0; s[n++] = vit ? rb[2 * f + 1] : ra[2 * c + 1];
+    }
+    for(let c = 0; c < B.nc; c++){
+      const i = B.ij[2 * c], j = B.ij[2 * c + 1]; if(!rb[2 * c] || (i % 2 === 0 && j % 2 === 0)) continue;
+      s[n++] = i; s[n++] = j; s[n++] = 0; s[n++] = rb[2 * c + 1]; s[n++] = rb[2 * c]; s[n++] = rb[2 * c + 1];
+    }
+    return s.subarray(0, n);
+  }
+  function exacts(){
+    if(!J) return null;
+    const {xy, nB} = J, s = new Float32Array(7 * J.n), [a, b] = plageBase(), fiche = !!etat.o, gris = fiche ? .26 : .42; let n = 0;
+    const un = (i, r, c, bord)=>{ const x = xy[2 * i], y = xy[2 * i + 1]; s[n++] = x; s[n++] = y; s[n - 2] = Math.fround(x); s[n++] = x - Math.fround(x); s[n++] = y - Math.fround(y); s[n++] = r; s[n++] = c; s[n++] = bord; };
+    for(let i = a; i < b; i++) un(i, 3.5, gris, 1);
+    const eux = new Set(etat.oeuvres);
+    for(const o of mes) if(fiche ? !eux.has(o) && dansPeriode(o) : dansPeriode(o)) un(nB + o.i, fiche ? 3.5 : 5.5, fiche ? gris : 2, o.visite && !fiche ? 2 : 1);
+    for(const o of etat.oeuvres) un(o.mien ? nB + o.i : o.i, 5.5, o.mien ? 2 : .95, o.visite ? 2 : 1);
+    return s.subarray(0, n);
+  }
+
+  // ---------------------------------------------------------------- Toucher la carte
+  // Renvoie les bâtiments du point visé ; le relevé passe avant la base
+  function viser(p){
+    if(!J) return null;
+    const portee = TACTILE.matches ? 22 : 11, {z, k, g} = cran(), c = map.getCenter(), cx = O.mx(c.lng), cy = O.my(c.lat), W = 512 * 2 ** z, w = map.getCanvas().clientWidth, h = map.getCanvas().clientHeight;
+    const loin = (x, y)=>{ let dx = x - cx; dx -= Math.round(dx); return Math.hypot(w / 2 + dx * W - p.x, h / 2 + (y - cy) * W - p.y); };
+    const [a, b] = plageBase(), {nB, xy} = J, eux = new Set(etat.oeuvres), vus = o=> dansPeriode(o) || eux.has(o);
+    const t = z < Z_EXACT + .35 && J.trames.get(g < .5 ? k : k + 1); let mieux = portee, but = null;
+    const essai = (x, y, v, bonus)=>{ const d = loin(x, y); if(d <= portee && d - bonus < mieux){ mieux = d - bonus; but = v; } };
+    if(t){
+      const N = N0 * 2 ** t.l, rang = new Uint8Array(t.nc);
+      for(let i = a; i < b; i++) rang[t.cel[i]] = 1;
+      for(const o of mes) if(vus(o)) rang[t.cel[nB + o.i]] = etat.o ? 1 : 2;
+      for(const o of etat.oeuvres) rang[t.cel[o.mien ? nB + o.i : o.i]] = 2;
+      const px = q=> (t.ij[2 * q] + t.ij[2 * q + 1] / 2) / N, py = q=> t.ij[2 * q + 1] * O.H / N;
+      for(let q = 0; q < t.nc; q++) if(rang[q]) essai(px(q), py(q), q, rang[q] === 2 ? 6 : 0);
+      if(but === null) return null;
+      // Le doigt couvre plusieurs points voisins : ils comptent ensemble, et la carte s'approchera
+      const touches = new Uint8Array(t.nc); touches[but] = 1;
+      if(TACTILE.matches) for(let q = 0; q < t.nc; q++) if(rang[q] === rang[but] && loin(px(q), py(q)) <= 13) touches[q] = 1;
+      const ici = o=> touches[t.cel[o.mien ? nB + o.i : o.i]], choix = etat.oeuvres.filter(ici);
+      if(choix.length) return choix;
+      const miens = mes.filter(o=> vus(o) && ici(o)); if(miens.length) return miens;
+      const l = []; for(let i = a; i < b; i++) if(touches[t.cel[i]]) l.push({i, x: xy[2 * i], y: xy[2 * i + 1]});
+      return l;
+    }
+    for(let i = a; i < b; i++) essai(xy[2 * i], xy[2 * i + 1], {i, x: xy[2 * i], y: xy[2 * i + 1]}, 0);
+    for(const o of mes) if(vus(o)) essai(o.x, o.y, o, 5);
+    return but && [but];
+  }
+  const entier = async o=> o.titre !== undefined ? o : await demander('ligne', {i: o.i});
+  async function toucher(p){
+    const l = viser(p);
+    if(!l) return etat.o && fermer();
+    const x0 = Math.min(...l.map(o=> o.x)), x1 = Math.max(...l.map(o=> o.x)), y0 = Math.min(...l.map(o=> o.y)), y1 = Math.max(...l.map(o=> o.y)), vaste = Math.max(x1 - x0, y1 - y0);
+    if(l.length === 1 || vaste * 512 * 2 ** 17 < 8){ const o = await entier(l[0]); return o && ouvrir(o); }
+    // Plusieurs bâtiments sous le même point : on s'approche jusqu'à les séparer
+    const zv = Math.log2(Math.min(L, H - dessous()) * .5 / 512 / vaste), {z} = cran();
+    aller((x0 + x1) / 2, (y0 + y1) / 2, borne(zv, z + 1.5, Math.min(z + 4.5, 17)));
+  }
+  map.on('click', e=> toucher(e.point));
+
+  // Centre (x, y) au milieu de la partie visible, au-dessus du bandeau
+  function aller(x, y, zoom, vol){
+    zoom = Math.max(zoom, Math.log2(L / 512));
+    const v = {center: [x * 360 - 180, latDe(y + (dessous() - 60) / 2 / (512 * 2 ** zoom))], zoom};
+    if(CALME.matches) map.jumpTo(v); else vol ? map.flyTo({...v, curve: 1.3, maxDuration: 1800}) : map.easeTo({...v, duration: 900, easing: sortie});
+  }
+  // La carte ne bouge que si l'œuvre sort du cadre
+  function montrer(o){
+    const p = map.project([o.lng, o.lat]), x = o.x ?? O.mx(o.lng), y = o.y ?? O.my(o.lat), m = 48, bas = H - dessous();
+    if(p.x > m && p.x < L - m && p.y > m + 40 && p.y < bas - m) return;
+    aller(x, y, map.getZoom(), Math.hypot(p.x - L / 2, p.y - bas / 2) > 2 * Math.hypot(L, H));
+  }
+
+  // Survol, à la souris
+  let survolE = 0;
+  map.on('mousemove', e=>{
+    if(TACTILE.matches || survolE) return;
+    survolE = requestAnimationFrame(async ()=>{
+      survolE = 0; const l = map.isMoving() ? null : viser(e.point), s = $('survol');
+      map.getCanvas().style.cursor = l ? 'pointer' : '';
+      if(!l){ s.hidden = true; s.dataset.de = ''; return; }
+      const de = l.length + '/' + l[0].i + (l[0].mien ? 'm' : ''); s.style.transform = `translate(${Math.min(e.point.x + 14, L - s.offsetWidth - 8)}px, ${e.point.y - 38}px)`;
+      if(s.dataset.de === de) return;
+      s.dataset.de = de; const o = l.length === 1 && await entier(l[0]); if(s.dataset.de !== de) return;
+      s.textContent = o ? maj(o.titre) : `${l.length.toLocaleString('fr-FR')} ${l[0].mien ? 'projets' : 'bâtiments'}`; s.hidden = false;
+    });
+  });
+  const cacherSurvol = ()=>{ $('survol').hidden = true; $('survol').dataset.de = ''; };
+  map.on('mouseout', cacherSurvol); map.on('movestart', cacherSurvol);
+
+  const autourDe = ()=> etat.o ? {around: [etat.o.lng, etat.o.lat]} : {};
+  $('plus').onclick = ()=> map.easeTo({zoom: map.getZoom() + 1, ...autourDe(), duration: CALME.matches ? 0 : 400});
+  $('moins').onclick = ()=> map.easeTo({zoom: map.getZoom() - 1, ...autourDe(), duration: CALME.matches ? 0 : 400});
+  let ici = null;
+  $('moi').onclick = ()=> navigator.geolocation ? navigator.geolocation.getCurrentPosition(({coords: c})=>{
+    if(!ici){ const e = document.createElement('div'); e.className = 'ici'; ici = new maplibregl.Marker({element: e}).setLngLat([c.longitude, c.latitude]).addTo(map); }
+    ici.setLngLat([c.longitude, c.latitude]); aller(O.mx(c.longitude), O.my(c.latitude), 13, true);
+  }, ()=> avis('Position indisponible.'), {timeout: 10000}) : avis('Position indisponible.');
+
+  let avisT = 0;
+  function avis(t){ $('avis').textContent = t; $('avis').hidden = false; clearTimeout(avisT); avisT = setTimeout(()=> $('avis').hidden = true, 5000); }
+
+  // ---------------------------------------------------------------- Frise des années
+  // Une barre par année ; à gauche, à l'écart, tout ce qui précède 1880
+  const parAn = new Map(); let pasAn = 8, largeurAn = 0;
+  const xAn = a=> (a < AN0 ? 0 : a - AN0 + 3) * pasAn, SLOTS = AN1 - AN0 + 4;
+  function dessinerAnnees(){
+    largeurAn = $('annees').clientWidth - 32 - surCote(); pasAn = largeurAn / SLOTS;
+    const hB = hAnnees - 64, max = Math.max(1, ...parAn.values()), y0 = hB + 6.5, l = Math.max(1, pasAn > 6 ? Math.round(pasAn * .55) : pasAn * .62), dans = [[], []];
+    parAn.forEach((n, a)=>{
+      const k = a ? (!etat.a || a >= etat.a) && (!etat.b || a <= etat.b) : !etat.a, x = xAn(a) + pasAn / 2, h = Math.max(2, n / max * hB);
+      dans[+k].push(`M${x.toFixed(2)} ${hB + 4}v${-h.toFixed(1)}`);
+    });
+    // Étiquettes : les bornes choisies d'abord, puis les repères qui tiennent
+    const places = [], textes = [], poser = (t, x, classe)=>{
+      const w = t.length * 7.4, x0 = borne(x - w / 2, 0, largeurAn - w); if(places.some(([a, b])=> x0 < b + 10 && x0 + w > a - 10)) return;
+      places.push([x0, x0 + w]); textes.push(`<text x="${(x0 + w / 2).toFixed(1)}" y="${y0 + 19}" text-anchor="middle"${classe}>${t}</text>`);
+    };
+    if(etat.a) poser(String(etat.a), xAn(etat.a), ' class="borne"');
+    if(etat.b) poser(String(etat.b), xAn(etat.b) + pasAn, ' class="borne"');
+    poser('Avant 1880', 0, ''); poser(String(AN1), largeurAn, ''); [2000, 1960, 1920, 1980, 1940, 1900].forEach(a=> poser(String(a), xAn(a) + pasAn / 2, ''));
+    const s = $('barres'); s.setAttribute('width', largeurAn);
+    s.innerHTML = `<path d="${dans[0].join('')}" stroke="#5C5C5A" stroke-width="${l}"/><path d="${dans[1].join('')}" stroke="#FF4A3D" stroke-width="${l}"/><path d="M0 ${y0}H${largeurAn}" stroke="#5C5C5A"/>${textes.join('')}`;
+    const xa = etat.a ? xAn(etat.a) : 0, xb = etat.b ? xAn(etat.b) + pasAn : largeurAn, g = 16 + bordG();
+    $('debut').style.left = g + xa + 'px'; $('fin').style.left = g + xb + 'px'; $('plage').style.left = g + xa + 'px'; $('plage').style.width = Math.max(0, xb - xa) + 'px';
+    [$('debut'), $('fin')].forEach(p=> p.style.top = y0 + 8 - 33 - 21 + 'px');
+    [['debut', etat.a, AN0 - 1, 'avant 1880'], ['fin', etat.b, AN1, String(AN1)]].forEach(([id, v, d, t])=>{ const e = $(id); e.setAttribute('aria-valuemin', AN0 - 1); e.setAttribute('aria-valuemax', AN1); e.setAttribute('aria-valuenow', v ?? d); e.setAttribute('aria-valuetext', v ? String(v) : t); });
+    $('toutes').hidden = !(etat.a || etat.b) || !!etat.o;
+  }
+  const bordG = ()=> parseFloat(getComputedStyle($('barres')).left) - 16 || 0, surCote = ()=> 2 * bordG();
+  function periode(a, b){                                             // aux extrémités, plus de limite
+    a = a <= AN0 - 1 ? null : a; b = b >= AN1 ? null : b;
+    if(a === etat.a && b === etat.b) return;
+    etat.a = a; etat.b = b; dessinerAnnees(); perimer(); ecrireUrl();
+  }
+  const anneeEn = x=> Math.round(x / pasAn - 3 + AN0);                 // limite la plus proche
+  const bornes = ()=> [etat.a ?? AN0 - 1, etat.b ?? AN1];
+  function glisser(el, bouger){
+    el.addEventListener('pointerdown', e=>{
+      if(e.button) return; e.preventDefault(); el.setPointerCapture(e.pointerId); el.focus?.({preventScroll: true}); el.classList.add('tenue');
+      const x0 = e.clientX, dep = bornes(), g = 16 + bordG(), suivre = m=> bouger(m.clientX - x0, m.clientX - g, dep);
+      const fin = ()=>{ el.classList.remove('tenue'); ['pointermove', 'pointerup', 'pointercancel'].forEach((t, i)=> el.removeEventListener(t, i ? fin : suivre)); };
+      el.addEventListener('pointermove', suivre); el.addEventListener('pointerup', fin); el.addEventListener('pointercancel', fin);
+    });
+  }
+  const debutA = a=>{ const [, b] = bornes(); periode(a < AN0 ? AN0 - 1 : Math.min(a, b), b); }, finA = b=>{ const [a] = bornes(); periode(a, borne(b, Math.max(a, AN0), AN1)); };
+  const decalage = (el, v)=> el === 'debut' ? (v < AN0 ? 0 : xAn(v)) : xAn(v) + pasAn;
+  glisser($('debut'), (d, x, [a])=> debutA(x < 1.5 * pasAn ? AN0 - 1 : Math.max(AN0, anneeEn(decalage('debut', a) + d))));
+  glisser($('fin'), (d, x, [, b])=> finA(anneeEn(decalage('fin', b) + d) - 1));
+  glisser($('plage'), (d, x, [a, b])=>{ if(a < AN0 || (a === AN0 && b === AN1)) return; const n = borne(Math.round(d / pasAn), AN0 - a, AN1 - b); periode(a + n, b + n); });
+  [['debut', 0, debutA], ['fin', 1, finA]].forEach(([id, i, f])=> $(id).addEventListener('keydown', e=>{
+    const d = {ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageDown: -10, PageUp: 10}[e.key], v = bornes()[i];
+    if(d) f(v + d); else if(e.key === 'Home') f(AN0 - 1); else if(e.key === 'End') f(AN1); else return;
+    e.preventDefault();
+  }));
+  $('toutes').onclick = ()=> periode(AN0 - 1, AN1);
+
+  // ---------------------------------------------------------------- Fiche
+  const repereEl = document.createElement('div'); repereEl.className = 'repere'; repereEl.innerHTML = '<i></i><span class="plaque"></span>';
+  const repere = new maplibregl.Marker({element: repereEl}); let dem = 0;
+
+  async function ouvrir(o){
+    const n = ++dem, dejaLa = etat.o && etat.oeuvres.find(x=> x === o || (!o.mien && !x.mien && x.i === o.i));
+    if(dejaLa) return choisir(etat.oeuvres.indexOf(dejaLa));
+    const cle = cleDe(o), miennes = cle ? mes.filter(p=> O.auteurs(p.archi).some(a=> O.cle(a) === cle)) : o.mien ? [o] : [];
+    // Les autres œuvres de l'architecte dans la base ; si elle n'est pas encore lue, la fiche s'ouvre sans l'attendre
+    const autres = J.nB && cle ? await demander('auteur', {cle}) : []; if(n !== dem) return;
+    const l = miennes.concat(o.mien ? autres : [o, ...autres.filter(x=> x.i !== o.i)]);
+    l.sort((a, b)=> (a.annee || 9999) - (b.annee || 9999) || a.titre.localeCompare(b.titre, 'fr'));
+    const ouverte = !!etat.o;
+    etat.oeuvres = l; etat.o = o; etat.sel = l.indexOf(o); margeBas = Math.max(margeBas, dessous());
+    document.body.classList.add('avec-fiche'); $('fiche').classList.add('ouverte'); racine.setProperty('--dessous', dessous() + 'px'); $('toutes').hidden = true;
+    batirFrise(); choisir(etat.sel, ouverte ? 'neuve' : 'ouvre'); perimer('fondu');
+  }
+  function fermer(){
+    if(!etat.o) return;
+    dem++; etat.o = null; etat.oeuvres = []; repere.remove(); fermerMenu();
+    document.body.classList.remove('avec-fiche'); $('fiche').classList.remove('ouverte'); racine.setProperty('--dessous', dessous() + 'px');
+    // Le cadre redevient celui du monde, en douceur
+    const c = map.getCenter(), z = map.getZoom(); margeBas = dessous(); const v = contraindre(c, z);
+    if(Math.abs(v.center.lat - c.lat) > 1e-6 && !CALME.matches){ margeBas = hFiche + surBas; map.easeTo({center: v.center, duration: 360, easing: sortie}); map.once('moveend', ()=> margeBas = dessous()); }
+    dessinerAnnees(); perimer('fondu'); ecrireUrl();
+  }
+  $('fermer').onclick = fermer;
+
+  function choisir(i, mode){
+    const o = etat.oeuvres[i]; if(!o) return;
+    if(!mode && i === etat.sel) return;
+    etat.sel = i; etat.o = o; fermerMenu();
+    $('titre').textContent = maj(o.titre); $('auteur').textContent = [o.archi, o.annee || ''].filter(Boolean).join(', '); $('lieu').textContent = o.lieu || '';
+    $('itineraire').href = /iPhone|iPad|Macintosh/.test(navigator.userAgent) ? `https://maps.apple.com/?q=${encodeURIComponent(o.titre)}&ll=${o.lat},${o.lng}` : `https://www.google.com/maps/search/?api=1&query=${o.lat},${o.lng}`;
+    $('visite').hidden = !o.mien; $('visite').setAttribute('aria-checked', String(!!o.visite));
+    repere.setLngLat([o.lng, o.lat]).addTo(map); repereEl.lastChild.textContent = maj(o.titre); repereEl.lastChild.hidden = PETIT.matches; orienter();
+    vues.forEach((v, k)=> v.setAttribute('aria-current', String(k === i)));
+    montrer(o); disposer(mode !== 'ouvre' && mode !== 'neuve'); dessinerAxe(); ecrireUrl();
+  }
+  function orienter(){ if(etat.o) repereEl.classList.toggle('gauche', map.project([etat.o.lng, etat.o.lat]).x > L * .6); }
+  map.on('moveend', ()=>{ orienter(); ecrireUrl(); $('legendeVu').hidden = map.getZoom() < Z_EXACT + .3; });
+
+  $('visite').onclick = ()=>{ const o = etat.o; o.visite = !o.visite; $('visite').setAttribute('aria-checked', String(o.visite)); perimer(); };   // le temps de l'essai : rien n'est enregistré
+
+  // Menu Plus
+  function fermerMenu(){ $('menu').hidden = true; $('plusBtn').setAttribute('aria-expanded', 'false'); }
+  $('plusBtn').onclick = async ()=>{
+    if(!$('menu').hidden) return fermerMenu();
+    const o = etat.o, l = [], lien = (t, u)=> l.push(`<a class="rang" target="_blank" rel="noopener" href="${ech(u)}">${t}</a>`);
+    if(o.source && !/wikidata/.test(o.source)) lien(/wikipedia/.test(o.source) ? 'Wikipédia' : 'Source', o.source);
+    if(o.qid) lien('Wikidata', 'https://www.wikidata.org/wiki/' + o.qid);
+    if(o.ai) lien('archINFORM', `https://fra.archinform.net/projekte/${encodeURIComponent(o.ai)}.htm`);
+    if(o.pss) lien('PSS-archi', `https://www.pss-archi.eu/immeubles/${encodeURIComponent(o.pss)}.html`);
+    lien('Plans sur Archweb', 'https://www.archweb.com/fr/?s=' + encodeURIComponent(o.titre));
+    $('menu').innerHTML = l.join('') + '<button class="rang" type="button" id="partager">Partager</button>';
+    $('partager').onclick = async ()=>{ fermerMenu(); try{ navigator.share ? await navigator.share({title: maj(o.titre), url: location.href}) : (await navigator.clipboard.writeText(location.href), avis('Lien copié.')); }catch(e){} };
+    $('menu').hidden = false; $('plusBtn').setAttribute('aria-expanded', 'true');
+  };
+  document.addEventListener('pointerdown', e=>{
+    if(!$('menu').hidden && !e.target.closest('#menu,#plusBtn')) fermerMenu();
+    if(!e.target.closest('#recherche')) fermerResultats();
+  });
+  document.addEventListener('keydown', e=>{
+    if(e.target === $('q')) return;
+    if(e.key === 'Escape') $('menu').hidden ? fermer() : (fermerMenu(), $('plusBtn').focus());
+    if(etat.o && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && e.target.closest('#fiche')){ e.preventDefault(); choisir(borne(etat.sel + (e.key === 'ArrowLeft' ? -1 : 1), 0, etat.oeuvres.length - 1)); if(document.activeElement.classList.contains('vue')) vues[etat.sel].focus({preventScroll: true}); }
+  });
+
+  // ---------------------------------------------------------------- Frise des œuvres
+  // Ordinateur et tablette : la photo choisie est grande, les autres petites, un trait relie chacune à son année.
+  // Téléphone : un carrousel, la photo du milieu est la photo choisie.
+  const PETITE = .375, ECART = 8; let vues = [], pos = [], animF = 0;
+  const photo = (o, w)=> !o.image ? '' : o.mien ? (/Special:FilePath\//.test(o.image) ? o.image.split('?')[0] + '?width=' + w : o.image) : 'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(o.image) + '?width=' + w;
+  function batirFrise(){
+    const r = $('rail'); r.replaceChildren(); pos = [];
+    vues = etat.oeuvres.map((o, i)=>{
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'vue'; b.setAttribute('aria-label', maj(o.titre) + (o.annee ? ', ' + o.annee : ''));
+      b.onclick = ()=> PETIT.matches ? centrer(i, true) : choisir(i); r.append(b); return b;
+    });
+  }
+  function charger(i, w){                                             // Commons sert des largeurs fixes : 250, 500, 960, 1280…
+    const v = vues[i]; if(!v || +(v.dataset.w || 0) >= w) return;
+    v.dataset.w = w; const u = photo(etat.oeuvres[i], w); if(!u) return;
+    const im = new Image(); im.alt = ''; im.decoding = 'async'; im.onload = ()=> requestAnimationFrame(()=> im.classList.add('la')); im.onerror = ()=> im.remove(); im.src = u; v.append(im);
+  }
+  function disposer(anime){
+    const gl = hVue * 1.5, petit = PETIT.matches, Lv = $('vues').clientWidth, depart = pos.map(p=> ({...p})), s0 = $('vues').scrollLeft; let x = petit ? (Lv - gl) / 2 : 0;
+    const buts = vues.map((v, i)=>{ const e = petit || i === etat.sel ? 1 : PETITE, p = {x, e}; x += gl * e + (petit ? 12 : ECART); return p; });
+    const total = x - (petit ? 12 - (Lv - gl) / 2 : ECART), but = borne(buts[etat.sel].x + gl * buts[etat.sel].e / 2 - Lv / 2, 0, Math.max(0, total - Lv));
+    $('rail').style.width = total + 'px'; cancelAnimationFrame(animF);
+    if(petit){
+      pos = buts; vues.forEach((v, i)=>{ v.style.left = buts[i].x + 'px'; v.style.transform = ''; v.style.borderRadius = ''; });
+      if(Math.abs($('vues').scrollLeft - but) > 2){ prevu = etat.sel; $('vues').scrollTo({left: but, behavior: anime && !CALME.matches ? 'smooth' : 'instant'}); }
+      return voir();
+    }
+    const t0 = performance.now(), duree = anime && !CALME.matches && depart.length ? 420 : 0; let libre = false;
+    const relacher = ()=> libre = true; ['wheel', 'pointerdown'].forEach(t=> $('vues').addEventListener(t, relacher, {once: true, passive: true}));
+    const pas = t=>{
+      const k = duree ? sortie(borne((t - t0) / duree, 0, 1)) : 1;
+      pos = buts.map((b, i)=> k < 1 ? {x: depart[i].x + (b.x - depart[i].x) * k, e: depart[i].e + (b.e - depart[i].e) * k} : b);
+      vues.forEach((v, i)=>{ const p = pos[i]; v.style.left = '0'; v.style.transform = `translateX(${p.x.toFixed(2)}px) scale(${p.e.toFixed(4)})`; v.style.borderRadius = (6 / p.e).toFixed(1) + 'px'; });
+      if(!libre) $('vues').scrollLeft = s0 + (but - s0) * k;
+      voir(); if(k < 1) animF = requestAnimationFrame(pas);
+    };
+    pas(t0);
+  }
+  // Photos à charger et traits, pour ce qui est à l'écran
+  let axe = null;
+  function voir(){
+    if(!etat.o) return;
+    const s = $('vues').scrollLeft, Lv = $('vues').clientWidth, gl = hVue * 1.5, petit = PETIT.matches, l = ['', ''];
+    pos.forEach((p, i)=>{
+      const a = p.x - s, b = a + gl * p.e, m = (a + b) / 2;
+      if(b > -Lv * .5 && a < Lv * 1.5) charger(i, petit || i === etat.sel ? 960 : 250);
+      if(petit || !axe || m < 0 || m > Lv) return;
+      const xa = axe.x(etat.oeuvres[i]); if(xa === null) return;
+      l[+(i === etat.sel)] += `M${m.toFixed(1)} 6V14L${xa.toFixed(1)} ${(50 + axe.creux(etat.oeuvres[i]) - 8).toFixed(1)}v5`;
+    });
+    if(!petit) $('liens').innerHTML = `<path d="${l[0]}"/><path class="la" d="${l[1]}"/>`;
+  }
+  let defT = 0, prevu = -1;
+  $('vues').addEventListener('scroll', ()=>{
+    if(!PETIT.matches) return void (animF || voir(), voir());
+    voir(); clearTimeout(defT); defT = setTimeout(poseCarrousel, 130);
+  }, {passive: true});
+  $('vues').addEventListener('scrollend', ()=>{ if(PETIT.matches){ clearTimeout(defT); poseCarrousel(); } });
+  function poseCarrousel(){                                           // la photo arrêtée au milieu devient la photo choisie
+    if(!etat.o || !pos.length) return;
+    const c = $('vues').scrollLeft + $('vues').clientWidth / 2, gl = hVue * 1.5; let m = 0; pos.forEach((p, i)=>{ if(Math.abs(p.x + gl / 2 - c) < Math.abs(pos[m].x + gl / 2 - c)) m = i; });
+    if(prevu >= 0 && m !== prevu) return; prevu = -1; choisir(m);
+  }
+  const centrer = i=> choisir(i);
+  $('vues').addEventListener('wheel', e=>{ if(!PETIT.matches && Math.abs(e.deltaY) > Math.abs(e.deltaX)){ e.preventDefault(); $('vues').scrollLeft += e.deltaY; } }, {passive: false});
+
+  // Axe : un carré par œuvre datée. Une date très antérieure aux autres est celle du bâtiment d'origine (l'opéra de Lyon, 1756) : hors de l'axe
+  function dessinerAxe(){
+    const W = $('axe').clientWidth, d = etat.oeuvres.filter(o=> o.annee), milieu = d.length ? d[d.length >> 1].annee : 0, l = d.filter(o=> milieu - o.annee < 80); axe = null;
+    if(!l.length){ $('axe').innerHTML = ''; return voir(); }
+    let a = l[0].annee - 2, b = l[l.length - 1].annee + 2; if(b - a < 24){ const m = (a + b) / 2; a = Math.floor(m - 12); b = Math.ceil(m + 12); }
+    const x = v=> (v - a) / (b - a) * W, pile = new Map(); l.forEach(o=> pile.set(o.annee, [...(pile.get(o.annee) || []), o]));
+    const haute = Math.max(...[...pile.values()].map(p=> p.length)), p = Math.min(8, 40 / haute, Math.max(3, W / (b - a))), c = p * .75, y0 = 42.5, dd = {gris: '', mien: '', la: ''}, rangDe = new Map();
+    // L'œuvre choisie est en bas de sa colonne, contre l'axe
+    pile.forEach((os, an)=> os.sort((u, v)=> (v === etat.o) - (u === etat.o) || (v.mien ? 1 : 0) - (u.mien ? 1 : 0)).forEach((o, k)=>{ rangDe.set(o, os.length); dd[o === etat.o ? 'la' : o.mien ? 'mien' : 'gris'] += `M${(x(an) - c / 2).toFixed(1)} ${(y0 - 1.5 - k * p).toFixed(1)}h${c.toFixed(1)}v${-c.toFixed(1)}h${-c.toFixed(1)}z`; }));
+    const pasT = [1, 2, 5, 10, 20, 50, 100].find(t=> t / (b - a) * W >= 72) || 100; let tx = '';
+    for(let t = Math.ceil(a / pasT) * pasT; t <= b; t += pasT) if(x(t) > 14 && x(t) < W - 14) tx += `<text x="${x(t).toFixed(1)}" y="${y0 + 17}" text-anchor="middle">${t}</text>`;
+    $('axe').innerHTML = `<path class="c" d="${dd.gris}"/><path class="c mien" d="${dd.mien}"/><path class="c la" d="${dd.la}"/><path d="M0 ${y0}H${W}"/>${tx}`;
+    axe = {x: o=> rangDe.has(o) ? x(o.annee) : null, creux: o=> Math.max(0, y0 - 4 - rangDe.get(o) * p), pile, annee: px=> a + px / W * (b - a)};
+    voir();
+  }
+  $('axe').addEventListener('click', e=>{                             // l'année la plus proche ; un second toucher passe à l'œuvre suivante de la même année
+    if(!axe) return; const v = axe.annee(e.clientX - $('axe').getBoundingClientRect().left), an = [...axe.pile.keys()].sort((p, q)=> Math.abs(p - v) - Math.abs(q - v))[0];
+    const l = etat.oeuvres.filter(o=> o.annee === an), k = l.indexOf(etat.o); choisir(etat.oeuvres.indexOf(l[(k + 1) % l.length]));
+  });
+
+  // ---------------------------------------------------------------- Recherche tolérante
+  const q = $('q'); let trouves = [], actif = 0, cherche = 0, indexMes = null, indexAuteurs = null;
+  function fermerResultats(){ cherche++; $('resultats').hidden = true; q.setAttribute('aria-expanded', 'false'); q.removeAttribute('aria-activedescendant'); }
+  function marquer(i){ actif = i; [...$('resultats').querySelectorAll('.rang')].forEach((r, k)=>{ r.setAttribute('aria-selected', String(k === i)); if(k === i){ q.setAttribute('aria-activedescendant', r.id); r.scrollIntoView({block: 'nearest'}); } }); }
+  async function chercher(){
+    const n = ++cherche, t = q.value.trim(); if(!t) return fermerResultats();
+    const mots = O.jetons(t);
+    indexMes ??= mes.map(o=> [o, [[O.jetons(o.titre), 1.5], [O.jetons(o.archi), 1.2], [O.jetons(o.lieu), 1], [O.jetons(o.adresse), .8]]]);
+    indexAuteurs ??= (()=>{ const m = new Map(); mes.forEach(o=> O.auteurs(o.archi).forEach(a=>{ const k = O.cle(a); if(!m.has(k)) m.set(k, {nom: a, n: 0}); m.get(k).n++; })); return [...m].map(([cle, v])=> ({cle, ...v, mots: O.jetons(v.nom)})); })();
+    const trier = l=> l.sort((a, b)=> b.trouves - a.trouves || b.total - a.total || (a.o.titre || '').length - (b.o.titre || '').length);
+    let miens = trier(indexMes.map(([o, c])=> ({o, ...O.note(mots, c)})).filter(x=> x.trouves));
+    const auteurs = indexAuteurs.map(a=> ({a, ...O.note(mots, [[a.mots, 1]])})).filter(x=> x.trouves === mots.length).sort((x, y)=> y.a.n - x.a.n).slice(0, 2);
+    const base = (J.nB ? await demander('cherche', {q: t}) : []) || []; if(n !== cherche) return;
+    const max = Math.max(auteurs.length ? mots.length : 0, miens[0]?.trouves || 0, base[0]?.trouves || 0), garde = l=> l.filter(x=> x.trouves === max);
+    miens = garde(miens).slice(0, 6); const autres = garde(base).slice(0, Math.max(3, 8 - miens.length - auteurs.length));
+    trouves = [...auteurs.map(x=> ({auteur: x.a})), ...trier([...miens.map(x=> ({...x, mien: 1})), ...autres.map(x=> ({o: x, trouves: x.trouves, total: x.total - .25}))]).map(x=> ({o: x.o}))];
+    $('resultats').innerHTML = (max < mots.length && trouves.length ? '<p class="note">Résultats approchants</p>' : '') + (trouves.map((r, i)=>{
+      const o = r.o; return `<button class="rang" type="button" role="option" id="r${i}" tabindex="-1"><i class="pt${r.auteur || o.mien ? ' mien' : ''}"></i><span><b>${ech(r.auteur ? r.auteur.nom : maj(o.titre))}</b><small>${ech(r.auteur ? `${r.auteur.n} projet${r.auteur.n > 1 ? 's' : ''}` : [o.archi, o.annee || ''].filter(Boolean).join(', '))}</small></span></button>`;
+    }).join('') || '<p class="note">Aucun bâtiment ne correspond.</p>');
+    [...$('resultats').querySelectorAll('.rang')].forEach((r, i)=> r.onclick = ()=> valider(i));
+    $('resultats').hidden = false; q.setAttribute('aria-expanded', 'true'); $('resultats').scrollTop = 0; if(trouves.length) marquer(0);
+  }
+  function valider(i){
+    const r = trouves[i]; fermerResultats(); q.value = ''; q.blur(); if(!r) return;
+    ouvrir(r.o || mes.filter(o=> O.auteurs(o.archi).some(a=> O.cle(a) === r.auteur.cle)).sort((a, b)=> !a.image - !b.image || (a.annee || 9999) - (b.annee || 9999))[0]);
+  }
+  q.addEventListener('input', chercher); q.addEventListener('focus', ()=> q.value && chercher());
+  q.addEventListener('keydown', async e=>{
+    if(e.key === 'Escape'){ fermerResultats(); q.blur(); }
+    else if(e.key === 'Enter' && !e.isComposing){ e.preventDefault(); if(q.value.trim()){ await chercher(); valider(actif < trouves.length ? actif : 0); } }
+    else if((e.key === 'ArrowDown' || e.key === 'ArrowUp') && trouves.length){ e.preventDefault(); marquer((actif + (e.key === 'ArrowDown' ? 1 : -1) + trouves.length) % trouves.length); }
+  });
+
+  // ---------------------------------------------------------------- Adresse : vue, période et fiche se partagent
+  let urlT = 0, pret = false;
+  function ecrireUrl(){
+    clearTimeout(urlT); if(pret) urlT = setTimeout(()=>{
+      const c = map.getCenter(), p = [`vue=${map.getZoom().toFixed(2)}/${c.lat.toFixed(4)}/${c.lng.toFixed(4)}`];
+      if(etat.a) p.push('de=' + etat.a); if(etat.b) p.push('a=' + etat.b); if(etat.o) p.push('fiche=' + encodeURIComponent(etat.o.qid || etat.o.id));
+      history.replaceState(null, '', '#' + p.join('&'));
+    }, 250);
+  }
+
+  addEventListener('resize', ()=>{ mesurer(); margeBas = dessous(); map.resize(); dessinerAnnees(); if(etat.o){ repereEl.lastChild.hidden = PETIT.matches; disposer(false); dessinerAxe(); } });
+
+  // ---------------------------------------------------------------- Départ
+  (async ()=>{
+    await lireReleve();
+    mes.forEach(o=>{ O.auteurs(o.archi).forEach(a=>{ const k = O.cle(a); if(k) frequence.set(k, (frequence.get(k) || 0) + 1); }); if(o.annee){ const a = o.annee < AN0 ? 0 : Math.min(o.annee, AN1); parAn.set(a, (parAn.get(a) || 0) + 1); } });
+    const xy = new Float64Array(2 * mes.length); mes.forEach((o, i)=>{ xy[2 * i] = o.x; xy[2 * i + 1] = o.y; });
+    J = nouveauJeu({nB: 0, xy, an: new Int16Array(0)});
+    ouvrier.postMessage({t: 'debut', xy, N0, l0: -2, l1: L1, pris: mes.map(o=> o.qid).filter(Boolean), url: new URL('data/reference.json', location.href).href});
+    dessinerAnnees(); document.fonts.ready.then(dessinerAnnees);
+    const f = enUrl.get('fiche');
+    if(f){ const o = mes.find(x=> x.qid === f || x.id === f) || (await basePrete && await demander('ligne', {qid: f})); if(o) await ouvrir(o); }
+    pret = true;
+  })();
+
+  window.__semis = {map, etat, get J(){ return J; }, get mes(){ return mes; }, cran, viser, ouvrir, fermer, choisir, periode, semis, ZB, N0, contraindre};
+})();
+</script>
+</body>
+</html>
