@@ -14,26 +14,15 @@
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css" />
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   :root{
     --ink:#0A0A0A;
     --map-bg:#0B0B0B;
-    --ink-2:#161616;
-    --grid:#282828;
-    --blueprint:#EDEDEA;
-    --blueprint-dim:#707070;
     --text-dim:#9A9A9A;
     --paper:#FAFAF8;
-    --paper-dim:#E2E0DC;
     --copper:#E1332B;
-    --copper-bright:#FF4B3E;
-    --red-ink:#D42A22;     /* rouge du texte sur papier et des fonds porteurs de texte blanc : 4,84:1 */
-    --red-ink-press:#BD231C;
     --red-light:#FF5A4E;   /* rouge du texte sur fond sombre : 6,43:1 */
-    --gray-label:#5E5E5A;  /* libellés sur papier : 4,94:1 même sur papier foncé */
-    --danger:#B3261E;
-    --text-on-paper:#111111;
     --ease-standard: cubic-bezier(0.25, 0.1, 0.25, 1);
     --ease-out: cubic-bezier(0, 0, 0.58, 1);
     --duration-fast: 150ms;
@@ -45,32 +34,25 @@
     --duration-exit: 200ms;
     --duration-sheet: 500ms;
     /* Concentric radius scale — outer = inner + padding */
-    --radius-xs: 6px;
-    --radius-sm: 10px;
-    --radius-md: 14px;
-    --radius-lg: 18px;
     --radius-full: 999px;
     /* Elevation — soft, never a hard offset stamp-shadow */
-    --shadow-sm: 0 2px 8px rgba(0,0,0,0.28);
     --shadow-md: 0 8px 24px rgba(0,0,0,0.32);
-    --shadow-lg: 0 16px 40px rgba(0,0,0,0.4);
   }
   /* Socle mobile natif : zones sûres, couleur des contrôles, toucher sans flash ni délai, appui visible */
   :root{color-scheme:dark;}
-  #sidePanel{color-scheme:light;} /* surfaces « papier » : contrôles natifs clairs */
   html{-webkit-tap-highlight-color:transparent; -webkit-text-size-adjust:100%;}
   html, body{overscroll-behavior:none;}
-  #listPanel .pj-scroll, #importPanel .wd-body, #syncPanel .wd-body, #modal, #modal .m-body, #searchResults{overscroll-behavior:contain;}
+  #searchResults{overscroll-behavior:contain;}
   button, a, [role="button"], label, select, summary{touch-action:manipulation;}
-  button, [role="button"], .ext-link, .filter-chip, .sp-seg, .wd-tab, .m-tab{-webkit-user-select:none; user-select:none; -webkit-touch-callout:none;}
+  button, [role="button"], a.cmd{-webkit-user-select:none; user-select:none; -webkit-touch-callout:none;}
   /* Appui : réponse immédiate. La propriété « scale » se compose avec les « transform » de positionnement existants. */
-  button:not(:disabled):not(.lp-item):not(.pj-toggle):not(.fs-toggle):active, .ext-link:active{scale:0.96;}
-  .lp-item:active, .pj-toggle:active, .fs-toggle:active{background:rgba(127,127,127,0.12);}
+  button:not(:disabled):not(.ligne):not(.pli):not(.collection):active, a.cmd:active{scale:0.96;}
+  .ligne:active, .collection:active{background:#2E2E2E;}
   /* Toucher : champs à 16 px au moins, sinon l'iPhone zoome sur le champ et ne dézoome pas */
   @media (pointer: coarse){ input, textarea, select{font-size:16px !important;} }
   /* Typographie : chiffres alignés sur les compteurs, titres équilibrés sur plusieurs lignes */
-  #searchCount, .sp-count, .fs-summary, .cr-count, #refToggleLabel, .collection-row .cr-count, .dup-meta{font-variant-numeric:tabular-nums;}
-  h1, h2, h3, .vp-title, .pub-title, #modalTitle{text-wrap:balance;}
+  #searchCount{font-variant-numeric:tabular-nums;}
+  h1, h2, h3{text-wrap:balance;}
   *{box-sizing:border-box;}
   html,body{height:100%;margin:0;}
   body{
@@ -79,20 +61,15 @@
     color:var(--paper);
     overflow:hidden;
   }
-  /* focus visibility — every interactive element gets a clear ring */
-  a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible,
-  select:focus-visible, [tabindex]:focus-visible{
-    outline:2px solid var(--copper);
-    outline-offset:2px;
-    border-radius:var(--radius-xs);
-  }
+  /* Clavier : un anneau, partout le même */
+  :focus-visible{outline:2px solid var(--clair); outline-offset:2px;}
+  .ligne:focus-visible, .collection:focus-visible, .pli:focus-visible, .bascule:focus-visible{outline-offset:-2px;}
   /* Mouvement réduit : seuls les effets décoratifs de l'interface sont coupés.
      La carte garde ses déplacements animés, qui aident à se repérer. */
   @media (prefers-reduced-motion: reduce){
-    #sidePanel, #map, #topbar, #annees, #fiche, #visionneuse, .vue img, .fs-chevron, .btn-primary, .locate-btn .ico, .ln-dot, .ext-link, #toast, .maplibregl-ctrl-bottom-right{
+    #sidePanel, #map, #topbar, #annees, #fiche, #visionneuse, .vue img, .chevron, .bascule i, .bascule i::after, #pinBtn .ico, .locate-btn .ico, .ln-dot, #toast, .maplibregl-ctrl-bottom-right{
       transition:none !important; animation:none !important;
     }
-    .btn-primary:hover{transform:none !important;}
   }
   /* Carte et interface qui la recouvre : fond noir, commandes en relief, saisies en creux.
      Commande : 36 px à la souris, 44 px au toucher, rayon 0,28 × hauteur, filet intérieur de 1,5 px. */
@@ -121,8 +98,7 @@
   a.cmd{text-decoration:none;}
   .cmd.plein{background:var(--clair); color:#0B0B0B; box-shadow:none;}
   .cmd .ico, #addBtn .ico, #panelBtn .ico{width:20px; height:20px;}
-  .cmd:focus-visible, #addBtn:focus-visible, #panelBtn:focus-visible, .poignee:focus-visible{outline:2px solid var(--clair); outline-offset:2px; border-radius:var(--cmd-r);}
-  @media (hover: hover) and (pointer: fine){ .cmd:hover, #panelBtn:hover, #addBtn.active:hover{background:#343434;} #addBtn:not(.active):hover, .cmd.plein:hover{background:#E2E2E0;} }
+  @media (hover: hover) and (pointer: fine){ .cmd:hover, #panelBtn:hover, #addBtn.active:hover{background-color:#343434;} #addBtn:not(.active):hover, .cmd.plein:hover{background:#E2E2E0;} }
 
   /* Barre du haut */
   #topbar{
@@ -163,11 +139,6 @@
   /* Jeu d'icônes : trait fin, angles francs, extrémités carrées (même dessin que le logo) */
   .ico{width:18px; height:18px; display:block; flex-shrink:0; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:square; stroke-linejoin:miter;}
   .btn-icon{display:flex; align-items:center;}
-  #refToggleBtn.on .ico{color:var(--copper);}
-  .m-close .ico{width:18px; height:18px;}
-  .ico-inline{display:inline-block; width:14px; height:14px; vertical-align:-2px;}
-  #autofillBtn{display:inline-flex; align-items:center; gap:8px;}
-  #autofillBtn .ico{width:15px; height:15px;}
 
 
   /* Résultats de la recherche */
@@ -177,146 +148,7 @@
   }
   #searchResults.show{display:block;}
   .result-note{padding:8px 10px; font-size:13px; color:var(--clair-2);}
-  .result-item{display:flex; gap:10px; align-items:center; min-height:56px; padding:6px 10px; border-radius:10px; cursor:pointer;}
-  .result-item:focus-visible{outline-offset:-2px; background:var(--filet);}
-  @media (hover: hover) and (pointer: fine){ .result-item:hover{background:#2E2E2E;} }
-  .result-thumb{width:44px; height:44px; border-radius:6px; object-fit:cover; background:var(--cmd-fond); flex-shrink:0;}
-  .result-text{min-width:0;}
-  .result-text > *{overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
-  .result-text .rt-title{font-size:15px; font-weight:500; color:var(--clair);}
-  .result-text .rt-meta{font-size:13px; color:var(--clair-2);}
-
-  .field-checkbox{
-    display:flex; align-items:center; gap:8px; min-height:44px; margin:-6px 0 8px; cursor:pointer;
-    font-family:'IBM Plex Mono'; font-size:13px; color:var(--text-on-paper);
-  }
-  .field-checkbox input{width:20px; height:20px; accent-color:#E1332B; cursor:pointer;}
-
-  /* Formulaire d'ajout ou de modification, dans le volet (en bas sur iPhone) */
-  #sidePanel.saisie-open .sp-head{display:none;}
-  .fc-head{display:flex; align-items:center; gap:4px; min-height:62px; padding:9px 10px 9px 20px; border-bottom:2px solid var(--copper); flex-shrink:0;}
-  .fc-eyebrow{flex:1; min-width:0; font-family:'IBM Plex Mono'; font-size:11px; text-transform:uppercase; letter-spacing:0.06em; color:var(--gray-label); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
-  .fc-mode{
-    min-height:34px; padding:0 14px; margin:0 4px; border:1px solid var(--paper-dim); border-radius:var(--radius-full);
-    background:#fff; color:var(--text-on-paper); font-family:'IBM Plex Sans', sans-serif; font-weight:600; font-size:13px; cursor:pointer;
-    transition:background var(--duration-fast) var(--ease-standard);
-  }
-  @media (hover: hover) and (pointer: fine){ .fc-mode:hover{background:#F3F2EE;} }
-  #modal{flex:1; min-height:0; display:flex; flex-direction:column; overflow:hidden;}
-  #modal > *{flex-shrink:0;}
-  #modalTitle{font-family:'IBM Plex Sans', sans-serif; font-size:17px; margin:0; font-weight:600; padding:14px 20px 12px;}
-  .m-close{
-    width:44px; height:44px; display:flex; align-items:center; justify-content:center;
-    background:none; border:none; border-radius:var(--radius-full); font-size:22px; cursor:pointer; color:var(--gray-label); line-height:1;
-    margin:-10px -12px -10px 0;
-    transition:background var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard);
-  }
-  @media (hover: hover) and (pointer: fine){ .m-close:hover{background:rgba(0,0,0,0.06); color:var(--text-on-paper);} }
-  /* Onglets de la fiche : répartis sur la largeur utile, avec la même marge que le contenu de chaque côté */
-  #modalTabs{justify-content:space-between; padding:0 16px; gap:8px; overflow-x:auto; scrollbar-width:none;}
-  #modalTabs::-webkit-scrollbar{display:none;}
-  #modalTabs .m-tab{margin-right:0; flex-shrink:0; white-space:nowrap; letter-spacing:0.03em; padding-left:2px; padding-right:2px;}
-  #modal .m-body{flex:1 1 auto; min-height:0; overflow-y:auto;}
-  #modalBanner{
-    width:100%; height:180px; overflow:hidden; background:var(--paper-dim);
-  }
-  #modalBanner img{width:100%; height:100%; object-fit:cover; display:block;}
-  #modal .m-body{padding:18px 20px;}
-  .field{margin-bottom:14px;}
-  .field label{
-    display:block; font-family:'IBM Plex Mono'; font-size:11px; text-transform:uppercase;
-    letter-spacing:0.06em; color:var(--gray-label); margin-bottom:5px;
-  }
-  .field input, .field textarea, .field select{
-    width:100%; padding:9px 10px; min-height:44px; border:1px solid var(--paper-dim); border-radius:var(--radius-sm);
-    font-family:'IBM Plex Sans'; font-size:13px; background:#fff; color:var(--text-on-paper);
-    outline:none;
-  }
-  .field input:focus, .field textarea:focus, .field select:focus{border-color:var(--copper); box-shadow:0 0 0 3px rgba(225,51,43,0.18);}
-  .field textarea{resize:vertical; min-height:50px;}
-  .field-row{display:flex; gap:10px;}
-  .field-row .field{flex:1;}
-  /* Action secondaire : simple lien textuel, zone tactile conservée à 44 px de haut */
-  .link-field{position:relative;}
-  /* Pastille « Ouvrir » : même langage que les boutons noirs de l'app, flèche à angle droit comme le logo */
-  /* Lien externe : un seul style dans toute l'app (pastille noire, capitales mono, flèche à angle droit) */
-  .ext-link{
-    position:relative; display:inline-flex; align-items:center; gap:7px; height:32px; padding:0 10px 0 12px;
-    background:var(--ink); color:var(--paper); border-radius:var(--radius-xs); text-decoration:none; white-space:nowrap;
-    font-family:'IBM Plex Mono', monospace; font-size:11px; letter-spacing:0.06em; text-transform:uppercase;
-    transition:background var(--duration-fast) var(--ease-standard);
-  }
-  .ext-link svg{width:11px; height:11px; display:block; flex-shrink:0; transition:transform var(--duration-fast) var(--ease-standard);}
-  @media (hover: hover) and (pointer: fine){ .ext-link:hover{background:var(--red-ink);} }
-  @media (hover: hover) and (pointer: fine){ .ext-link:hover svg{transform:translate(1px,-1px);} }
-  .ext-link::before{content:''; position:absolute; inset:-6px 0;} /* zone tactile portée à 44 px de haut */
-  .ext-links{display:flex; flex-wrap:wrap; gap:8px; margin:-2px 0 14px;}
-  .field + .ext-links{margin-top:-6px;}
-  .ext-link.is-disabled{background:var(--paper-dim); color:#6E6E6A; cursor:default; pointer-events:none;}
-  .ext-link.is-disabled svg{display:none;}
-  .geocode-btn{
-    margin-top:2px; min-height:44px; padding:0; font-size:13px; font-family:'IBM Plex Mono';
-    background:none; color:var(--gray-label); border:none; cursor:pointer;
-    text-decoration:underline; text-underline-offset:3px; text-decoration-color:#C8C8C4;
-    transition:color var(--duration-fast) var(--ease-standard);
-  }
-  @media (hover: hover) and (pointer: fine){ .geocode-btn:hover{color:var(--red-ink); text-decoration-color:var(--red-ink);} }
-  .geocode-btn:disabled{opacity:0.5; cursor:default;}
-  .geocode-status{font-size:11px; color:var(--gray-label); margin-top:5px; font-family:'IBM Plex Mono';}
-  .m-actions{
-    display:flex; justify-content:space-between; align-items:center;
-    padding:14px 20px calc(14px + env(safe-area-inset-bottom, 0px)); border-top:1px solid var(--paper-dim);
-  }
-  .btn-primary{
-    background:var(--red-ink); color:var(--paper); border:none; padding:10px 22px; min-height:44px;
-    font-family:'IBM Plex Sans', sans-serif; font-weight:600; font-size:13px; border-radius:var(--radius-full); cursor:pointer;
-    box-shadow:var(--shadow-sm);
-    transition:background var(--duration-fast) var(--ease-standard), transform var(--duration-fast) var(--ease-standard);
-  }
-  @media (hover: hover) and (pointer: fine){ .btn-primary:hover{background:var(--red-ink-press); transform:translateY(-1px);} }
-  .btn-primary:disabled{opacity:0.4; cursor:default; background:var(--paper-dim); color:var(--gray-label); box-shadow:none; transform:none;}
-  .btn-danger{
-    background:none; color:var(--danger); border:none; font-size:13px; cursor:pointer;
-    min-height:44px; padding:0 8px; border-radius:var(--radius-sm);
-    font-family:'IBM Plex Mono'; text-decoration:underline;
-    transition:background var(--duration-fast) var(--ease-standard);
-  }
-  @media (hover: hover) and (pointer: fine){ .btn-danger:hover{background:rgba(179,38,30,0.1);} }
-  .hint{
-    font-size:11px; color:var(--gray-label); line-height:1.5; margin-top:-6px; margin-bottom:14px;
-  }
-  .chip-list{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:8px;}
-  .chip-list:empty{display:none;}
-  .photo-chip{position:relative; width:56px; height:56px; border-radius:var(--radius-xs); overflow:hidden; border:1px solid var(--paper-dim);}
-  .photo-chip img{width:100%; height:100%; object-fit:cover; display:block;}
-  .photo-chip button{
-    position:absolute; top:2px; right:2px; width:18px; height:18px; min-height:0;
-    background:rgba(0,0,0,0.6); color:#fff; border:none; border-radius:var(--radius-full);
-    font-size:13px; line-height:1; cursor:pointer; display:flex; align-items:center; justify-content:center;
-  }
-  .link-list{display:flex; flex-direction:column; gap:6px; margin-bottom:8px;}
-  .link-list:empty{display:none;}
-  .link-row{
-    display:flex; align-items:center; gap:8px; padding:7px 10px;
-    background:#F3F2EE; border-radius:var(--radius-xs); font-size:13px;
-  }
-  .link-row a{color:var(--red-ink); font-weight:600; text-decoration:none; flex-shrink:0;}
-  .link-row span{flex:1; color:var(--gray-label); font-family:'IBM Plex Mono'; font-size:11px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
-  .link-row button{
-    background:none; border:none; color:var(--gray-label); cursor:pointer; font-size:15px; line-height:1; min-height:0; padding:0 2px;
-  }
-  .comment-list{display:flex; flex-direction:column; gap:8px; margin-bottom:8px;}
-  .comment-list:empty{display:none;}
-  .comment-row{
-    padding:8px 10px; background:#F3F2EE; border-radius:var(--radius-xs);
-    display:flex; justify-content:space-between; align-items:flex-start; gap:8px;
-  }
-  .comment-row .c-text{font-size:13px; color:var(--text-on-paper); line-height:1.4;}
-  .comment-row .c-date{font-family:'IBM Plex Mono'; font-size:11px; color:var(--gray-label); margin-top:3px; display:block;}
-  .comment-row button{
-    background:none; border:none; color:var(--gray-label); cursor:pointer; font-size:15px; line-height:1; min-height:0; padding:0 2px; flex-shrink:0;
-  }
-  #editOnlySections{display:none;}
+  #searchResults .ligne{width:100%; margin:0;}
 
   /* Empty state toast */
   #toast{
@@ -419,7 +251,6 @@
     translate:0 100%; visibility:hidden; transition:translate 360ms var(--ease-out-strong), visibility 0s 360ms;
   }
   #fiche.ouverte{translate:0 0; visibility:visible; transition:translate 360ms var(--ease-out-strong), visibility 0s;}
-  #fiche :focus-visible, #visionneuse :focus-visible{outline:2px solid var(--clair); outline-offset:2px;}
   #fiche h1, #fiche p{margin:0;}
   #fiche [hidden], #visionneuse [hidden]{display:none;}
   #cartouche{display:flex; flex-direction:column; min-height:0; height:var(--fiche); padding:16px 0;}
@@ -432,13 +263,7 @@
   #fiche:not([data-forme="large"]) #fNote{margin-top:0; -webkit-line-clamp:1; line-clamp:1;}
   #fiche:not([data-forme="large"]) #cartouche:has(#fNote:not([hidden])) #fLieu{display:none;} /* peu de place : la note passe avant le lieu, que la carte montre déjà */
   #fActions{flex:none; margin-top:auto; padding-top:8px; display:flex; align-items:center; gap:8px;}
-  #fPlus .fs-chevron{color:inherit; transform:none; width:20px; height:20px;}
-  #fPlus[aria-expanded="true"] .fs-chevron{transform:rotate(180deg);}
-  #fVisite{margin-left:auto; display:flex; align-items:center; gap:10px; height:var(--cmd-h); padding:0; border:0; background:none; color:inherit; font:500 15px/1 'IBM Plex Sans', sans-serif; cursor:pointer;}
-  #fVisite i{position:relative; width:36px; height:20px; border-radius:10px; background:#6E6E6C; transition:background-color var(--duration-fast);}
-  #fVisite i::after{content:''; position:absolute; left:2px; top:2px; width:16px; height:16px; border-radius:8px; background:#fff; transition:translate 200ms var(--ease-out-strong);}
-  #fVisite[aria-checked="true"] i{background:var(--copper);}
-  #fVisite[aria-checked="true"] i::after{translate:16px 0;}
+  #fVisite{width:auto; min-height:0; height:var(--cmd-h); margin-left:auto; gap:10px; line-height:1;}
   #fAjouter{margin-left:auto;}
   #ficheClose{margin-top:16px;}
   body.avec-fiche #addBtn{background:var(--cmd-fond); color:var(--clair); box-shadow:inset 0 0 0 1.5px var(--filet);} /* un seul bouton plein à la fois */
@@ -468,7 +293,7 @@
   .vue .plaque{z-index:1;}
   .vue .nb{display:none; right:8px; bottom:8px;}
   .vue .vu:not([hidden]){display:flex; align-items:center; gap:9px; left:8px; top:8px; padding-left:11px; transform-origin:0 0;} /* même signe que sur la carte */
-  .vue .vu i{width:7px; height:7px; border-radius:50%; background:var(--rouge-carte); box-shadow:0 0 0 2px #0B0B0B, 0 0 0 3.5px var(--clair);}
+  .vue .vu .signe{margin:0;}
   #fiche:not([data-forme="carrousel"]) .vue:not([aria-current="true"]) .vu{padding:9px;} /* petites photos : le signe seul */
   #fiche:not([data-forme="carrousel"]) .vue:not([aria-current="true"]) .vu b{display:none;}
   .vue .vu b{font-weight:500;}
@@ -539,17 +364,11 @@
   .filter-chip.chip-all{color:var(--clair-2); padding:0 var(--cmd-pad);}
 
   /* Bouton d'effacement des champs */
-  .clearable{position:relative; display:flex; align-items:center; min-width:0;}
-  .clearable > input{flex:1 1 auto; width:100%; min-width:0; padding-right:36px !important;}
-  .clear-btn{
-    position:absolute; right:6px; top:50%; transform:translateY(-50%);
-    width:28px; height:28px; padding:0; display:none; align-items:center; justify-content:center;
-    background:none; border:none; border-radius:var(--radius-full); cursor:pointer; color:#8E8E8A;
-    transition:color var(--duration-fast) var(--ease-standard);
-  }
+  .clearable{position:relative; display:block; min-width:0;}
+  .clearable > .champ:focus:not(:placeholder-shown){padding-right:calc(var(--cmd-h) + 2px);}
+  .clear-btn{position:absolute; right:0; top:0; display:none; align-items:center; justify-content:center; width:var(--cmd-h); height:var(--cmd-h); padding:0; border:0; background:none; color:var(--clair-2); cursor:pointer;}
   .clear-btn .ico{width:14px; height:14px;}
-  @media (hover: hover) and (pointer: fine){ .clear-btn:hover{color:var(--text-on-paper);} }
-  .clearable > input:not(:placeholder-shown):not(:disabled) ~ .clear-btn{display:flex;}
+  .clearable > .champ:focus:not(:placeholder-shown) ~ .clear-btn{display:flex;}
 
   /* Mention de chargement */
   #loadingNote{
@@ -560,42 +379,41 @@
   #loadingNote.show{display:flex;}
   .ln-dot{width:6px; height:6px; background:var(--copper); animation:locatePulse 1s ease-in-out infinite;}
 
-  /* Volet unique : partage l'écran avec la carte (à droite ; en bas sur iPhone) */
+  /* Volet unique : partage l'écran avec la carte (à droite ; en bas sur iPhone). Commandes un cran plus petites que dans la barre : 28 px, 36 au toucher */
   :root{--panel-w:380px; --sheet-h:50vh; --sheet-h:50dvh;}
   #sidePanel{
-    position:fixed; top:0; right:0; bottom:0; width:var(--panel-w); z-index:1500;
-    display:flex; flex-direction:column; background:var(--paper); color:var(--text-on-paper);
-    border-left:1px solid var(--paper-dim); padding-top:env(safe-area-inset-top, 0px);
+    --cmd-h:28px; --cmd-r:8px; --cmd-pad:12.94px; --libelle:96px;
+    position:fixed; top:0; right:0; bottom:0; width:var(--panel-w); z-index:1500; padding-top:env(safe-area-inset-top, 0px);
+    display:flex; flex-direction:column; background:var(--surface); color:var(--clair); font:400 15px/1.35 'IBM Plex Sans', sans-serif;
     transform:translateX(100%); visibility:hidden;
     transition:transform var(--duration-exit) var(--ease-drawer), visibility 0s linear var(--duration-exit);
   }
+  .sp-head{--cmd-h:36px; --cmd-r:10px; --cmd-pad:13.21px;}           /* l'en-tête prolonge la barre du haut */
+  @media (pointer: coarse){ #sidePanel{--cmd-h:36px; --cmd-r:10px; --cmd-pad:13.21px;} .sp-head{--cmd-h:44px; --cmd-r:12px; --cmd-pad:13.48px;} }
   body.panel-open #sidePanel{transform:none; visibility:visible; transition:transform var(--duration-enter) var(--ease-drawer), visibility 0s;}
-  .sp-head{display:flex; align-items:center; gap:4px; padding:12px 10px 12px 16px; border-bottom:2px solid var(--copper); flex-shrink:0;}
-  .sp-seg{flex:1; display:flex; padding:3px; background:var(--paper-dim); border-radius:var(--radius-sm); margin-right:6px;}
-  .sp-seg button{
-    flex:1; min-height:34px; border:none; background:none; border-radius:calc(var(--radius-sm) - 2px); cursor:pointer;
-    font-family:'IBM Plex Sans', sans-serif; font-size:13px; color:#5A5A5A; padding:0 2px; white-space:nowrap;
-    transition:background var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard);
-  }
-  .sp-seg button.active{background:#fff; color:var(--text-on-paper); font-weight:600; box-shadow:0 1px 2px rgba(0,0,0,0.12);}
-  .sp-pin .ico{color:#8E8E8A; transform:rotate(45deg); transition:transform var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard);}
-  .sp-pin.on .ico{color:var(--copper); transform:none;}
+  #sidePanel [hidden]{display:none !important;}
+  #sidePanel h2, #sidePanel h3, #sidePanel p{margin:0;}
+  #sidePanel h2{font-size:15px; font-weight:600;}
+  #sidePanel h3{padding:12px 0 6px; font-size:13px; font-weight:400; color:var(--clair-2);}
+  #sidePanel .cmd{font-size:14px;}
+  .sp-head{display:flex; align-items:center; gap:8px; padding:16px 16px 12px; flex-shrink:0;}
+  .sp-head > :first-child{flex:1; min-width:0;}
+  .sp-head h2{overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:18px !important;}
+  #sidePanel.saisie-open > .sp-head{display:none;}
+  .cmd.discret{background:none; box-shadow:none;}
+  #pinBtn .ico{transition:transform var(--duration-fast) var(--ease-standard);}
+  #pinBtn[aria-pressed="false"] .ico{transform:rotate(45deg); color:var(--clair-2);}
   .sp-pane{display:none; flex:1; min-height:0; flex-direction:column;}
   .sp-pane.open{display:flex;}
-  /* Onglet Projets : filtres et collections repliables, puis la liste ; tout défile d'un tenant */
-  #listPanel .pj-scroll{flex:1; min-height:0; overflow-y:auto; padding-bottom:calc(20px + env(safe-area-inset-bottom, 0px));}
-  #listPanel .lp-body{flex:none; overflow:visible;}
-  .pj-sec{padding:0 20px; border-bottom:1px solid var(--paper-dim);}
-  .pj-toggle{width:100%; min-height:50px; display:flex; align-items:center; gap:8px; padding:0; background:none; border:none; cursor:pointer; text-align:left; color:var(--text-on-paper);}
-  .pj-toggle .vp-title{margin:0;}
-  .pj-body{padding-bottom:16px;}
-  .pj-layer{padding:14px 20px;}
-  .pj-listhead{position:sticky; top:0; z-index:2; background:var(--paper); box-shadow:0 1px 0 var(--paper-dim);}
-  .sp-count{padding:12px 20px 0; font-family:'IBM Plex Mono', monospace; font-size:11px; text-transform:uppercase; letter-spacing:0.06em; color:var(--gray-label);}
-  .sp-resize{position:absolute; top:0; bottom:0; left:-5px; width:10px; cursor:col-resize; z-index:2; touch-action:none;}
-  .sp-resize::after{content:''; position:absolute; top:50%; left:4px; width:2px; height:36px; margin-top:-18px; border-radius:1px; background:var(--paper-dim); transition:background var(--duration-fast) var(--ease-standard);}
+  .defile{flex:1; min-height:0; overflow:hidden auto; overscroll-behavior:contain; padding:0 16px calc(20px + var(--bas));}
+  .marge{padding-left:16px; padding-right:16px;}
+
+  .sp-resize{position:absolute; top:0; bottom:0; left:-8px; width:17px; cursor:col-resize; z-index:3; touch-action:none; --trait:var(--filet);
+    background:linear-gradient(var(--trait) calc(50% - 19.5px), transparent 0 calc(50% + 19.5px), var(--trait) 0) 8px 0 / 1px 100% no-repeat;}
+  .sp-resize::after{content:''; position:absolute; top:calc(50% - 16.5px); left:6px; width:5px; height:33px; border-radius:2.5px; background:#6E6E6C;}
+  .sp-resize.dragging{--trait:rgb(225 51 43 / .5);}
   .sp-resize.dragging::after{background:var(--copper);}
-  @media (hover: hover) and (pointer: fine){ .sp-resize:hover::after{background:var(--copper);} }
+  @media (hover: hover) and (pointer: fine){ .sp-resize:hover{--trait:rgb(225 51 43 / .5);} .sp-resize:hover::after{background:var(--copper);} }
   .sp-grab{display:none;}
   @media (min-width: 601px){
     #map, #topbar, #annees{transition:right var(--duration-exit) var(--ease-drawer);}
@@ -606,13 +424,13 @@
     body.resizing #map, body.resizing #fiche, body.resizing #topbar, body.resizing #annees, body.resizing #sidePanel{transition:none;}
   }
   @media (max-width: 600px){
-    #sidePanel{top:auto; left:0; width:100%; height:var(--sheet-h); border-left:none; border-top:1px solid var(--paper-dim); border-radius:var(--radius-lg) var(--radius-lg) 0 0; padding-top:0; transform:translateY(100%); box-shadow:0 -8px 24px rgba(0,0,0,0.35);}
+    #sidePanel{top:auto; left:0; width:100%; height:var(--sheet-h); border-radius:16px 16px 0 0; padding-top:0; transform:translateY(100%); box-shadow:0 -8px 24px rgba(0,0,0,0.5);}
     body.panel-open #sidePanel{transition:transform var(--duration-sheet) var(--ease-drawer), visibility 0s;}
     #sidePanel.dragging{transition:none !important;}
-    .sp-resize{display:none;}
-    .sp-grab{display:flex; justify-content:center; padding:8px 0 2px; cursor:grab; touch-action:none; flex-shrink:0;}
-    .sp-grab span{width:36px; height:5px; border-radius:3px; background:var(--paper-dim);}
-    .sp-head, .fc-head{touch-action:none;} /* glisser l'en-tête déplace la feuille */
+    .sp-resize, #pinBtn{display:none;}
+    .sp-grab{display:flex; justify-content:center; padding:8px 0 0; cursor:grab; touch-action:none; flex-shrink:0;}
+    .sp-grab span{width:33px; height:5px; border-radius:2.5px; background:#6E6E6C;}
+    .sp-head{padding-top:8px; touch-action:none;}                    /* glisser l'en-tête déplace la feuille */
     .map-ctrls{top:calc(12px + var(--cmd-h) + 8px + env(safe-area-inset-top, 0px)); right:12px;}
     .maplibregl-ctrl-attrib.maplibregl-compact{max-width:calc(100vw - 218px);}
     .maplibregl-ctrl-bottom-right, #loadingNote{transition:bottom var(--duration-exit) var(--ease-drawer), opacity var(--duration-exit) var(--ease-out);}
@@ -625,168 +443,107 @@
     body.panel-open.sheet-tall .map-ctrls, body.panel-open.sheet-tall .maplibregl-ctrl-bottom-right{opacity:0; pointer-events:none;}
   }
 
-  .lp-sort{display:flex; align-items:center; gap:10px; padding:10px 20px; border-bottom:1px solid var(--paper-dim); flex-shrink:0;}
-  .lp-sort label{font-family:'IBM Plex Mono'; font-size:11px; text-transform:uppercase; letter-spacing:0.06em; color:var(--gray-label); white-space:nowrap;}
-  .lp-sort select{flex:1; min-height:40px; padding:0 10px; border:1px solid var(--paper-dim); border-radius:var(--radius-sm); background:#fff; font-family:'IBM Plex Sans'; font-size:13px; color:var(--text-on-paper);}
-  .lp-body{flex:1; overflow-y:auto; padding:4px 12px calc(20px + env(safe-area-inset-bottom, 0px));}
-  .lp-item{
-    width:100%; display:flex; align-items:center; gap:12px; padding:10px 8px; min-height:64px;
-    background:none; border:none; border-bottom:1px solid var(--paper-dim); cursor:pointer; text-align:left;
-    border-radius:var(--radius-xs); transition:background var(--duration-fast) var(--ease-standard);
+  /* Saisies en creux, menus et groupes */
+  .champ{
+    width:100%; min-width:0; height:var(--cmd-h); padding:0 var(--cmd-pad); border:0; border-radius:var(--cmd-r); outline:0; background:var(--champ); box-shadow:inset 0 0 0 1.5px var(--filet);
+    color:var(--clair); font:400 14px/1.4 'IBM Plex Sans', sans-serif;
   }
-  .lp-item:focus-visible{background:rgba(0,0,0,0.04);}
-  @media (hover: hover) and (pointer: fine){ .lp-item:hover{background:rgba(0,0,0,0.04);} }
-  .lp-thumb{width:52px; height:52px; flex-shrink:0; border-radius:var(--radius-xs); object-fit:cover; background:var(--paper-dim); display:block;}
-  .lp-text{min-width:0; flex:1;}
-  .lp-title{font-family:'IBM Plex Sans'; font-size:15px; font-weight:600; color:var(--text-on-paper); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
-  .lp-meta{font-family:'IBM Plex Mono'; font-size:11px; color:var(--gray-label); margin-top:3px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
-  .lp-visited{flex-shrink:0; font-family:'IBM Plex Mono'; font-size:11px; text-transform:uppercase; letter-spacing:0.06em; color:var(--red-ink);}
-  .lp-more{width:100%; margin-top:12px;}
-  .lp-empty{padding:30px 10px; text-align:center; font-size:13px; color:var(--gray-label);}
+  .champ:focus, .champ:focus-visible{outline:0; border-radius:var(--cmd-r); box-shadow:inset 0 0 0 1.5px var(--clair);}
+  .champ::placeholder{color:#A6A6A2; opacity:1;}
+  textarea.champ{display:block; height:auto; padding-top:5px; padding-bottom:5px; resize:vertical;}
+  .choix{
+    -webkit-appearance:none; appearance:none; min-width:0; padding:0 calc((var(--cmd-h) - 20px) / 2 + 24px) 0 var(--cmd-pad); overflow:hidden; text-overflow:ellipsis; font-weight:500 !important;
+    background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23F4F4F2' stroke-width='1.6'%3E%3Cpath d='M6 9L12 15L18 9'/%3E%3C/svg%3E") right calc((var(--cmd-h) - 20px) / 2) center / 20px no-repeat var(--cmd-fond);
+  }
+  .choix option{background:var(--surface); color:var(--clair);}
+  .segments{display:flex; gap:2px; height:var(--cmd-h); padding:2px; border-radius:var(--cmd-r); background:var(--champ); box-shadow:inset 0 0 0 1.5px var(--filet);}
+  .segments button{position:relative; flex:1; min-width:0; padding:0 4px; border:0; border-radius:calc(var(--cmd-r) - 2px); background:none; color:var(--clair-2); font:500 14px/1 'IBM Plex Sans', sans-serif; white-space:nowrap; cursor:pointer;}
+  .segments button::before{content:''; position:absolute; inset:calc(min(0px, (var(--cmd-h) - 44px) / 2) - 2px) 0;}
+  .segments button[aria-selected="true"], .segments button[aria-pressed="true"]{background:#343434; color:var(--clair);}
+  .cmd.danger{color:var(--red-light);}
+  .cmd:disabled{opacity:.45; cursor:default;}
+  .cmd[aria-busy="true"]{color:transparent;}                          /* la largeur ne bouge pas pendant l'attente */
+  .cmd[aria-busy="true"]::after{content:''; position:absolute; inset:0; width:16px; height:16px; margin:auto; border-radius:50%; border:2px solid var(--clair); border-right-color:transparent; animation:tourner .8s linear infinite;}
+  .cmd.plein[aria-busy="true"]::after{border-color:#0B0B0B; border-right-color:transparent;}
+  @keyframes tourner{to{rotate:1turn;}}
 
-  .vp-title{font-family:'IBM Plex Sans', sans-serif; font-size:15px; font-weight:600; margin:0 0 10px;}
-  #refToggleBtn{
-    width:100%; min-height:44px; display:flex; align-items:center; gap:10px; padding:0 12px;
-    background:#fff; border:1px solid var(--paper-dim); border-radius:var(--radius-sm); cursor:pointer;
-    font-family:'IBM Plex Sans', sans-serif; font-size:13px; color:var(--text-on-paper); text-align:left;
-  }
-  #refToggleBtn .ico{width:16px; height:16px; color:var(--gray-label);}
-  #refToggleBtn.on{border-color:var(--copper);}
-  #refToggleBtn:disabled{opacity:0.5; cursor:default;}
+  /* Rangs */
+  .pli, .bascule{display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; min-height:44px; padding:0; border:0; background:none; color:inherit; font:500 15px/1.35 'IBM Plex Sans', sans-serif; text-align:left; cursor:pointer;}
+  .chevron{width:20px; height:20px; transition:transform var(--duration-medium) var(--ease-standard);}
+  [aria-expanded="true"] > .chevron{transform:rotate(180deg);}
+  .bascule:disabled{color:var(--clair-2); cursor:default;}
+  .bascule i{flex-shrink:0; position:relative; width:36px; height:20px; border-radius:10px; background:#6E6E6C; transition:background-color var(--duration-fast);}
+  .bascule i::after{content:''; position:absolute; left:2px; top:2px; width:16px; height:16px; border-radius:8px; background:#fff; transition:translate 200ms var(--ease-out-strong);}
+  .bascule[aria-checked="true"] i{background:var(--copper);}
+  .bascule[aria-checked="true"] i::after{translate:16px 0;}
+  .rangee{display:flex; align-items:center; gap:8px; margin-top:8px;}
+  .rangee > .champ, .rangee > .clearable, .rangee > .etat{flex:1;}
+  .rangee > .choix{flex-shrink:0;}
+  .actions{display:flex; flex-wrap:wrap; gap:8px;}
+  .reglage{position:relative; display:grid; grid-template-columns:var(--libelle) minmax(0, 1fr); align-items:start; column-gap:8px; font-size:14px;}
+  .reglage + .reglage, .etat + .reglage, #sidePanel .reglage + .etat, .reglage + .bascule{margin-top:8px;}
+  .reglage > span:first-child{line-height:var(--cmd-h); color:var(--clair-2);}
+  label.reglage::before{content:''; position:absolute; inset:-4px 0;}
+  label.reglage > *{position:relative;}
+  .reglage .cmd:not(.choix){justify-self:start;}
+  .reglage .choix{width:100%;}
+  .etat{font-size:13px; line-height:1.45; color:var(--clair-2); overflow-wrap:anywhere;}
+  .etat:empty{display:none;}
+  .etat.error{color:var(--red-light);}
+  .etat.ok::before, .etat.error::before{content:''; display:inline-block; width:7px; height:7px; margin:0 8px 1px 0; border-radius:50%; background:#5BB98B;}
+  .etat.error::before{background:var(--red-light);}
+  #syncForm{padding-top:8px;}
+  #sidePanel .note{margin:12px 0; font-size:13px; line-height:1.5; color:var(--clair-2);}
+  .defile > section + section{margin-top:28px;}
+  #sidePanel section > h2{margin-bottom:8px;}
+  #filtres{padding-bottom:12px;}
+  section > .actions{margin-top:12px;}
+  #sidePanel .actions + .etat{margin-top:8px;}
+  .pied{display:flex; align-items:center; gap:8px; flex-shrink:0; padding:12px 16px calc(12px + var(--bas)); box-shadow:0 -1px 0 var(--filet);}
+  .pied > :last-child{margin-left:auto; flex-shrink:0;}
+  .pied > .choix, .pied > .clearable{flex:1 1 0;}
 
-  .filter-bulk{display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;}
-  .filter-section{margin-top:18px;}
-  .filter-section:first-of-type{margin-top:12px;}
-  /* Section repliable (date de réalisation) */
-  .fs-toggle{width:100%; min-height:44px; display:flex; align-items:center; gap:8px; padding:0; background:none; border:none; cursor:pointer; text-align:left;}
-  .fs-toggle .filter-section-title{margin:0;}
-  .fs-summary{margin-left:auto; font-family:'IBM Plex Mono', monospace; font-size:11px; color:var(--gray-label);}
-  .fs-chevron{width:16px; height:16px; color:var(--gray-label); transform:rotate(180deg); transition:transform var(--duration-medium) var(--ease-standard);}
-  .fs-collapsible.collapsed .fs-chevron{transform:rotate(0deg);}
-  .filter-section-title{
-    font-family:'IBM Plex Mono'; font-size:11px; text-transform:uppercase; letter-spacing:0.06em;
-    color:var(--gray-label); margin-bottom:4px;
-  }
-  #panelBtn.has-active-filter::after{
-    content:''; position:absolute; top:6px; right:6px; width:8px; height:8px;
-    border-radius:50%; background:var(--copper); border:1.5px solid var(--ink);
-  }
+  /* Choix multiples : rien de choisi, tout est montré */
+  .puces{display:flex; flex-wrap:wrap; gap:6px;}
+  .puce, .collection{position:relative; display:flex; align-items:center; gap:6px; border:0; cursor:pointer; color:var(--clair); font:400 14px/1.2 'IBM Plex Sans', sans-serif;}
+  .puce{height:var(--cmd-h); padding:0 10px; border-radius:var(--cmd-r); background:var(--cmd-fond); box-shadow:inset 0 0 0 1.5px var(--filet);}
+  .puce small, .collection small{font-size:13px; color:var(--clair-2); font-variant-numeric:tabular-nums;}
+  .collection{flex:1; min-width:0; min-height:36px; padding:6px 10px; border-radius:10px; background:none; text-align:left;}
+  .collection small{margin-left:auto;}
+  .ligne-collection{display:flex; align-items:center; gap:4px; margin:0 -10px;}
+  .ligne-collection .cmd::before{left:0; right:0;}
+  .puce[aria-pressed="true"], .collection[aria-pressed="true"], .ligne[aria-current="true"], .ligne:has(input:checked){background:rgb(225 51 43 / .14); box-shadow:inset 0 0 0 1.5px rgb(225 51 43 / .5);}
+  @media (hover: hover) and (pointer: fine){ .puce:not([aria-pressed="true"]):hover{background:#343434;} .collection:not([aria-pressed="true"]):hover, .ligne:not([aria-current="true"]):not(:has(input:checked)):hover{background:#262626;} }
 
+  /* Bâtiments : même rang dans la liste, la recherche et l'import */
+  .liste-tete{position:sticky; top:0; z-index:2; display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:44px; margin:0 -16px 4px; padding:0 16px; background:rgb(23 23 23 / .996); font-weight:500; font-variant-numeric:tabular-nums;} /* pas tout à fait opaque, comme les bandeaux : sinon Chromium efface une bande de la carte */
+  .ligne{display:flex; align-items:center; gap:10px; width:calc(100% + 20px); min-height:56px; margin:0 -10px; padding:6px 10px; border:0; border-radius:10px; background:none; color:inherit; font:400 15px/1.35 'IBM Plex Sans', sans-serif; text-align:left; cursor:pointer;}
+  .vignette{flex-shrink:0; width:44px; height:44px; border-radius:6px; object-fit:cover; background:var(--cmd-fond);}
+  .textes{flex:1; min-width:0;}
+  .textes b, .textes small{display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .textes b{font-weight:500;}
+  .textes small{font-size:13px; color:var(--clair-2);}
+  .signe{flex-shrink:0; width:7px; height:7px; margin:4px; border-radius:50%; background:var(--rouge-carte); box-shadow:0 0 0 2px #0B0B0B, 0 0 0 3.5px var(--clair);} /* visité, comme sur la carte */
+  .ligne input{-webkit-appearance:none; appearance:none; flex-shrink:0; width:20px; height:20px; margin:0; border-radius:6px; background:var(--champ); box-shadow:inset 0 0 0 1.5px var(--filet); cursor:pointer;}
+  .ligne input:checked{background:var(--copper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23fff' stroke-width='2'%3E%3Cpath d='M5 10.5L8.5 14L15 6.5'/%3E%3C/svg%3E") center / 20px; box-shadow:none;}
+  .plus-de{width:100%; margin-top:8px;}
+  .doublon{margin-top:12px; padding:8px 10px 10px; border-radius:10px; background:var(--cmd-fond);}
+  .doublon .textes{padding:4px 0;}
+  .doublon .actions{margin-top:8px;}
 
-  /* Sync panel */
-  #syncPanel .wd-body{padding:16px 20px; overflow-y:auto; flex:1; min-height:0;}
-  #syncPanel input::placeholder{color:#A8A8A4; font-style:italic;}
-  .sync-status{
-    font-family:'IBM Plex Mono'; font-size:11px; color:#4D4D4D;
-    padding:10px 12px; margin-bottom:14px; border-radius:var(--radius-sm);
-    background:#F3F2EE; border-left:3px solid #9A9A9A;
-  }
-  .sync-status.ok{border-left-color:#2E7D4F;}
-  .sync-status.error{border-left-color:var(--danger); color:var(--danger);}
-  #syncPanel .wd-btn{display:inline-flex; align-items:center; gap:8px;}
-  #syncPanel .wd-btn .ico{width:15px; height:15px;}
-  .sync-actions{display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:4px 0 16px;}
-  .pub-section{margin-top:18px; padding-top:16px; border-top:1px solid var(--paper-dim);}
-  .pub-title{font-family:'IBM Plex Sans', sans-serif; font-weight:600; font-size:15px; margin-bottom:10px;}
-  #syncPanel select{width:100%;}
-  #panelBtn.sync-error::after{
-    content:''; position:absolute; top:6px; right:6px; width:8px; height:8px;
-    border-radius:50%; background:var(--danger); border:1.5px solid var(--ink);
-  }
-
-  /* Projets superposés */
-  .dup-group{border:1px solid var(--paper-dim); border-radius:var(--radius-sm); padding:10px 12px; margin-bottom:10px;}
-  .dup-item{display:flex; flex-direction:column; padding:5px 0; border-bottom:1px dashed var(--paper-dim);}
-  .dup-item:last-of-type{border-bottom:none;}
-  .dup-title{font-size:13px; font-weight:600;}
-  .dup-meta{font-family:'IBM Plex Mono'; font-size:11px; color:var(--gray-label); margin-top:2px;}
-  .dup-actions{display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end; margin-top:10px;}
-
-  .collections-list{margin-top:12px; display:flex; flex-direction:column; gap:2px;}
-  .fs-collapsible.collapsed #filterDecadeList{display:none;} /* après .collections-list */
-  .pj-sec.collapsed > .pj-body{display:none;}
-  .collection-row{
-    display:flex; align-items:center; gap:10px; padding:10px 4px; min-height:44px;
-    border-bottom:1px solid var(--paper-dim);
-  }
-  .collection-row input[type=checkbox]{width:20px; height:20px; flex-shrink:0; accent-color:var(--copper);}
-  .collection-row .cr-name{flex:1; font-size:13px;}
-  .collection-row .cr-count{font-family:'IBM Plex Mono'; font-size:11px; color:var(--gray-label);}
-  .collection-row .cr-delete{
-    background:none; border:none; color:var(--danger); cursor:pointer;
-    min-height:44px; padding:0 4px 0 10px;
-    font-family:'IBM Plex Mono', monospace; font-size:11px;
-    text-decoration:underline; text-underline-offset:3px;
-  }
-  @media (hover: hover) and (pointer: fine){ .collection-row .cr-delete:hover{color:var(--red-ink);} }
-  .collections-empty{font-size:13px; color:var(--gray-label); padding:12px 4px;}
-
-  .collection-chip-list{display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px;}
-  .collection-chip-list:empty::after{content:"Aucune collection créée pour l'instant."; font-size:11px; color:var(--gray-label);}
-  .collection-chip{
-    padding:6px 12px; min-height:32px; display:flex; align-items:center;
-    border-radius:var(--radius-full); border:1px solid var(--paper-dim);
-    background:#fff; color:var(--text-on-paper); font-size:13px; cursor:pointer;
-    transition:background var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard);
-  }
-  .collection-chip.active{background:var(--red-ink); border-color:var(--red-ink); color:var(--paper); font-weight:600;}
-
-  /* Wikidata import panel */
-
-  .wd-tabs{display:flex; gap:0; padding:0 20px; border-bottom:1px solid var(--paper-dim);}
-  .wd-tab, .m-tab{
-    padding:10px 4px; margin-right:20px; min-height:44px; background:none; border:none; cursor:pointer;
-    font-family:'IBM Plex Mono'; font-size:11px; text-transform:uppercase; letter-spacing:0.06em;
-    color:var(--gray-label); border-bottom:2px solid transparent;
-  }
-  .wd-tab.active, .m-tab.active{color:var(--text-on-paper); border-bottom-color:var(--copper);}
-  #importPanel .wd-body{padding:16px 20px; overflow-y:auto; flex:1; min-height:0;}
-  .wd-row{display:flex; gap:8px; margin-bottom:10px;}
-  .wd-row input, .wd-row select{
-    min-height:44px; padding:0 10px; border:1px solid var(--paper-dim); border-radius:var(--radius-sm);
-    font-family:'IBM Plex Sans'; font-size:13px; background:#fff; color:var(--text-on-paper);
-    outline:none;
-  }
-  .wd-row input:focus, .wd-row select:focus{border-color:var(--copper); box-shadow:0 0 0 3px rgba(225,51,43,0.18);}
-  .wd-row input{flex:1;}
-  .wd-btn{
-    min-height:44px;
-    background:var(--ink); color:var(--blueprint); border:none; padding:0 14px;
-    font-family:'IBM Plex Mono'; font-size:11px; border-radius:var(--radius-sm); cursor:pointer; white-space:nowrap;
-  }
-  .wd-btn:disabled{opacity:0.4; cursor:default;}
-  .wd-candidates{margin-bottom:10px;}
-  .wd-candidates select{width:100%; padding:9px 10px; border:1px solid var(--paper-dim); border-radius:var(--radius-sm); font-family:'IBM Plex Sans'; font-size:13px;}
-  .wd-status{font-family:'IBM Plex Mono'; font-size:11px; color:var(--gray-label); margin:6px 0 12px;}
-  .wd-results{border-top:1px solid var(--paper-dim);}
-  .wd-result-item{
-    display:flex; gap:10px; padding:9px 4px; align-items:center;
-    border-bottom:1px solid var(--paper-dim);
-    border-radius:var(--radius-xs);
-    transition:background var(--duration-fast) var(--ease-standard);
-  }
-  @media (hover: hover) and (pointer: fine){ .wd-result-item:hover{background:rgba(0,0,0,0.04);} }
-  .wd-result-item input[type=checkbox]{width:20px; height:20px; flex-shrink:0; accent-color:var(--copper);}
-  .wd-result-thumb{
-    width:40px; height:40px; border-radius:var(--radius-xs); object-fit:cover; flex-shrink:0;
-    background:var(--paper-dim); border:1px solid var(--paper-dim);
-  }
-  .wd-result-text .wr-title{font-size:13px; font-weight:500;}
-  .wd-result-text .wr-meta{font-family:'IBM Plex Mono'; font-size:11px; color:var(--gray-label); margin-top:2px;}
-  #importPanel .m-actions{
-    display:flex; justify-content:space-between; align-items:center;
-    padding:14px 20px calc(14px + env(safe-area-inset-bottom, 0px)); border-top:1px solid var(--paper-dim);
-  }
-  .wd-collection{padding:12px 20px 0; border-top:1px solid var(--paper-dim);}
-  .wd-collection label{
-    display:block; font-family:'IBM Plex Mono'; font-size:11px; text-transform:uppercase;
-    letter-spacing:0.06em; color:var(--gray-label); margin-bottom:5px;
-  }
-  .wd-collection .wd-row{margin-bottom:0; flex-wrap:wrap;}
-  #wdCollection{flex:1 1 180px;}
-  #wdNewCollection{flex:1 1 180px;}
-  .wr-owned{margin-left:8px; padding:1px 6px; border-radius:var(--radius-xs); background:var(--paper-dim); color:#4D4D4D; white-space:nowrap;}
-  #wdSelectedCount{font-family:'IBM Plex Mono'; font-size:11px; color:var(--gray-label);}
+  /* Photos, plans et commentaires du formulaire */
+  #f-photos-list{display:flex; flex-wrap:wrap; gap:8px;}
+  #f-photos-list > div{position:relative; width:56px; height:56px;}
+  #f-photos-list img{display:block; width:100%; height:100%; border-radius:6px; object-fit:cover; background:var(--cmd-fond);}
+  #f-photos-list button{position:absolute; top:2px; right:2px; width:20px; height:20px; padding:3px; border:0; border-radius:4px; background:rgb(11 11 11 / .8); color:var(--clair); cursor:pointer;}
+  #f-photos-list button::before{content:''; position:absolute; inset:-2px -2px -14px -14px;}
+  #f-photos-list button .ico{width:14px; height:14px;}
+  .element{display:flex; align-items:center; gap:4px; min-height:var(--cmd-h); line-height:1.35;}
+  .element + .element{margin-top:4px;}
+  .element > :first-child{flex:1; min-width:0; overflow-wrap:anywhere; color:var(--clair);}
+  .element small{display:block; font-size:13px; color:var(--clair-2);}
+  #f-photos-list:empty + *, #f-plans-list:empty + *, #f-comments-list:empty + *, #f-collections-list:empty + *{margin-top:0;}
+  :not(:empty) + #f-plan-label{margin-top:8px;}
 </style>
 </head>
 <body>
@@ -794,16 +551,11 @@
   <symbol id="i-add" viewBox="0 0 24 24"><path d="M12 5V19M5 12H19"/></symbol>
   <symbol id="i-moins" viewBox="0 0 24 24"><path d="M5 12H19"/></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6L18 18M18 6L6 18"/></symbol>
-  <symbol id="i-layer" viewBox="0 0 24 24"><path d="M4 4H9V9H4ZM15 4H20V9H15ZM4 15H9V20H4ZM15 15H20V20H15Z"/></symbol>
-  <symbol id="i-merge" viewBox="0 0 24 24"><path d="M3 3H15V15H3ZM9 9H21V21H9Z"/></symbol>
-  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4V15M7.5 10.5L12 15L16.5 10.5M5 20H19"/></symbol>
-  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 20V9M7.5 13.5L12 9L16.5 13.5M5 4H19"/></symbol>
   <symbol id="i-lieu" viewBox="0 0 24 24"><path d="M12 21L6.2 13.6A7 7 0 1 1 17.8 13.6Z"/><path d="M10.6 8H13.4V10.8H10.6Z"/></symbol>
   <symbol id="i-locate" viewBox="0 0 24 24"><path d="M12 2V6M12 18V22M2 12H6M18 12H22M7 7H17V17H7Z"/><rect x="10.5" y="10.5" width="3" height="3" fill="currentColor" stroke="none"/></symbol>
   <symbol id="i-pin" viewBox="0 0 24 24"><path d="M9 3H15L14 9.5L17 12.5V14.5H7V12.5L10 9.5ZM12 14.5V21"/></symbol>
   <symbol id="i-panel" viewBox="0 0 24 24"><path d="M3 4H21V20H3ZM15 4V20M17.5 8H19M17.5 11H19"/></symbol>
   <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M6 9L12 15L18 9"/></symbol>
-  <symbol id="i-search" viewBox="0 0 24 24"><path d="M4 4H15V15H4ZM15 15L20 20"/></symbol>
 </svg>
 
 
@@ -869,8 +621,8 @@
     <p id="fNote"></p>
     <div id="fActions">
       <a class="cmd plein" id="fItineraire" target="_blank" rel="noopener"><svg class="ico" aria-hidden="true"><use href="#i-lieu"/></svg><span>Itinéraire</span></a>
-      <button type="button" class="cmd" id="fPlus" aria-expanded="false" aria-controls="fMenu"><span>Plus</span><svg class="ico fs-chevron" aria-hidden="true"><use href="#i-chevron"/></svg></button>
-      <button type="button" id="fVisite" role="switch" aria-checked="false" hidden><span>Visité</span><i></i></button>
+      <button type="button" class="cmd" id="fPlus" aria-expanded="false" aria-controls="fMenu"><span>Plus</span><svg class="ico chevron" aria-hidden="true"><use href="#i-chevron"/></svg></button>
+      <button type="button" class="bascule" id="fVisite" role="switch" aria-checked="false" hidden><span>Visité</span><i></i></button>
       <button type="button" class="cmd" id="fAjouter" aria-label="Ajouter à mon relevé" title="Ajouter à mon relevé" hidden><svg class="ico" aria-hidden="true"><use href="#i-add"/></svg><span>Ajouter</span></button>
     </div>
   </div>
@@ -893,336 +645,187 @@
 </dialog>
 
 <aside id="sidePanel" aria-label="Volet : projets, import et données" aria-hidden="true">
-  <div class="sp-resize" id="spResize" title="Faire glisser pour ajuster la largeur" aria-hidden="true"></div>
+  <div class="sp-resize" id="spResize" title="Glisser pour ajuster la largeur" aria-hidden="true"></div>
   <div class="sp-grab" id="spGrab" aria-hidden="true"><span></span></div>
   <div class="sp-head">
-    <div class="sp-seg" role="tablist" aria-label="Contenu du volet">
-      <button type="button" role="tab" id="tabList" data-tab="list" aria-controls="listPanel" aria-selected="true">Projets</button>
-      <button type="button" role="tab" id="tabImport" data-tab="import" aria-controls="importPanel" aria-selected="false">Import</button>
-      <button type="button" role="tab" id="tabSync" data-tab="sync" aria-controls="syncPanel" aria-selected="false">Données</button>
+    <div class="segments" role="tablist" aria-label="Contenu du volet">
+      <button type="button" role="tab" id="tabList" aria-controls="listPanel" aria-selected="true">Projets</button>
+      <button type="button" role="tab" id="tabImport" aria-controls="importPanel" aria-selected="false">Import</button>
+      <button type="button" role="tab" id="tabSync" aria-controls="syncPanel" aria-selected="false">Données</button>
     </div>
-    <button class="m-close sp-pin on" id="pinBtn" type="button" aria-pressed="true" aria-label="Désancrer le volet" title="Volet ancré : toucher pour le désancrer"><svg class="ico" aria-hidden="true"><use href="#i-pin"/></svg></button>
-    <button class="m-close" id="sideClose" type="button" aria-label="Fermer le volet"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
+    <button class="cmd discret" id="pinBtn" type="button" aria-pressed="true"><svg class="ico" aria-hidden="true"><use href="#i-pin"/></svg></button>
+    <button class="cmd discret" id="sideClose" type="button" aria-label="Fermer le volet" title="Fermer le volet"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
   </div>
+
   <div id="listPanel" class="sp-pane" role="tabpanel" aria-labelledby="tabList" aria-hidden="true">
-    <div class="pj-scroll" id="projectsScroll">
-      <section class="pj-sec fs-collapsible collapsed" id="secFilters">
-        <button type="button" class="pj-toggle" aria-expanded="false" aria-controls="secFiltersBody"><span class="vp-title">Filtres</span><span class="fs-summary" id="filtersSummary"></span><svg class="ico fs-chevron" aria-hidden="true"><use href="#i-chevron"/></svg></button>
-        <div class="pj-body" id="secFiltersBody">
-      <div class="hint">Combine plusieurs critères pour n'afficher qu'une partie des projets sur la carte. Se cumule avec les Collections.</div>
-      <div class="filter-bulk">
-        <button class="wd-btn" id="filtersSelectAll" type="button">Tout sélectionner</button>
-        <button class="wd-btn" id="filtersDeselectAll" type="button">Tout désélectionner</button>
-      </div>
-      <div class="filter-section">
-        <div class="filter-section-title">Statut</div>
-        <div id="filterStatusList" class="collections-list"></div>
-      </div>
-      <div class="filter-section">
-        <div class="filter-section-title">Typologie</div>
-        <div id="filterTypologyList" class="collections-list"></div>
-      </div>
+    <div class="defile" id="projectsScroll">
+      <button type="button" class="pli" id="filtresPli" aria-expanded="false" aria-controls="filtres"><span>Filtres</span><svg class="ico chevron" aria-hidden="true"><use href="#i-chevron"/></svg></button>
+      <div id="filtres" hidden>
+        <h3>Statut</h3>
+        <div class="puces" id="filterStatusList" role="group" aria-label="Statut"></div>
+        <h3>Typologie</h3>
+        <div class="puces" id="filterTypologyList" role="group" aria-label="Typologie"></div>
+        <h3>Collections</h3>
+        <div id="collectionsList" role="group" aria-label="Collections"></div>
+        <div class="rangee">
+          <input class="champ" id="newCollectionInput" type="text" placeholder="Nouvelle collection" aria-label="Nouvelle collection" />
+          <button class="cmd texte" id="newCollectionAdd" type="button">Créer</button>
         </div>
-      </section>
-      <section class="pj-sec fs-collapsible collapsed" id="secCollections">
-        <button type="button" class="pj-toggle" aria-expanded="false" aria-controls="secCollectionsBody"><span class="vp-title">Collections</span><span class="fs-summary" id="collectionsSummary"></span><svg class="ico fs-chevron" aria-hidden="true"><use href="#i-chevron"/></svg></button>
-        <div class="pj-body" id="secCollectionsBody">
-      <div class="hint">Affiche ou masque des groupes de projets sur la carte. Un projet peut appartenir à plusieurs collections à la fois (à assigner depuis sa fiche).</div>
-      <div class="wd-row">
-        <input id="newCollectionInput" type="text" placeholder="Nouvelle collection, ex. Voyage Pays-Bas 2026" />
-        <button class="wd-btn" id="newCollectionAdd" type="button">Créer</button>
       </div>
-      <div id="collectionsList" class="collections-list"></div>
-        </div>
-      </section>
-      <section class="pj-sec pj-layer">
-      <button type="button" id="refToggleBtn" role="switch" aria-checked="false" disabled>
-        <svg class="ico" aria-hidden="true"><use href="#i-layer"/></svg> <span id="refToggleLabel">Base de référence (chargement…)</span>
-      </button>
-      <div class="hint" style="margin:8px 0 0;">Des milliers de bâtiments d'architectes, avec photo, issus de Wikidata. Touche un point gris pour ouvrir sa fiche.</div>
-      </section>
-      <div class="pj-listhead">
-        <div class="sp-count" id="listCount">Projets</div>
-        <div class="lp-sort">
-    <label for="listSort">Trier par</label>
-    <select id="listSort">
-      <option value="title">Nom</option>
-      <option value="architect">Architecte</option>
-      <option value="yearDesc">Année (récente d'abord)</option>
-      <option value="yearAsc">Année (ancienne d'abord)</option>
-      <option value="city">Ville</option>
-    </select>
-  </div>
+      <button type="button" class="bascule" id="refToggleBtn" role="switch" aria-checked="false" disabled title="Bâtiments d'architectes issus de Wikidata : les points gris de la carte"><span id="refToggleLabel">Base de référence</span><i></i></button>
+      <div class="liste-tete">
+        <span id="listCount" aria-live="polite"></span>
+        <select class="cmd choix" id="listSort" aria-label="Trier">
+          <option value="title">Par nom</option>
+          <option value="architect">Par architecte</option>
+          <option value="yearDesc">Plus récents</option>
+          <option value="yearAsc">Plus anciens</option>
+          <option value="city">Par ville</option>
+        </select>
       </div>
-      <div class="lp-body" id="listBody"></div>
+      <div id="listBody"></div>
     </div>
   </div>
+
   <div id="importPanel" class="sp-pane" role="tabpanel" aria-labelledby="tabImport" aria-hidden="true">
-    <div class="wd-tabs">
-      <button class="wd-tab active" data-tab="architect">Par architecte</button>
-      <button class="wd-tab" data-tab="place">Par lieu</button>
-      <button class="wd-tab" data-tab="year">Par année</button>
-    </div>
-    <div class="wd-body">
-      <div id="wd-pane-architect">
-        <div class="wd-row">
-          <input id="wdArchInput" type="text" placeholder="Nom d'un architecte, ex. Jean Nouvel" />
-          <button class="wd-btn" id="wdArchSearchBtn">Rechercher</button>
-        </div>
-        <div class="wd-candidates" id="wdArchCandidatesWrap" style="display:none;">
-          <select id="wdArchSelect"></select>
-        </div>
-        <div class="wd-status" id="wdArchStatus"></div>
+    <form class="marge" id="wdForm">
+      <div class="segments" id="wdModes" role="group" aria-label="Chercher par">
+        <button type="button" data-mode="architect" aria-pressed="true">Architecte</button>
+        <button type="button" data-mode="place" aria-pressed="false">Lieu</button>
+        <button type="button" data-mode="year" aria-pressed="false">Année</button>
       </div>
-      <div id="wd-pane-place" style="display:none;">
-        <div class="wd-row">
-          <input id="wdPlaceInput" type="text" placeholder="Ville ou lieu, ex. Nice, France" />
-          <select id="wdRadius">
-            <option value="5">5 km</option>
-            <option value="15" selected>15 km</option>
-            <option value="30">30 km</option>
-            <option value="60">60 km</option>
-          </select>
-          <button class="wd-btn" id="wdPlaceSearchBtn">Rechercher</button>
-        </div>
-        <div class="wd-status" id="wdPlaceStatus"></div>
+      <div class="rangee">
+        <input class="champ" id="wdInput" type="text" enterkeyhint="search" />
+        <select class="cmd choix" id="wdRadius" aria-label="Rayon" hidden>
+          <option value="5">5 km</option>
+          <option value="15" selected>15 km</option>
+          <option value="30">30 km</option>
+          <option value="60">60 km</option>
+        </select>
+        <button class="cmd texte" id="wdSearchBtn" type="submit">Rechercher</button>
       </div>
-      <div id="wd-pane-year" style="display:none;">
-        <div class="wd-row">
-          <input id="wdYearInput" type="text" placeholder="Année, ex. 2026" value="2026" style="max-width:120px; flex:none;" />
-          <button class="wd-btn" id="wdYearSearchBtn">Rechercher</button>
-        </div>
-        <div class="wd-status" id="wdYearStatus">Cherche les structures architecturales dont la date d'achèvement ou d'ouverture officielle correspond à cette année, toutes localisations confondues. Peut prendre quelques secondes.</div>
-      </div>
-      <div class="wd-results" id="wdResultsList"></div>
-    </div>
-    <div class="wd-collection">
-      <label for="wdCollection">Ajouter à une collection</label>
-      <div class="wd-row">
-        <select id="wdCollection"></select>
-        <input id="wdNewCollection" type="text" placeholder="Nom de la nouvelle collection" style="display:none;" />
-      </div>
-    </div>
-    <div class="m-actions">
-      <span id="wdSelectedCount">0 sélectionné(s)</span>
-      <button class="btn-primary" id="wdImportBtn" disabled>Importer la sélection</button>
+      <select class="cmd choix" id="wdArchSelect" aria-label="Architecte" hidden></select>
+      <div class="rangee"><p class="etat" id="wdStatus" aria-live="polite"></p><button class="cmd texte" id="wdSelectAll" type="button" hidden>Tout choisir</button></div>
+    </form>
+    <div class="defile" id="wdResultsList"></div>
+    <div class="pied" id="wdPied" hidden>
+      <select class="cmd choix" id="wdCollection" aria-label="Collection"></select>
+      <input class="champ" id="wdNewCollection" type="text" placeholder="Nouvelle collection" aria-label="Nouvelle collection" hidden />
+      <button class="cmd texte plein" id="wdImportBtn" type="button" disabled>Importer</button>
     </div>
   </div>
+
   <div id="syncPanel" class="sp-pane" role="tabpanel" aria-labelledby="tabSync" aria-hidden="true">
-    <div class="wd-body">
-      <div class="pub-title">Synchronisation</div>
-      <div id="syncStatus" class="sync-status">Non configurée : les données restent sur cet appareil.</div>
-      <form id="syncForm" action="#" method="post" autocomplete="on">
-      <div class="field">
-        <label for="syncRepo">Dépôt GitHub privé</label>
-        <input id="syncRepo" name="username" type="text" placeholder="ex. Ninjathune-Human/archibase-data" autocomplete="username" autocapitalize="off" spellcheck="false" />
-      </div>
-      <div class="field">
-        <label for="syncToken">Jeton d'accès</label>
-        <input id="syncToken" name="password" type="password" placeholder="Colle ici ton jeton (github_pat_…)" autocomplete="current-password" autocapitalize="off" spellcheck="false" />
-      </div>
-      <div class="field">
-        <label for="syncPath">Fichier</label>
-        <input id="syncPath" type="text" value="atlas-data.json" autocomplete="off" autocapitalize="off" spellcheck="false" />
-      </div>
-      <div class="sync-actions">
-        <button class="btn-primary" id="syncConnect" type="submit">Se connecter</button>
-        <button class="wd-btn" id="syncNow" type="button">Enregistrer mon travail</button>
-        <button class="btn-danger" id="syncDisconnect" type="button">Déconnecter cet appareil</button>
-      </div>
-      <div class="hint" style="margin-top:-6px;">Une fois connecté, ton travail est aussi enregistré automatiquement quelques secondes après chaque modification.</div>
-      </form>
-      <div class="pub-section">
-        <div class="pub-title">Publication</div>
-        <div id="pubStatus" class="sync-status">Rien n'a encore été publié.</div>
-        <div class="field">
-          <label for="pubRepo">Dépôt public (le site)</label>
-          <input id="pubRepo" type="text" placeholder="ex. Ninjathune-Human/Archibase" autocomplete="off" autocapitalize="off" spellcheck="false" />
+    <div class="defile marge">
+      <section>
+        <h2>Synchronisation</h2>
+        <p id="syncStatus" class="etat" aria-live="polite">Les projets restent sur cet appareil.</p>
+        <div class="actions" id="syncActions" hidden>
+          <button class="cmd texte" id="syncNow" type="button">Synchroniser</button>
+          <button class="cmd texte" id="syncDisconnect" type="button">Déconnecter</button>
         </div>
-        <div class="field">
-          <label for="pubCollection">Que publier ?</label>
-          <select id="pubCollection"></select>
-        </div>
-        <label class="field-checkbox">
-          <input id="pubNotes" type="checkbox" />
-          <span>Inclure les notes et commentaires</span>
-        </label>
-        <div class="sync-actions">
-          <button class="btn-primary" id="pubBtn" type="button">Publier sur Archibase</button>
-        </div>
-        <div class="hint">Fige l'état actuel et le rend consultable par tous, en lecture seule. Ton relevé privé n'est pas modifié. Le jeton doit aussi avoir accès au dépôt public.</div>
-      </div>
-      <div class="hint">
-        À faire une seule fois : créer un dépôt <strong>privé</strong> sur GitHub, puis un jeton « fine-grained » limité à ce dépôt, avec la permission <em>Contents : Read and write</em>. Saisir ensuite le même dépôt et le même jeton sur chaque appareil.<br><br>
-        Le jeton reste enregistré sur cet appareil uniquement : ne pas l'utiliser sur un appareil partagé.
-      </div>
-      <div class="pub-section">
-        <div class="pub-title">Doublons</div>
-        <div class="hint" style="margin-top:0;">Fusionne les fiches en double sans perte d'information, puis présente ici les projets superposés à vérifier.</div>
-        <div class="sync-actions">
-          <button class="wd-btn" id="dedupBtn" type="button"><svg class="ico" aria-hidden="true"><use href="#i-merge"/></svg><span>Fusionner les doublons</span></button>
-        </div>
-        <div class="hint" id="dupCount" style="display:none;"></div>
+        <button type="button" class="pli" id="accesPli" aria-expanded="false" aria-controls="syncForm" hidden><span>Accès GitHub</span><svg class="ico chevron" aria-hidden="true"><use href="#i-chevron"/></svg></button>
+        <form id="syncForm" action="#" method="post" autocomplete="on">
+          <label class="reglage"><span>Dépôt privé</span><input class="champ" id="syncRepo" name="username" type="text" placeholder="propriétaire/nom" autocomplete="username" autocapitalize="off" spellcheck="false" /></label>
+          <label class="reglage"><span>Jeton</span><input class="champ" id="syncToken" name="password" type="password" placeholder="github_pat_…" autocomplete="current-password" autocapitalize="off" spellcheck="false" /></label>
+          <label class="reglage"><span>Fichier</span><input class="champ" id="syncPath" type="text" value="atlas-data.json" autocomplete="off" autocapitalize="off" spellcheck="false" /></label>
+          <p class="note">Crée un dépôt privé sur GitHub, puis un jeton limité à ce dépôt, avec la permission « Contents : Read and write ». Utilise les mêmes sur chacun de tes appareils. Le jeton ne quitte pas l'appareil : évite les appareils partagés.</p>
+          <div class="actions"><button class="cmd texte" id="syncConnect" type="submit">Se connecter</button></div>
+        </form>
+      </section>
+      <section id="pubSection" hidden>
+        <h2>Publication</h2>
+        <p id="pubStatus" class="etat" aria-live="polite"></p>
+        <label class="reglage"><span>Dépôt public</span><input class="champ" id="pubRepo" type="text" placeholder="propriétaire/nom" autocomplete="off" autocapitalize="off" spellcheck="false" /></label>
+        <label class="reglage"><span>Contenu</span><select class="cmd choix" id="pubCollection"></select></label>
+        <button type="button" class="bascule" id="pubNotes" role="switch" aria-checked="false"><span>Notes et commentaires</span><i></i></button>
+        <div class="actions"><button class="cmd texte plein" id="pubBtn" type="button" title="Le relevé devient consultable par tous, en lecture seule. Le jeton doit aussi donner accès au dépôt public.">Publier</button></div>
+      </section>
+      <section id="dupSection">
+        <h2>Doublons</h2>
+        <div class="actions"><button class="cmd texte" id="dedupBtn" type="button">Fusionner les doublons</button></div>
+        <p class="etat" id="dupCount"></p>
         <div id="dupList"></div>
-      </div>
-      <div class="pub-section">
-        <div class="pub-title">Sauvegarde</div>
-        <div class="sync-actions">
-          <button class="wd-btn" id="exportBtn" type="button"><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg><span>Exporter (.json)</span></button>
-          <button class="wd-btn" id="importBtn" type="button"><svg class="ico" aria-hidden="true"><use href="#i-upload"/></svg><span>Importer (.json)</span></button>
+      </section>
+      <section>
+        <h2>Sauvegarde</h2>
+        <div class="actions">
+          <button class="cmd texte" id="exportBtn" type="button">Exporter un fichier</button>
+          <button class="cmd texte" id="importBtn" type="button">Importer un fichier</button>
           <input type="file" id="importFile" accept="application/json" hidden />
         </div>
-        <div class="hint">Fichier de secours de tout ton relevé, à réimporter dans Atlas.</div>
-      </div>
+      </section>
     </div>
   </div>
-  <section id="saisiePanel" class="sp-pane" aria-hidden="true" aria-labelledby="modalEyebrow">
-    <div class="fc-head">
-      <div class="fc-eyebrow" id="modalEyebrow"></div>
-      <button class="fc-mode" id="saisieAnnuler" type="button">Annuler</button>
+
+  <section id="saisiePanel" class="sp-pane" aria-hidden="true" aria-labelledby="saisieTitre">
+    <div class="sp-head">
+      <h2 id="saisieTitre"></h2>
+      <button class="cmd texte" id="saisieAnnuler" type="button">Annuler</button>
     </div>
-    <div id="modal">
-      <h2 id="modalTitle">Ajouter un projet</h2>
-    <div id="modalBanner" style="display:none;">
-      <img id="modalBannerImg" src="" alt="" />
+    <div class="defile marge" id="modal">
+      <section>
+        <label class="reglage"><span>Nom</span><input class="champ" id="f-title" type="text" /></label>
+        <div class="reglage"><span></span><button class="cmd texte" id="autofillBtn" type="button" title="Cherche l'architecte, l'année, la ville, la photo et l'adresse sur Wikidata et Wikipédia">Compléter les champs</button></div>
+        <p class="etat" id="autofillStatus" aria-live="polite"></p>
+        <label class="reglage"><span>Architecte</span><input class="champ" id="f-architect" type="text" /></label>
+        <label class="reglage"><span>Année</span><input class="champ" id="f-year" type="text" inputmode="numeric" /></label>
+        <label class="reglage"><span>Adresse</span><input class="champ" id="f-address" type="text" /></label>
+        <div class="reglage"><span></span><div class="actions">
+          <button class="cmd texte" id="geocodeBtn" type="button" title="Placer le projet à cette adresse">Localiser</button>
+          <button class="cmd texte" id="moveBtn" type="button" title="Déplacer le projet sur la carte">Déplacer</button>
+        </div></div>
+        <p class="etat" id="geocodeStatus" aria-live="polite"></p>
+        <label class="reglage"><span>Ville</span><input class="champ" id="f-city" type="text" /></label>
+        <label class="reglage"><span>Typologie</span><select class="cmd choix" id="f-typology">
+          <option value="">Non renseignée</option>
+          <option>Musée</option>
+          <option>Tour / gratte-ciel</option>
+          <option>Logement</option>
+          <option>Bureaux</option>
+          <option>Équipement culturel</option>
+          <option>Équipement sportif</option>
+          <option>Religieux</option>
+          <option>Gare / transport</option>
+          <option>Infrastructure / pont</option>
+          <option>Autre</option>
+        </select></label>
+        <label class="reglage"><span>Article</span><input class="champ" id="f-source" type="url" placeholder="https://" /></label>
+        <label class="reglage"><span>Notes</span><textarea class="champ" id="f-notes" rows="4"></textarea></label>
+      </section>
+      <section class="reglage" aria-label="Photos">
+        <span>Photos</span>
+        <div>
+          <div id="f-photos-list"></div>
+          <div class="rangee"><input class="champ" id="f-photo-input" type="url" placeholder="Lien de la photo" aria-label="Lien de la photo" /><button class="cmd texte" id="f-photo-add" type="button">Ajouter</button></div>
+        </div>
+      </section>
+      <section class="reglage" aria-label="Plans">
+        <span>Plans</span>
+        <div>
+          <div id="f-plans-list"></div>
+          <input class="champ" id="f-plan-label" type="text" placeholder="Nom du plan" aria-label="Nom du plan" />
+          <div class="rangee"><input class="champ" id="f-plan-url" type="url" placeholder="Lien du plan" aria-label="Lien du plan" /><button class="cmd texte" id="f-plan-add" type="button">Ajouter</button></div>
+        </div>
+      </section>
+      <section class="reglage" aria-label="Commentaires">
+        <span>Commentaires</span>
+        <div>
+          <div id="f-comments-list"></div>
+          <div class="rangee"><input class="champ" id="f-comment-input" type="text" placeholder="Commentaire" aria-label="Commentaire" /><button class="cmd texte" id="f-comment-add" type="button">Ajouter</button></div>
+        </div>
+      </section>
+      <section class="reglage" aria-label="Collections">
+        <span>Collections</span>
+        <div>
+          <div class="puces" id="f-collections-list"></div>
+          <div class="rangee"><input class="champ" id="f-collection-input" type="text" placeholder="Nouvelle collection" aria-label="Nouvelle collection" /><button class="cmd texte" id="f-collection-add" type="button">Créer</button></div>
+        </div>
+      </section>
     </div>
-
-    <div class="wd-tabs" id="modalTabs" style="display:none;">
-      <button class="m-tab active" data-mtab="infos">Infos</button>
-      <button class="m-tab" data-mtab="photos">Photos</button>
-      <button class="m-tab" data-mtab="plans">Plans</button>
-      <button class="m-tab" data-mtab="comments">Commentaires</button>
-      <button class="m-tab" data-mtab="collections">Collections</button>
-    </div>
-
-    <div class="m-body">
-      <div id="m-pane-infos">
-        <div class="field">
-          <label>Nom du bâtiment / projet</label>
-          <input id="f-title" type="text" placeholder="ex. Musée des Confluences" />
-        </div>
-        <div class="field-row" style="align-items:center;">
-          <button class="wd-btn" id="autofillBtn" type="button"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg><span>Compléter automatiquement</span></button>
-        </div>
-        <div class="geocode-status" id="autofillStatus" style="margin-bottom:12px;"></div>
-        <div class="ext-links" id="f-extlinks" style="display:none;">
-          <a id="f-source-open" class="ext-link" target="_blank" rel="noopener" style="display:none;"><span id="f-source-label">Article</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2.5H9.5V8.5M9.5 2.5L2.5 9.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square"/></svg></a>
-          <a id="f-pss" class="ext-link" target="_blank" rel="noopener" style="display:none;"><span>PSS-archi</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2.5H9.5V8.5M9.5 2.5L2.5 9.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square"/></svg></a>
-          <a id="f-ai" class="ext-link" target="_blank" rel="noopener" style="display:none;"><span>archINFORM</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2.5H9.5V8.5M9.5 2.5L2.5 9.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square"/></svg></a>
-        </div>
-        <div class="field-row">
-          <div class="field">
-            <label>Architecte(s)</label>
-            <input id="f-architect" type="text" placeholder="ex. Coop Himmelb(l)au" />
-          </div>
-          <div class="field" style="max-width:130px; flex:none;">
-            <label>Année</label>
-            <input id="f-year" type="text" placeholder="ex. 2015" />
-          </div>
-        </div>
-        <div class="field">
-          <label>Adresse (pour géocodage)</label>
-          <input id="f-address" type="text" placeholder="ex. 86 Quai Perrache, 69002 Lyon" />
-          <button class="geocode-btn" id="geocodeBtn">Localiser cette adresse ↦</button>
-          <button class="geocode-btn" id="moveBtn" type="button" style="display:none; margin-left:18px;">Déplacer sur la carte ↦</button>
-          <div class="geocode-status" id="geocodeStatus"></div>
-        </div>
-        <div class="hint" id="createHint">Ou touche directement la carte pour placer le projet. Ville, photos, plans et commentaires s'ajoutent ensuite, depuis sa fiche.</div>
-
-        <div id="editOnlySections">
-          <label class="field-checkbox">
-            <input id="f-visited" type="checkbox" />
-            <span>Visité</span>
-          </label>
-          <div class="field">
-            <label>Ville / pays</label>
-            <input id="f-city" type="text" placeholder="ex. Lyon, France" />
-          </div>
-          <div class="field">
-            <label>Typologie</label>
-            <select id="f-typology">
-              <option value="">— Non renseignée —</option>
-              <option value="Musée">Musée</option>
-              <option value="Tour / gratte-ciel">Tour / gratte-ciel</option>
-              <option value="Logement">Logement</option>
-              <option value="Bureaux">Bureaux</option>
-              <option value="Équipement culturel">Équipement culturel</option>
-              <option value="Équipement sportif">Équipement sportif</option>
-              <option value="Religieux">Religieux</option>
-              <option value="Gare / transport">Gare / transport</option>
-              <option value="Infrastructure / pont">Infrastructure / pont</option>
-              <option value="Autre">Autre</option>
-            </select>
-          </div>
-          <div class="field">
-            <label>Lien vers l'article</label>
-            <div class="link-field">
-              <input id="f-source" type="text" placeholder="https://worldarchitecture.org/architecture-news/…" />
-            </div>
-          </div>
-          <div class="field">
-            <label>Notes</label>
-            <textarea id="f-notes" placeholder="Notes libres…"></textarea>
-          </div>
-        </div>
-      </div>
-
-      <div id="m-pane-photos" style="display:none;">
-        <div class="field">
-          <label>Photo d'illustration (URL)</label>
-          <input id="f-photo" type="text" placeholder="https://…jpg" />
-        </div>
-        <div class="field">
-          <label>Photos supplémentaires</label>
-          <div id="f-photos-list" class="chip-list"></div>
-          <div class="field-row">
-            <input id="f-photo-input" type="text" placeholder="URL d'une photo…" />
-            <button class="wd-btn" id="f-photo-add" type="button">Ajouter</button>
-          </div>
-        </div>
-      </div>
-
-      <div id="m-pane-plans" style="display:none;">
-        <div class="ext-links" id="f-planlinks">
-          <a id="f-archweb" class="ext-link" target="_blank" rel="noopener"><span>Plans sur Archweb</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2.5H9.5V8.5M9.5 2.5L2.5 9.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square"/></svg></a>
-        </div>
-        <div class="field">
-          <label>Plans / documents</label>
-          <div id="f-plans-list" class="link-list"></div>
-          <div class="field-row">
-            <input id="f-plan-label" type="text" placeholder="Libellé, ex. Plan RDC" style="max-width:130px; flex:none;" />
-            <input id="f-plan-url" type="text" placeholder="URL du plan ou du document…" />
-            <button class="wd-btn" id="f-plan-add" type="button">Ajouter</button>
-          </div>
-        </div>
-      </div>
-
-      <div id="m-pane-comments" style="display:none;">
-        <div class="field">
-          <label>Commentaires</label>
-          <div id="f-comments-list" class="comment-list"></div>
-          <div class="field-row">
-            <input id="f-comment-input" type="text" placeholder="Ajouter un commentaire…" />
-            <button class="wd-btn" id="f-comment-add" type="button">Ajouter</button>
-          </div>
-        </div>
-      </div>
-      <div id="m-pane-collections" style="display:none;">
-        <div class="field" id="f-collections-field">
-          <label>Collections</label>
-          <div id="f-collections-list" class="collection-chip-list"></div>
-          <div class="field-row">
-            <input id="f-collection-input" type="text" placeholder="Nouvelle collection…" />
-            <button class="wd-btn" id="f-collection-add" type="button">Créer et ajouter</button>
-          </div>
-        </div>
-        <div class="hint">Touche une pastille pour ajouter ou retirer ce projet. Pour supprimer une collection : volet <svg class="ico ico-inline" aria-hidden="true"><use href="#i-panel"/></svg> → Affichage → Collections.</div>
-      </div>
-    </div>
-    <div class="m-actions">
-      <button class="btn-danger" id="deleteBtn" style="display:none;">Supprimer ce projet</button>
-      <button class="btn-primary" id="saveBtn">Enregistrer</button>
-    </div>
+    <div class="pied">
+      <button class="cmd texte danger" id="deleteBtn" type="button">Supprimer</button>
+      <button class="cmd texte plein" id="saveBtn" type="button">Enregistrer</button>
     </div>
   </section>
 </aside>
@@ -1247,8 +850,6 @@
   let placingNew = false;
   let pendingLatLng = null;
   let editingId = null;
-  let editCollectionIds = [];
-  let pendingWikidataId = null; // bâtiment ouvert depuis la base de référence, en attente d'ajout
   // Synchronisation multi-appareils (dépôt GitHub privé)
   const SYNC_KEY = 'wa-atlas-sync';
   const TOMB_KEY = 'wa-atlas-tombstones';
@@ -1256,7 +857,7 @@
   let tombstones = {projects:{}, collections:{}}; // suppressions mémorisées : id -> horodatage
   let projectSnapshot = new Map();    // id -> état enregistré, pour détecter les modifications
   let collectionSnapshot = new Map();
-  let autofillQid = null;          // identifiant Wikidata trouvé par « Compléter automatiquement », conservé à l'enregistrement
+  let autofillQid = null;          // identifiant Wikidata trouvé par « Compléter les champs », conservé à l'enregistrement
   let moving = null;               // {id, marker} pendant un déplacement de projet
   let published = null;            // sélection publiée (data/published.json du dépôt public)
 
@@ -1353,7 +954,6 @@
     const active = !!(collectionFilter || typologyFilter || statusFilter);
     document.getElementById('panelBtn').classList.toggle('has-active-filter', active);
     renderFilterChips();
-    updateSectionSummaries();
   }
 
   // Pastilles des filtres actifs : lisibles d'un coup d'œil, retirables d'un geste
@@ -1389,7 +989,6 @@
     if(key === 'all') setPeriode(null, null);
     if(key === 'status' || key === 'all') statusFilter = null;
     renderFiltersPanel();
-    renderCollectionsPanel();
     updateFilterIndicator();
     rebuildMarkers();
   }
@@ -1407,6 +1006,7 @@
     t._timer = setTimeout(()=>t.classList.remove('show'), action ? Math.max(ms, 6000) : ms);
   }
 
+  const nb = (n, mot, pluriel = mot + 's')=> `${n.toLocaleString('fr-FR')} ${n > 1 ? pluriel : mot}`;
   function escapeHtml(s){
     return (s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   }
@@ -2010,146 +1610,68 @@
   }
 
   // ---- Modal ----
-  const fTitle = document.getElementById('f-title');
-  const fArchitect = document.getElementById('f-architect');
-  const fYear = document.getElementById('f-year');
-  const fCity = document.getElementById('f-city');
-  const fTypology = document.getElementById('f-typology');
-  const fAddress = document.getElementById('f-address');
-  const fPhoto = document.getElementById('f-photo');
-  const modalBanner = document.getElementById('modalBanner');
-  const modalBannerImg = document.getElementById('modalBannerImg');
+  // ---- Formulaire : les champs, puis les photos (la première illustre le projet), plans, commentaires et collections ----
+  const champ = (id)=> document.getElementById('f-' + id);
+  const fTitle = champ('title'), fArchitect = champ('architect'), fYear = champ('year'), fCity = champ('city'), fTypology = champ('typology'), fAddress = champ('address'), fSource = champ('source');
+  const CHAMPS = {title: fTitle, architect: fArchitect, year: fYear, city: fCity, typology: fTypology, address: fAddress, source: fSource, notes: champ('notes')};
+  const autofillStatus = document.getElementById('autofillStatus'), geocodeStatus = document.getElementById('geocodeStatus');
+  let editPhotos = [], editPlans = [], editComments = [], editCollectionIds = [];
+  const occuper = (btn, oui)=>{ btn.disabled = oui; btn.setAttribute('aria-busy', String(oui)); };
 
-  function updateModalBanner(){
-    const url = fPhoto.value.trim();
-    if(url){
-      modalBannerImg.src = url;
-      modalBanner.style.display = '';
-    }else{
-      modalBanner.style.display = 'none';
-      modalBannerImg.removeAttribute('src');
-    }
+  function remplirSaisie(p){                                         // p absent : nouveau projet
+    if(p && p.typology && ![...fTypology.options].some(o=> o.value === p.typology)) fTypology.add(new Option(p.typology)); // typologie d'un ancien relevé : gardée telle quelle
+    Object.entries(CHAMPS).forEach(([k, el])=>{ el.value = p && p[k] || ''; });
+    editPhotos = p ? photosDe(p).slice() : []; editPlans = p && p.plans ? p.plans.slice() : []; editComments = p && p.comments ? p.comments.slice() : [];
+    editCollectionIds = p && p.collectionIds ? p.collectionIds.slice() : [];
+    ['photo-input', 'plan-label', 'plan-url', 'comment-input', 'collection-input'].forEach(id=>{ champ(id).value = ''; });
+    autofillQid = null; autofillStatus.textContent = geocodeStatus.textContent = '';
+    renderPhotosList(); renderPlansList(); renderCommentsList(); renderCollectionChips();
+    document.getElementById('deleteBtn').hidden = !p;
+    document.getElementById('moveBtn').hidden = !p || !syncConfig;
   }
-  modalBannerImg.onerror = ()=>{ if(modalBannerImg.getAttribute('src')) modalBanner.style.display = 'none'; };
-  fPhoto.addEventListener('input', updateModalBanner);
+  function lireSaisie(){
+    AJOUTS.forEach(([, btn])=> champ(btn).click());                  // une adresse ou un commentaire saisi sans « Ajouter » n'est pas perdu
+    const v = Object.fromEntries(Object.entries(CHAMPS).map(([k, el])=> [k, el.value.trim()]));
+    return {...v, images: editPhotos.slice(), image: editPhotos[0] || '', plans: editPlans.slice(), comments: editComments.slice(), collectionIds: editCollectionIds.slice()};
+  }
 
-  const fSource = document.getElementById('f-source');
-  const fSourceOpen = document.getElementById('f-source-open');
-  // Icône « ouvrir » visible seulement quand le champ contient une adresse web valide
-  // Pastille du lien principal, nommée d'après sa destination
-  function sourceLabel(url){
-    const host = (url.match(/^https?:\/\/([^/]+)/i) || [,''])[1].toLowerCase();
-    if(/wikipedia\.org$/.test(host)) return 'Wikipédia';
-    if(/wikidata\.org$/.test(host)) return 'Wikidata';
-    if(/worldarchitecture\.org$/.test(host)) return 'WorldArchitecture';
-    return 'Article';
+  const retirer = (i, quoi)=> `<button type="button" class="cmd discret" data-i="${i}" aria-label="Retirer ${quoi}" title="Retirer ${quoi}"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>`;
+  function renderElements(id, liste, html, rendre){
+    const el = champ(id);
+    el.innerHTML = liste.map(html).join('');
+    el.querySelectorAll('button[data-i]').forEach(b=>{ b.onclick = ()=>{ liste.splice(+b.dataset.i, 1); rendre(); }; });
   }
-  function updateSourceLink(){
-    const url = fSource.value.trim();
-    const ok = /^https?:\/\/\S+$/i.test(url);
-    fSourceOpen.style.display = ok ? '' : 'none';
-    if(ok){ fSourceOpen.href = url; document.getElementById('f-source-label').textContent = sourceLabel(url); }
-    else fSourceOpen.removeAttribute('href');
-    refreshExtRow();
-  }
-  // La rangée de liens n'apparaît que si au moins une pastille est visible
-  function refreshExtRow(){
-    const row = document.getElementById('f-extlinks');
-    if(row) row.style.display = [...row.querySelectorAll('.ext-link')].some(a=> a.style.display !== 'none') ? '' : 'none';
-  }
-  // Emplacement de la rangée : sous le lien principal en modification, sous « Compléter automatiquement » en création
-  function placeExtRow(editMode){
-    const row = document.getElementById('f-extlinks');
-    const anchor = editMode ? fSource.closest('.field') : document.getElementById('autofillStatus');
-    if(row && anchor && anchor.nextElementSibling !== row) anchor.after(row);
-  }
-  fSource.addEventListener('input', updateSourceLink);
-  const fNotes = document.getElementById('f-notes');
-  const fVisited = document.getElementById('f-visited');
-  const geocodeStatus = document.getElementById('geocodeStatus');
-  const editOnlySections = document.getElementById('editOnlySections');
-  const createHint = document.getElementById('createHint');
-
-  let editPhotos = [];   // photos supplémentaires (hors couverture)
-  let editPlans = [];
-  let editComments = [];
-
   function renderPhotosList(){
-    const el = document.getElementById('f-photos-list');
-    el.innerHTML = editPhotos.map((u,i)=>`
-      <div class="photo-chip">
-        <img src="${escapeHtml(u)}" onerror="this.closest('.photo-chip').style.opacity=0.3" />
-        <button type="button" data-i="${i}" aria-label="Retirer cette photo">×</button>
-      </div>`).join('');
-    el.querySelectorAll('button[data-i]').forEach(btn=>{
-      btn.onclick = ()=>{ editPhotos.splice(Number(btn.dataset.i),1); renderPhotosList(); };
-    });
+    renderElements('photos-list', editPhotos, (u, i)=> `<div><img src="${escapeHtml(thumbUrl(u))}" alt="" onerror="this.style.opacity=.3" />${retirer(i, 'la photo').replace('cmd discret', '')}</div>`, renderPhotosList);
   }
   function renderPlansList(){
-    const el = document.getElementById('f-plans-list');
-    el.innerHTML = editPlans.map((pl,i)=>`
-      <div class="link-row">
-        <a href="${escapeHtml(pl.url)}" target="_blank" rel="noopener">${escapeHtml(pl.label || 'Plan')}</a>
-        <span>${escapeHtml(pl.url)}</span>
-        <button type="button" data-i="${i}" aria-label="Retirer ce plan">×</button>
-      </div>`).join('');
-    el.querySelectorAll('button[data-i]').forEach(btn=>{
-      btn.onclick = ()=>{ editPlans.splice(Number(btn.dataset.i),1); renderPlansList(); };
-    });
+    renderElements('plans-list', editPlans, (x, i)=> `<div class="element"><a href="${escapeHtml(x.url)}" target="_blank" rel="noopener">${escapeHtml(x.label || 'Plan')}</a>${retirer(i, 'le plan')}</div>`, renderPlansList);
   }
   function renderCommentsList(){
-    const el = document.getElementById('f-comments-list');
-    el.innerHTML = editComments.map((c,i)=>`
-      <div class="comment-row">
-        <div><div class="c-text">${escapeHtml(c.text)}</div><span class="c-date">${escapeHtml(c.date)}</span></div>
-        <button type="button" data-i="${i}" aria-label="Supprimer ce commentaire">×</button>
-      </div>`).join('');
-    el.querySelectorAll('button[data-i]').forEach(btn=>{
-      btn.onclick = ()=>{ editComments.splice(Number(btn.dataset.i),1); renderCommentsList(); };
-    });
+    renderElements('comments-list', editComments, (c, i)=> `<div class="element"><div>${escapeHtml(c.text)}<small>${escapeHtml(c.date)}</small></div>${retirer(i, 'le commentaire')}</div>`, renderCommentsList);
   }
-
-  document.getElementById('f-photo-add').onclick = ()=>{
-    const input = document.getElementById('f-photo-input');
-    const url = input.value.trim();
-    if(!url) return;
-    editPhotos.push(url);
-    input.value = '';
-    renderPhotosList();
+  const vider = (id)=>{ const v = champ(id).value.trim(); champ(id).value = ''; return v; };
+  champ('photo-add').onclick = ()=>{ const url = vider('photo-input'); if(url){ editPhotos.push(url); renderPhotosList(); } };
+  champ('plan-add').onclick = ()=>{ if(!champ('plan-url').value.trim()) return; editPlans.push({label: vider('plan-label'), url: vider('plan-url')}); renderPlansList(); };
+  champ('comment-add').onclick = ()=>{
+    const text = vider('comment-input');
+    if(text){ editComments.push({text, date: new Date().toLocaleDateString('fr-FR', {day: '2-digit', month: '2-digit', year: 'numeric'})}); renderCommentsList(); }
   };
-  document.getElementById('f-plan-add').onclick = ()=>{
-    const urlInput = document.getElementById('f-plan-url');
-    const labelInput = document.getElementById('f-plan-label');
-    const url = urlInput.value.trim();
-    if(!url) return;
-    editPlans.push({label: labelInput.value.trim(), url});
-    urlInput.value = ''; labelInput.value = '';
-    renderPlansList();
+  champ('collection-add').onclick = async ()=>{
+    const c = creerCollection(vider('collection-input'));
+    if(!c) return;
+    editCollectionIds.push(c.id);
+    renderCollectionChips();
+    await persistCollections();
   };
-  document.getElementById('f-comment-add').onclick = ()=>{
-    const input = document.getElementById('f-comment-input');
-    const text = input.value.trim();
-    if(!text) return;
-    const date = new Date().toLocaleDateString('fr-FR', {day:'2-digit', month:'2-digit', year:'numeric'});
-    editComments.push({text, date});
-    input.value = '';
-    renderCommentsList();
-  };
-
-  const modalTabs = document.getElementById('modalTabs');
-  const autofillStatus = document.getElementById('autofillStatus');
-
-  function switchModalTab(tabName){
-    modalTabs.querySelectorAll('.m-tab').forEach(t=> t.classList.toggle('active', t.dataset.mtab===tabName));
-    const act = modalTabs.querySelector('.m-tab.active');
-    if(act && modalTabs.scrollWidth > modalTabs.clientWidth) act.scrollIntoView({block: 'nearest', inline: 'nearest'}); // volet étroit : l'onglet choisi reste visible
-    ['infos','photos','plans','comments','collections'].forEach(name=>{
-      document.getElementById('m-pane-'+name).style.display = (name===tabName) ? '' : 'none';
-    });
+  function renderCollectionChips(){
+    const el = champ('collections-list');
+    el.innerHTML = collections.map(c=> puce(c.id, c.name, null, editCollectionIds.includes(c.id))).join('');
+    el.querySelectorAll('.puce').forEach(b=>{ b.onclick = ()=>{ const id = b.dataset.id; editCollectionIds = editCollectionIds.includes(id) ? editCollectionIds.filter(x=> x !== id) : editCollectionIds.concat(id); renderCollectionChips(); }; });
   }
-  modalTabs.querySelectorAll('.m-tab').forEach(tab=>{
-    tab.onclick = ()=> switchModalTab(tab.dataset.mtab);
-  });
+  // Entrée ajoute l'élément saisi
+  const AJOUTS = [['photo-input', 'photo-add'], ['plan-url', 'plan-add'], ['comment-input', 'comment-add'], ['collection-input', 'collection-add']];
+  AJOUTS.forEach(([id, btn])=> champ(id).addEventListener('keydown', (e)=>{ if(e.key === 'Enter' && !e.isComposing){ e.preventDefault(); champ(btn).click(); } }));
 
   function extractInfoboxField(wikitext, fieldNames){
     const pattern = new RegExp('\\|\\s*(?:'+fieldNames.join('|')+')\\s*=\\s*([^\\n]+)', 'i');
@@ -2221,16 +1743,14 @@
 
   document.getElementById('autofillBtn').onclick = async ()=>{
     const title = fTitle.value.trim();
-    if(!title){ autofillStatus.textContent = "Saisissez d'abord un nom de bâtiment."; return; }
+    if(!title){ autofillStatus.textContent = 'Saisis d\'abord le nom du bâtiment.'; fTitle.focus(); return; }
     const btn = document.getElementById('autofillBtn');
-    btn.disabled = true;
-    const originalLabel = btn.innerHTML;
-    btn.textContent = 'Recherche…';
+    occuper(btn, true);
     autofillStatus.textContent = 'Recherche sur Wikidata…';
     const refFilled = [];
     try{
-      // Identifiant exact d'abord : bâtiment ouvert depuis la référence, ou projet déjà lié à Wikidata
-      let qid = pendingWikidataId || null;
+      // Identifiant exact d'abord, si le projet est déjà lié à Wikidata
+      let qid = null;
       if(!qid && editingId){
         const pr = projects.find(x=>x.id===editingId);
         if(pr && pr.wikidataId) qid = pr.wikidataId;
@@ -2241,7 +1761,7 @@
         if(!qid) qid = 'Q' + ref[0];
         if(!fArchitect.value.trim() && ref[2]){ fArchitect.value = ref[2]; refFilled.push('architecte'); }
         if(!fYear.value.trim() && ref[3]){ fYear.value = String(ref[3]); refFilled.push('année'); }
-        if(!fPhoto.value.trim() && ref[6]){ fPhoto.value = refImageUrl(ref[6], 1280); refFilled.push('photo'); }
+        if(!editPhotos.length && ref[6]){ editPhotos.push(refImageUrl(ref[6], 1280)); refFilled.push('photo'); }
       }
       if(!qid){
         const searchUrl = `https://www.wikidata.org/w/api.php?action=wbsearchentities&search=${encodeURIComponent(title)}&language=fr&format=json&origin=*&type=item&limit=1`;
@@ -2268,14 +1788,14 @@
         LIMIT 1
       `;
       const rows = await sparqlQuery(query);
-      if(!rows.length){ autofillStatus.textContent = refFilled.length ? `Complété depuis la base de référence : ${refFilled.join(', ')}.` : 'Fiche Wikidata trouvée, mais sans détails exploitables.'; return; }
+      if(!rows.length){ autofillStatus.textContent = refFilled.length ? `Complété : ${refFilled.join(', ')}.` : 'Rien à compléter sur Wikidata.'; return; }
       const r = rows[0];
       const filled = refFilled.map(f=> f + ' (base de référence)');
       const notFound = [];
       if(!fArchitect.value.trim() && r.architectLabel){ fArchitect.value = r.architectLabel.value; filled.push('architecte'); }
       if(!fYear.value.trim() && r.date){ fYear.value = r.date.value.slice(0,4); filled.push('année'); }
       if(!fCity.value.trim()){ if(r.cityLabel){ fCity.value = r.cityLabel.value; filled.push('ville'); } else notFound.push('ville'); }
-      if(!fPhoto.value.trim() && r.image){ fPhoto.value = r.image.value; filled.push('photo'); }
+      if(!editPhotos.length && r.image){ editPhotos.push(r.image.value); filled.push('photo'); }
       if(!fSource.value.trim()){ if(r.article){ fSource.value = r.article.value; filled.push('source'); } else notFound.push('source'); }
       if(!fTypology.value){
         const guess = r.typeLabel ? guessTypology(r.typeLabel.value) : '';
@@ -2285,22 +1805,22 @@
 
       // Croisement avec l'infobox Wikipédia si Wikidata n'a pas tout : source secondaire,
       // souvent plus complète sur la date d'achèvement, l'adresse et l'image que les données structurées.
-      if(r.article && (!fArchitect.value.trim() || !fYear.value.trim() || !fAddress.value.trim() || !fPhoto.value.trim())){
-        autofillStatus.textContent = 'Recherche sur Wikidata… puis vérification sur Wikipédia…';
+      if(r.article && (!fArchitect.value.trim() || !fYear.value.trim() || !fAddress.value.trim() || !editPhotos.length)){
+        autofillStatus.textContent = 'Recherche sur Wikipédia…';
         const wiki = await fetchWikipediaInfobox(r.article.value);
         if(!fArchitect.value.trim() && wiki.architect){ fArchitect.value = wiki.architect; filled.push('architecte (Wikipédia)'); }
         if(!fYear.value.trim() && wiki.year){ fYear.value = wiki.year; filled.push('année (Wikipédia)'); }
         if(!fAddress.value.trim() && wiki.address){ fAddress.value = wiki.address; filled.push('adresse (Wikipédia)'); }
-        if(!fPhoto.value.trim() && wiki.image){ fPhoto.value = wiki.image; filled.push('photo (Wikipédia)'); }
+        if(!editPhotos.length && wiki.image){ editPhotos.push(wiki.image); filled.push('photo (Wikipédia)'); }
       }
-      if(!fPhoto.value.trim() && r.commonscat){
+      if(!editPhotos.length && r.commonscat){
         autofillStatus.textContent = 'Recherche d\'une photo sur Wikimedia Commons…';
         const commonsImg = await fetchCommonsFirstImage(r.commonscat.value);
-        if(commonsImg){ fPhoto.value = commonsImg; filled.push('photo (Wikimedia Commons)'); }
+        if(commonsImg){ editPhotos.push(commonsImg); filled.push('photo (Wikimedia Commons)'); }
       }
       if(!fArchitect.value.trim()) notFound.push('architecte');
       if(!fYear.value.trim()) notFound.push('année');
-      if(!fPhoto.value.trim()) notFound.push('photo');
+      if(!editPhotos.length) notFound.push('photo');
 
       if(!fAddress.value.trim()){
         // Ni Wikidata ni Wikipédia n'ont l'adresse : on la déduit des coordonnées du point déjà placé.
@@ -2316,68 +1836,33 @@
           if(addr && !fAddress.value.trim()){ fAddress.value = addr; filled.push('adresse (via la position)'); }
           else notFound.push('adresse');
         }else{
-          notFound.push('adresse (projet non placé)');
+          notFound.push('adresse');
         }
       }
-      let msg = filled.length
-        ? `Complété (Wikidata / Wikipédia / Commons) : ${[...new Set(filled)].join(', ')}.`
-        : 'Fiche Wikidata trouvée, mais aucune donnée exploitable.';
-      if(notFound.length) msg += ` Introuvable sur cette fiche : ${[...new Set(notFound)].join(', ')}.`;
-      autofillStatus.textContent = msg;
+      const sansSource = (l)=> [...new Set(l.map(x=> x.replace(/ \(.*/, '')))].join(', ');
+      autofillStatus.textContent = [filled.length && `Complété : ${sansSource(filled)}.`, notFound.length && `Introuvable : ${sansSource(notFound)}.`].filter(Boolean).join(' ');
     }catch(e){
       autofillStatus.textContent = refFilled.length
-        ? `Complété depuis la base de référence : ${refFilled.join(', ')}. Wikidata injoignable pour le reste.`
-        : 'Échec de la recherche (réseau ou délai dépassé).';
+        ? `Complété : ${refFilled.join(', ')}. Wikidata est injoignable pour le reste.`
+        : 'Wikidata est injoignable. Réessaie plus tard.';
     }finally{
-      updateModalBanner();
-      updateSourceLink();
-      btn.disabled = false;
-      btn.innerHTML = originalLabel;
+      renderPhotosList();
+      occuper(btn, false);
     }
   };
 
-  function clearForm(){
-    fTitle.value=''; fArchitect.value=''; fYear.value=''; fCity.value=''; fTypology.value=''; fAddress.value=''; fPhoto.value='';
-    fSource.value=''; fNotes.value=''; fVisited.checked = false;
-    updateSourceLink();
-    geocodeStatus.textContent=''; autofillStatus.textContent='';
-    editPhotos = []; editPlans = []; editComments = []; editCollectionIds = [];
-    renderPhotosList(); renderPlansList(); renderCommentsList(); renderCollectionChips();
-    updateModalBanner();
-  }
-
   function openCreateModal(latlng){
-    document.getElementById('moveBtn').style.display = 'none';
     editingId = null;
-    pendingWikidataId = null;
-    placeExtRow(false);
-    setExtLinks({pss: '', ai: ''}, document.getElementById('f-pss'), document.getElementById('f-ai'), document.getElementById('f-extlinks'));
-    autofillQid = null;
-    clearForm();
-    document.getElementById('saveBtn').textContent = 'Enregistrer';
-    document.getElementById('modalTitle').textContent = 'Ajouter un projet';
-    document.getElementById('deleteBtn').style.display = 'none';
-    editOnlySections.style.display = 'none';
-    createHint.style.display = '';
-    modalTabs.style.display = 'none';
-    switchModalTab('infos');
+    remplirSaisie(null);
     dropFiche();
     openSaisie('Nouveau projet');
-    pendingLatLng = latlng || null;
+    pendingLatLng = latlng;
     setSelected(latlng, false);
-    if(latlng) setTimeout(()=>{ if(saisie.open && choisi === latlng && !map.isMoving()) montrerChoisi(); }, isPhone() ? 0 : 360); // une fois le volet en place
+    setTimeout(()=>{ if(saisie.open && choisi === latlng && !map.isMoving()) montrerChoisi(); }, isPhone() ? 0 : 360); // une fois le volet en place
     fTitle.focus();
-    if(latlng){
-      geocodeStatus.textContent = "Recherche de l'adresse…";
-      const requestedLatLng = latlng;
-      reverseGeocode(latlng.lat, latlng.lng).then(address=>{
-        // n'applique le résultat que si la fiche est toujours ouverte sur ce même point
-        if(saisie.open && pendingLatLng === requestedLatLng){
-          if(address){ fAddress.value = address; geocodeStatus.textContent = 'Adresse détectée automatiquement — modifiable.'; }
-          else{ geocodeStatus.textContent = ''; }
-        }
-      });
-    }
+    reverseGeocode(latlng.lat, latlng.lng).then(address=>{           // seulement si la fiche est toujours ouverte sur ce même point
+      if(address && saisie.open && pendingLatLng === latlng && !fAddress.value) fAddress.value = address;
+    });
   }
 
 
@@ -2395,7 +1880,8 @@
     const wasOpen = side.open;
     side.open = true;
     if(isPhone() && side.h < 55){ side.h = 55; applySideSize(); } // iPhone : au moins à mi-hauteur
-    document.getElementById('modalEyebrow').textContent = titre;
+    document.getElementById('saisieTitre').textContent = titre;
+    document.getElementById('modal').scrollTop = 0;
     renderSide();
     const el = document.getElementById('modal');
     if(el.animate) el.animate(reduceMotion.matches ? [{opacity: 0}, {opacity: 1}] : [{opacity: 0, transform: 'translateY(8px)'}, {opacity: 1, transform: 'none'}],
@@ -2407,7 +1893,7 @@
     if(!saisie.open) return;
     const r = saisie.retour;
     saisie.open = false; saisie.retour = null;
-    pendingLatLng = null; editingId = null; pendingWikidataId = null;
+    pendingLatLng = null; editingId = null;
     if(!fiche.open) setSelected(null);
     if(r && r.h !== side.h){ side.h = r.h; applySideSize(); }
     if(r && r.open) openSide(side.tab);
@@ -2418,13 +1904,8 @@
     const p = fiche.p;
     if(fiche.kind !== 'own' || !p || ficheLocked()) return;
     editingId = p.id;
-    fillModal(p);
-    document.getElementById('deleteBtn').style.display = 'inline';
-    document.getElementById('moveBtn').style.display = syncConfig ? '' : 'none';
-    placeExtRow(true);
+    remplirSaisie(p);
     openSaisie('Modifier le projet');
-    showExtLinks(p, document.getElementById('f-pss'), document.getElementById('f-ai'), document.getElementById('f-extlinks'));
-    showArchweb(p, document.getElementById('f-archweb'));
   }
 
   // ---- Fiche en frise : un bandeau au bas de la carte, l'œuvre choisie parmi celles de son architecte ----
@@ -2493,7 +1974,7 @@
     Object.assign(fiche, {open: false, kind: null, p: null, cle: '', sel: 0, retour: null});
     definirOeuvres([]); fermerMenu();
     document.body.classList.remove('avec-fiche'); ficheEl.classList.remove('ouverte'); frise.inert = false;
-    setSelected(null);
+    setSelected(null); marquerListe();
     currentShareId = null; writeHash();
     redessiner(true);
   }
@@ -2544,6 +2025,7 @@
       v.lastElementChild.hidden = !q.visited;
     });
     currentShareId = p.id; writeHash();
+    marquerListe();
     setSelected(p, mode !== 'suit');
     if(mode !== 'suit' || !places.length) disposer(!mode);
     dessinerAxe();
@@ -2574,6 +2056,10 @@
     rebuildMarkers();
   };
 
+  function sourceLabel(url){
+    const site = (url.match(/^https?:\/\/([^/]+)/i) || ['', ''])[1].toLowerCase();
+    return /wikipedia\.org$/.test(site) ? 'Wikipédia' : /wikidata\.org$/.test(site) ? 'Wikidata' : /worldarchitecture\.org$/.test(site) ? 'WorldArchitecture' : 'Article';
+  }
   // Menu « Plus » : il se déplie vers le haut, ses dernières lignes gardent leur place
   function fermerMenu(){ fMenu.hidden = true; fPlus.setAttribute('aria-expanded', 'false'); }
   fPlus.onclick = ()=>{
@@ -2595,7 +2081,7 @@
     agir('fPartager', ()=> shareProject(p.title || 'Atlas')); agir('fModifier', modifier);
     fMenu.hidden = false; fPlus.setAttribute('aria-expanded', 'true');
     fMenu.scrollTop = p.notes || (p.comments || []).length ? 0 : fMenu.scrollHeight;
-    showExtLinks(p, document.getElementById('fPss'), document.getElementById('fAi'), null);
+    showExtLinks(p, document.getElementById('fPss'), document.getElementById('fAi'));
     showArchweb(p, document.getElementById('fArchweb'));
   };
   document.addEventListener('pointerdown', (e)=>{ if(!fMenu.hidden && !e.target.closest('#fMenu, #fPlus')) fermerMenu(); });
@@ -2624,7 +2110,7 @@
     vues = fiche.oeuvres.map(({p}, i)=>{
       const b = document.createElement('button'), n = photosDe(p).length;
       b.type = 'button'; b.className = 'vue';
-      b.innerHTML = (n > 1 ? `<span class="nb plaque">${n} photos</span>` : '') + '<span class="vu plaque" hidden><i></i><b>Visité</b></span>';
+      b.innerHTML = (n > 1 ? `<span class="nb plaque">${n} photos</span>` : '') + '<span class="vu plaque" hidden><i class="signe"></i><b>Visité</b></span>';
       b.onclick = ()=> i === fiche.sel ? agrandir() : choisirOeuvre(i);
       return b;
     });
@@ -2766,19 +2252,17 @@
     }
     return {pss: '', ai: ''};
   }
-  // Affiche les pastilles disponibles ; le conteneur reste masqué s'il n'y en a aucune
-  function setExtLinks(ids, pssEl, aiEl, wrapEl){
+  function setExtLinks(ids, pssEl, aiEl){
     [[pssEl, ids.pss, pssUrl], [aiEl, ids.ai, aiUrl]].forEach(([el, id, url])=>{
       if(!el) return;
       if(id){ el.href = url(id); el.style.display = ''; } else { el.removeAttribute('href'); el.style.display = 'none'; }
     });
-    if(wrapEl) refreshExtRow();
   }
-  async function showExtLinks(p, pssEl, aiEl, wrapEl){
-    setExtLinks({pss: '', ai: ''}, pssEl, aiEl, wrapEl);
+  async function showExtLinks(p, pssEl, aiEl){
+    setExtLinks({pss: '', ai: ''}, pssEl, aiEl);
     const ids = await extIdsFor(p);
     if(currentShareId !== p.id) return; // fiche fermée ou changée entre-temps
-    setExtLinks(ids, pssEl, aiEl, wrapEl);
+    setExtLinks(ids, pssEl, aiEl);
   }
 
   // Archweb : recherche par architecte (puis par mot distinctif du nom), puis rapprochement local des titres.
@@ -2876,103 +2360,56 @@
     return apple ? `https://maps.apple.com/?q=${encodeURIComponent(p.title || '')}&ll=${p.lat},${p.lng}`
                  : `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`;
   }
-  function fillModal(p){
-    pendingWikidataId = null;
-    autofillQid = null;
-    document.getElementById('saveBtn').textContent = 'Enregistrer';
-    fTitle.value = p.title||''; fArchitect.value = p.architect||''; fYear.value = p.year||'';
-    fCity.value = p.city||''; fTypology.value = p.typology||''; fAddress.value = p.address||''; fSource.value = p.source||'';
-    updateSourceLink();
-    fNotes.value = p.notes||''; fVisited.checked = !!p.visited;
-    geocodeStatus.textContent=''; autofillStatus.textContent='';
-    const allImages = (p.images && p.images.length) ? p.images.slice() : (p.image ? [p.image] : []);
-    fPhoto.value = allImages[0] || '';
-    editPhotos = allImages.slice(1);
-    editPlans = p.plans ? p.plans.slice() : [];
-    editComments = p.comments ? p.comments.slice() : [];
-    editCollectionIds = p.collectionIds ? p.collectionIds.slice() : [];
-    renderPhotosList(); renderPlansList(); renderCommentsList(); renderCollectionChips();
-    updateModalBanner();
-    document.getElementById('modalTitle').textContent = p.title || 'Projet';
-    editOnlySections.style.display = 'block';
-    createHint.style.display = 'none';
-    modalTabs.style.display = '';
-    switchModalTab('infos');
-  }
-
   document.getElementById('geocodeBtn').onclick = async ()=>{
     const q = fAddress.value.trim();
-    if(!q){ geocodeStatus.textContent = 'Saisissez une adresse d\'abord.'; return; }
+    if(!q){ fAddress.focus(); return; }
     const btn = document.getElementById('geocodeBtn');
-    btn.disabled = true;
-    geocodeStatus.textContent = 'Recherche…';
+    occuper(btn, true);
+    geocodeStatus.textContent = '';
     try{
       const url = 'https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(q);
       const data = await fetchJson(url, {headers:{'Accept':'application/json'}}, 25000);
       if(data && data.length){
         pendingLatLng = {lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon)};
-        geocodeStatus.textContent = `Trouvé — ${data[0].lat}, ${data[0].lon}. Le projet sera placé ici à l'enregistrement.`;
+        geocodeStatus.textContent = 'Adresse trouvée. Le projet y sera placé à l\'enregistrement.';
       }else{
-        geocodeStatus.textContent = "Adresse introuvable. Place le projet en touchant la carte.";
+        geocodeStatus.textContent = 'Adresse introuvable.';
       }
     }catch(e){
-      geocodeStatus.textContent = "Échec du géocodage (réseau ou délai dépassé). Place le projet en touchant la carte.";
+      geocodeStatus.textContent = 'Recherche impossible : réseau indisponible.';
     }finally{
-      btn.disabled = false;
+      occuper(btn, false);
     }
   };
 
   document.getElementById('saveBtn').onclick = async ()=>{
-    const title = fTitle.value.trim();
-    if(!title){ showToast('Le nom du projet est requis.'); fTitle.focus(); return; }
-    const cover = fPhoto.value.trim();
-    const allImages = [cover, ...editPhotos].filter(Boolean);
-
+    const v = lireSaisie(), place = pendingLatLng;
+    if(!v.title){ showToast('Le nom du projet est requis.'); fTitle.focus(); return; }
+    const libre = (p)=> autofillQid && !projects.some(x=> x !== p && x.wikidataId === autofillQid) ? autofillQid : ''; // identifiant pas déjà pris par un autre projet
     if(editingId){
-      const p = projects.find(x=>x.id===editingId);
-      if(!p){
-        showToast('Ce projet a été supprimé depuis un autre appareil.');
-        closeSaisie();
-        return;
-      }
-      delete p.seed; // un exemple modifié devient un vrai projet, donc synchronisé
-      if(!p.wikidataId && autofillQid && !projects.some(x=> x !== p && x.wikidataId === autofillQid)) p.wikidataId = autofillQid;
-      p.title=title; p.architect=fArchitect.value.trim(); p.year=fYear.value.trim(); p.city=fCity.value.trim();
-      p.typology=fTypology.value; p.address=fAddress.value.trim(); p.source=fSource.value.trim();
-      p.notes=fNotes.value.trim(); p.visited=fVisited.checked;
-      p.images = allImages; p.image = allImages[0]||'';
-      p.plans = editPlans.slice(); p.comments = editComments.slice(); p.collectionIds = editCollectionIds.slice();
-      const deplace = !!pendingLatLng;
-      if(deplace){ p.lat=pendingLatLng.lat; p.lng=pendingLatLng.lng; }
+      const p = projects.find(x=> x.id === editingId);
+      if(!p){ showToast('Ce projet a été supprimé depuis un autre appareil.'); closeSaisie(); return; }
+      delete p.seed;                                                 // un exemple modifié devient un vrai projet, donc synchronisé
+      if(!p.wikidataId && libre(p)) p.wikidataId = libre(p);
+      Object.assign(p, v);
+      if(place) Object.assign(p, {lat: place.lat, lng: place.lng});
       await persist();
       closeSaisie();
       rebuildMarkers();
-      if(deplace && choisi) montrerChoisi();
+      if(place && choisi) montrerChoisi();
       showToast('Projet mis à jour.');
       return;
-    }else{
-      if(!pendingLatLng){
-        showToast('Touche la carte ou localise une adresse pour placer le projet.');
-        return;
-      }
-      if(!pendingWikidataId && autofillQid && !projects.some(x=> x.wikidataId === autofillQid)) pendingWikidataId = autofillQid;
-      const p = {
-        id: uid(), title, architect: fArchitect.value.trim(), year: fYear.value.trim(), city: '', typology: fTypology.value,
-        address: fAddress.value.trim(), lat: pendingLatLng.lat, lng: pendingLatLng.lng,
-        image: allImages[0]||'', images: allImages, plans: [], comments: [], collectionIds: editCollectionIds.slice(),
-        source: pendingWikidataId ? 'https://www.wikidata.org/wiki/' + pendingWikidataId : '',
-        notes: '', visited: false
-      };
-      if(pendingWikidataId) p.wikidataId = pendingWikidataId;
-      projects.push(p);
-      await persist();
-      closeSaisie();
-      rebuildMarkers();
-      if(p.wikidataId) rebuildReferenceLayer(); // le point gris devient rouge
-      openProjet(p.id);
-      focusOn(p.lat, p.lng, 11);
-      showToast('Projet ajouté.');
     }
+    const qid = libre(), p = {id: uid(), ...v, lat: place.lat, lng: place.lng, visited: false};
+    if(qid){ p.wikidataId = qid; if(!p.source) p.source = 'https://www.wikidata.org/wiki/' + qid; }
+    projects.push(p);
+    await persist();
+    closeSaisie();
+    rebuildMarkers();
+    if(qid) rebuildReferenceLayer();                                 // le point gris devient rouge
+    openProjet(p.id);
+    focusOn(p.lat, p.lng, 11);
+    showToast('Projet ajouté.');
   };
 
   document.getElementById('deleteBtn').onclick = async ()=>{
@@ -3108,21 +2545,15 @@
     searchCount.textContent = !searchState ? '' : n ? `${approx ? '≈ ' : ''}${n} résultat${n > 1 ? 's' : ''}` : autres && !autres.length ? 'aucun résultat' : '';
     if(ferme || (!n && !autres)){ searchResults.classList.remove('show'); return; }
     const rang = (o, k)=> `
-      <div class="result-item" data-k="${k}" tabindex="0" role="button">
-        <img class="result-thumb" src="${escapeHtml(thumbUrl(o.p.image))}" onerror="this.style.opacity=0" alt="" />
-        <div class="result-text">
-          <div class="rt-title">${escapeHtml(majuscule(o.p.title))}</div>
-          <div class="rt-meta">${escapeHtml([o.p.architect, o.kind === 'ref' ? o.p.year : o.p.city].filter(Boolean).join(', '))}</div>
-        </div>
-      </div>`;
+      <button type="button" class="ligne" data-k="${k}">
+        <img class="vignette" src="${escapeHtml(thumbUrl(o.p.image))}" alt="" onerror="this.style.visibility='hidden'" />
+        <span class="textes"><b>${escapeHtml(majuscule(o.p.title))}</b><small>${escapeHtml([o.p.architect, o.kind === 'ref' ? o.p.year : o.p.city].filter(Boolean).join(', '))}</small></span>
+      </button>`;
     const l = [...hits.map(p=> ({p})), ...(autres || [])];
     searchResults.innerHTML = l.length ? (approx ? '<div class="result-note">Résultats approchants</div>' : '') + l.map((o, k)=> (k === n ? '<div class="result-note">Base de référence</div>' : '') + rang(o, k)).join('')
       : '<div class="result-note">Aucun bâtiment ne correspond.</div>';
     searchResults.classList.add('show');
-    searchResults.querySelectorAll('.result-item').forEach(el=>{
-      el.onclick = ()=>{ fermerResultats(); montrerResultat(l[+el.dataset.k]); };
-      el.onkeydown = (e)=>{ if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); el.onclick(); } };
-    });
+    searchResults.querySelectorAll('.ligne').forEach(el=>{ el.onclick = ()=>{ fermerResultats(); montrerResultat(l[+el.dataset.k]); }; });
   }
   function fermerResultats(){ trouves.ferme = true; searchResults.classList.remove('show'); }
   function montrerResultat({p, kind, i}){
@@ -3166,47 +2597,48 @@
     if(!searchResults.contains(e.target) && e.target!==searchInput && e.target!==searchClear) fermerResultats();
   });
 
-  // ---- Wikidata import ----
-  const wdResultsList = document.getElementById('wdResultsList');
-  const wdSelectedCount = document.getElementById('wdSelectedCount');
-  const wdImportBtn = document.getElementById('wdImportBtn');
-  let wdResultsData = {};   // qid -> {label, coord:[lat,lng], image, source, architectLabel}
-  let wdSelected = new Set();
-  let wdCurrentArchitectLabel = '';
+  // ---- Import : bâtiments de la base de référence, ou de Wikidata si elle n'est pas chargée ----
+  const wdForm = document.getElementById('wdForm'), wdInput = document.getElementById('wdInput'), wdStatus = document.getElementById('wdStatus'), wdRadius = document.getElementById('wdRadius'), wdArchSelect = document.getElementById('wdArchSelect');
+  const wdResultsList = document.getElementById('wdResultsList'), wdSelectAll = document.getElementById('wdSelectAll'), wdImportBtn = document.getElementById('wdImportBtn');
+  const wdCollection = document.getElementById('wdCollection'), wdNewCollection = document.getElementById('wdNewCollection');
+  const WD_MODES = {
+    architect: {indice: 'Nom de l\'architecte', texte: '', chercher: chercherArchitecte},
+    place: {indice: 'Ville ou lieu', texte: '', chercher: chercherLieu},
+    year: {indice: 'Année', texte: '', chercher: chercherAnnee}
+  };
+  let wdMode = 'architect', wdItems = [], wdSelected = new Set();
+  function choisirMode(m){
+    WD_MODES[wdMode].texte = wdInput.value;
+    wdMode = m;
+    document.querySelectorAll('#wdModes button').forEach(b=> b.setAttribute('aria-pressed', String(b.dataset.mode === m)));
+    wdInput.value = WD_MODES[m].texte; wdInput.placeholder = WD_MODES[m].indice; wdInput.setAttribute('aria-label', WD_MODES[m].indice); wdInput.inputMode = m === 'year' ? 'numeric' : 'text';
+    wdRadius.hidden = m !== 'place'; wdArchSelect.hidden = true;
+    renderWdResults(null, '');
+  }
+  document.querySelectorAll('#wdModes button').forEach(b=>{ b.onclick = ()=>{ choisirMode(b.dataset.mode); wdInput.focus(); }; });
+  wdForm.addEventListener('submit', async (e)=>{
+    e.preventDefault();
+    const q = wdInput.value.trim(), btn = document.getElementById('wdSearchBtn');
+    if(!q){ wdInput.focus(); return; }
+    wdArchSelect.hidden = true;
+    occuper(btn, true);
+    try{ await WD_MODES[wdMode].chercher(q); }
+    catch(err){ renderWdResults(null, 'Recherche impossible : réseau indisponible ou réponse trop longue.', true); }
+    finally{ occuper(btn, false); }
+  });
 
-  const wdCollection = document.getElementById('wdCollection');
-  const wdNewCollection = document.getElementById('wdNewCollection');
   function renderWdCollectionSelect(keep){
     const prev = keep !== undefined ? keep : wdCollection.value;
-    wdCollection.innerHTML = '<option value="">Aucune</option>'
+    wdCollection.innerHTML = '<option value="">Sans collection</option>'
       + collections.map(c=> `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join('')
-      + '<option value="__new__">+ Nouvelle collection…</option>';
+      + '<option value="__new__">Nouvelle collection…</option>';
     wdCollection.value = [...wdCollection.options].some(o=> o.value === prev) ? prev : '';
     setFieldVisible(wdNewCollection, wdCollection.value === '__new__');
   }
   wdCollection.addEventListener('change', ()=>{
-    const isNew = wdCollection.value === '__new__';
-    setFieldVisible(wdNewCollection, isNew);
-    if(isNew) wdNewCollection.focus();
+    setFieldVisible(wdNewCollection, wdCollection.value === '__new__');
+    if(wdCollection.value === '__new__') wdNewCollection.focus();
   });
-
-
-  document.querySelectorAll('.wd-tab').forEach(tab=>{
-    tab.onclick = ()=>{
-      document.querySelectorAll('.wd-tab').forEach(t=>t.classList.remove('active'));
-      tab.classList.add('active');
-      document.getElementById('wd-pane-architect').style.display = tab.dataset.tab==='architect' ? '' : 'none';
-      document.getElementById('wd-pane-place').style.display = tab.dataset.tab==='place' ? '' : 'none';
-      document.getElementById('wd-pane-year').style.display = tab.dataset.tab==='year' ? '' : 'none';
-      wdResultsList.innerHTML=''; wdSelected = new Set(); updateWdCount();
-    };
-  });
-
-  function parseWktPoint(wkt){
-    const m = /Point\(([-\d.eE]+)\s+([-\d.eE]+)\)/.exec(wkt||'');
-    if(!m) return null;
-    return { lng: parseFloat(m[1]), lat: parseFloat(m[2]) };
-  }
 
   async function fetchJson(url, opts, timeoutMs){
     const controller = new AbortController();
@@ -3241,341 +2673,117 @@
     }
   }
 
-  function renderWdResults(items){
-    wdResultsData = {};
-    wdSelected = new Set();
-    if(!items.length){
-      wdResultsList.innerHTML = `<div class="wd-status">Aucun résultat.</div>`;
-      updateWdCount();
-      return;
-    }
-    const selectAllRow = `<label class="wd-result-item" style="border-bottom:2px solid var(--copper);">
-        <input type="checkbox" id="wdSelectAll" />
-        <div class="wd-result-text"><div class="wr-title">Tout sélectionner (${items.length})</div></div>
-      </label>`;
-    wdResultsList.innerHTML = selectAllRow + items.map(it=>`
-      <label class="wd-result-item">
-        <input type="checkbox" data-qid="${it.qid}" />
-        <img class="wd-result-thumb" src="${it.image||''}" onerror="this.style.opacity=0" />
-        <div class="wd-result-text">
-          <div class="wr-title">${escapeHtml(it.label)}</div>
-          <div class="wr-meta">${escapeHtml(it.architectLabel||'')}${findExistingFor(it.qid, it.label, it.coord) ? '<span class="wr-owned">Déjà dans ton relevé</span>' : ''}</div>
-        </div>
-      </label>
-    `).join('');
-    items.forEach(it=> wdResultsData[it.qid] = it);
-    wdResultsList.querySelectorAll('input[type=checkbox][data-qid]').forEach(cb=>{
-      cb.onchange = ()=>{
-        if(cb.checked) wdSelected.add(cb.dataset.qid); else wdSelected.delete(cb.dataset.qid);
-        updateWdCount();
-      };
-    });
-    const selectAll = document.getElementById('wdSelectAll');
-    if(selectAll){
-      selectAll.onchange = ()=>{
-        wdResultsList.querySelectorAll('input[type=checkbox][data-qid]').forEach(cb=>{
-          cb.checked = selectAll.checked;
-          if(selectAll.checked) wdSelected.add(cb.dataset.qid); else wdSelected.delete(cb.dataset.qid);
-        });
-        updateWdCount();
-      };
-    }
+  // items : null (pas de recherche en cours) ou liste ; tout le rang se coche
+  const WD_MAX = 300;
+  function renderWdResults(items, texte, erreur){
+    wdItems = (items || []).slice(0, WD_MAX); wdSelected = new Set();
+    wdStatus.textContent = texte ?? (items.length > WD_MAX ? `${nb(items.length, 'bâtiment')}, les ${WD_MAX} premiers affichés` : items.length ? nb(items.length, 'bâtiment') : 'Aucun bâtiment trouvé.');
+    wdStatus.classList.toggle('error', !!erreur);
+    wdResultsList.innerHTML = wdItems.map((it, i)=> `
+      <label class="ligne">
+        <input type="checkbox" data-i="${i}" />
+        <img class="vignette" src="${escapeHtml(thumbUrl(it.image))}" alt="" loading="lazy" onerror="this.style.visibility='hidden'" />
+        <span class="textes"><b>${escapeHtml(majuscule(it.label))}</b><small>${escapeHtml([it.architectLabel, it.year, findExistingFor(it.qid, it.label, it.coord) && 'déjà dans ton relevé'].filter(Boolean).join(', '))}</small></span>
+      </label>`).join('');
+    wdResultsList.querySelectorAll('input').forEach(cb=>{ cb.onchange = ()=>{ const it = wdItems[+cb.dataset.i]; if(cb.checked) wdSelected.add(it); else wdSelected.delete(it); updateWdCount(); }; });
+    wdResultsList.scrollTop = 0;
+    document.getElementById('wdPied').hidden = wdSelectAll.hidden = !wdItems.length;
     updateWdCount();
   }
-
   function updateWdCount(){
-    wdSelectedCount.textContent = `${wdSelected.size} sélectionné(s)`;
-    wdImportBtn.disabled = wdSelected.size === 0;
+    const n = wdSelected.size;
+    wdImportBtn.textContent = n ? `Importer ${nb(n, 'bâtiment')}` : 'Importer';
+    wdImportBtn.disabled = !n;
+    wdSelectAll.textContent = wdItems.length && n === wdItems.length ? 'Ne rien choisir' : 'Tout choisir';
   }
+  wdSelectAll.onclick = ()=>{
+    const tout = wdSelected.size < wdItems.length;
+    wdSelected = new Set(tout ? wdItems : []);
+    wdResultsList.querySelectorAll('input').forEach(cb=>{ cb.checked = tout; });
+    updateWdCount();
+  };
 
   wdImportBtn.onclick = async ()=>{
-    // Collection cible : aucune, existante, ou nouvelle (créée ici)
-    let cid = wdCollection.value;
+    let cid = wdCollection.value;                                    // collection : aucune, existante, ou créée ici
     if(cid === '__new__'){
-      const name = wdNewCollection.value.trim();
-      if(!name){ showToast('Donne un nom à la nouvelle collection.'); wdNewCollection.focus(); return; }
-      const c = {id: uid(), name};
-      collections.push(c);
+      const c = creerCollection(wdNewCollection.value.trim());
+      if(!c){ showToast('Donne un nom à la nouvelle collection.'); wdNewCollection.focus(); return; }
+      wdNewCollection.value = '';
       await persistCollections();
       cid = c.id;
-      wdNewCollection.value = '';
     }
-    const coll = cid ? collections.find(c=> c.id === cid) : null;
-    wdImportBtn.disabled = true;
-    const originalLabel = wdImportBtn.textContent;
-    wdImportBtn.textContent = 'Import en cours…';
-    try{
-      const newlyAdded = [];
-      let filedExisting = 0;
-      for(const qid of Array.from(wdSelected)){
-        const it0 = wdResultsData[qid];
-        const existing = it0 && it0.coord ? findExistingFor(qid, it0.label, it0.coord) : projects.find(p=> p.wikidataId===qid);
-        if(existing){
-          if(!existing.wikidataId) existing.wikidataId = qid; // fiche manuelle reconnue : on la relie à Wikidata
-          // Déjà dans le relevé : on le range quand même dans la collection choisie
-          if(cid && !(existing.collectionIds||[]).includes(cid)){
-            existing.collectionIds = (existing.collectionIds||[]).concat(cid);
-            filedExisting++;
-          }
-          continue;
-        }
-        const it = wdResultsData[qid];
-        if(!it || !it.coord) continue;
-        const project = {
-          id: uid(), title: it.label, architect: it.architectLabel||'', year: it.year||'', city:'',
-          address:'', lat: it.coord.lat, lng: it.coord.lng,
-          image: it.image||'', images: it.image ? [it.image] : [],
-          source: it.source || ('https://www.wikidata.org/wiki/'+qid),
-          notes: '', collectionIds: cid ? [cid] : [],
-          wikidataId: qid
-        };
-        projects.push(project);
-        newlyAdded.push(project);
-      }
-      await persist();
-      rebuildMarkers();
-      rebuildReferenceLayer();
-      renderWdCollectionSelect(cid); // garder la collection choisie pour l'import suivant
-      if(!side.pinned) closeSide(); // ancré : le volet reste ouvert pour enchaîner les recherches
-      const where = coll ? ` dans « ${coll.name} »` : '';
-      const parts = [];
-      if(newlyAdded.length) parts.push(`${newlyAdded.length} projet(s) importé(s)`);
-      if(filedExisting) parts.push(`${filedExisting} déjà présent(s) ajouté(s)`);
-      showToast(parts.length ? parts.join(' et ') + where + '.' : 'Ces projets étaient déjà importés.');
-    }catch(err){
-      showToast("Échec de l'import — réessayez.");
-    }finally{
-      wdImportBtn.textContent = originalLabel;
-      wdImportBtn.disabled = wdSelected.size === 0;
-    }
-  };
-
-  // -- architect search --
-  const REF_RESULTS_MAX = 300;
-  // Affiche des résultats issus de la base de référence locale (instantané, sans réseau)
-  function showReferenceResults(items, status, whatFound, whatNone){
-    const shown = items.slice(0, REF_RESULTS_MAX);
-    status.textContent = items.length
-      ? `${items.length} ${whatFound} dans la base de référence${items.length > REF_RESULTS_MAX ? ` (${REF_RESULTS_MAX} premiers affichés)` : ''}.`
-      : whatNone;
-    renderWdResults(shown);
-  }
-
-  document.getElementById('wdArchSearchBtn').onclick = async ()=>{
-    const q = document.getElementById('wdArchInput').value.trim();
-    const status = document.getElementById('wdArchStatus');
-    const wrap = document.getElementById('wdArchCandidatesWrap');
-    const select = document.getElementById('wdArchSelect');
-    const btn = document.getElementById('wdArchSearchBtn');
-    if(!q){ status.textContent = "Saisissez un nom d'architecte."; return; }
-    if(refRows){
-      wrap.style.display = 'none';
-      const nq = norm(q);
-      const items = refRows.filter(r=> norm(r[2]).includes(nq)).map(refToItem);
-      showReferenceResults(items, status, 'bâtiment(s) trouvé(s)', 'Aucun bâtiment de cet architecte dans la base de référence.');
-      return;
-    }
-    btn.disabled = true;
-    status.textContent = 'Recherche de l\'architecte…';
-    wrap.style.display = 'none';
-    wdResultsList.innerHTML = '';
-    try{
-      const url = `https://www.wikidata.org/w/api.php?action=wbsearchentities&search=${encodeURIComponent(q)}&language=fr&format=json&origin=*&type=item&limit=8`;
-      const data = await fetchJson(url, {}, 25000);
-      if(!data.search || !data.search.length){
-        status.textContent = 'Aucun architecte trouvé sur Wikidata.';
+    let ajoutes = 0, ranges = 0;
+    wdSelected.forEach(it=>{
+      const deja = findExistingFor(it.qid, it.label, it.coord);
+      if(!deja){
+        projects.push({id: uid(), title: it.label, architect: it.architectLabel || '', year: it.year || '', city: '', address: '', lat: it.coord.lat, lng: it.coord.lng,
+          image: it.image || '', images: it.image ? [it.image] : [], source: it.source || 'https://www.wikidata.org/wiki/' + it.qid, notes: '', collectionIds: cid ? [cid] : [], wikidataId: it.qid});
+        ajoutes++;
         return;
       }
-      select.innerHTML = data.search.map(c=>`<option value="${c.id}" data-label="${escapeHtml(c.label)}">${escapeHtml(c.label)}${c.description ? ' — '+escapeHtml(c.description) : ''}</option>`).join('');
-      wrap.style.display = '';
-      status.textContent = 'Choisissez l\'architecte, puis les bâtiments se chargent automatiquement.';
-      loadArchitectBuildings(select.value, select.options[select.selectedIndex].dataset.label);
-      select.onchange = ()=> loadArchitectBuildings(select.value, select.options[select.selectedIndex].dataset.label);
-    }catch(e){
-      status.textContent = 'Échec de la recherche (réseau ou délai dépassé).';
-    }finally{
-      btn.disabled = false;
-    }
+      if(!deja.wikidataId) deja.wikidataId = it.qid;                 // projet saisi à la main et reconnu : relié à Wikidata
+      if(cid && !(deja.collectionIds || []).includes(cid)){ deja.collectionIds = (deja.collectionIds || []).concat(cid); ranges++; } // déjà relevé : rangé quand même
+    });
+    await persist();
+    rebuildMarkers();
+    rebuildReferenceLayer();
+    renderWdCollectionSelect(cid);                                   // la collection choisie reste pour l'import suivant
+    const y = wdResultsList.scrollTop;
+    renderWdResults(wdItems, wdStatus.textContent);
+    wdResultsList.scrollTop = y;
+    if(!side.pinned && !isPhone()) closeSide();
+    const ou = cid ? ` dans « ${collections.find(c=> c.id === cid).name} »` : '';
+    showToast(ajoutes || ranges ? [ajoutes && `${nb(ajoutes, 'projet importé', 'projets importés')}`, ranges && `${nb(ranges, 'projet déjà présent rangé', 'projets déjà présents rangés')}`].filter(Boolean).join(', ') + ou + '.' : 'Ces projets étaient déjà dans ton relevé.');
   };
 
-  async function loadArchitectBuildings(qid, label){
-    const status = document.getElementById('wdArchStatus');
-    wdCurrentArchitectLabel = label;
-    status.textContent = `Chargement des bâtiments de ${label}…`;
-    wdResultsList.innerHTML = '';
-    const query = `
-      SELECT DISTINCT ?item ?itemLabel ?coord ?image ?article ?commonscat ?date WHERE {
-        ?item wdt:P84 wd:${qid} .
-        ?item wdt:P625 ?coord .
-        OPTIONAL { ?item wdt:P18 ?image . }
-        OPTIONAL { ?item wdt:P373 ?commonscat . }
-        OPTIONAL { ?item wdt:P571 ?date . }
-        OPTIONAL {
-          ?article schema:about ?item ;
-                   schema:isPartOf <https://fr.wikipedia.org/> .
-        }
-        SERVICE wikibase:label { bd:serviceParam wikibase:language "fr,en". }
-      }
-      LIMIT 60
-    `;
-    try{
-      const rows = await sparqlQuery(query);
-      const items = rows.map(r=>{
-        const coord = parseWktPoint(r.coord && r.coord.value);
-        return {
-          qid: r.item.value.split('/').pop(),
-          label: r.itemLabel ? r.itemLabel.value : 'Sans titre',
-          coord,
-          image: r.image ? r.image.value : '',
-          source: r.article ? r.article.value : '',
-          commonscat: r.commonscat ? r.commonscat.value : '',
-          year: r.date ? r.date.value.slice(0,4) : '',
-          architectLabel: label
-        };
-      }).filter(it=>it.coord);
-      status.textContent = items.length ? `${items.length} bâtiment(s) géolocalisé(s) trouvé(s).` : 'Aucun bâtiment géolocalisé trouvé pour cet architecte.';
-      renderWdResults(items);
-    }catch(e){
-      status.textContent = 'Échec de la requête Wikidata (réseau ou délai dépassé).';
-    }
-  }
-
-  // -- place search --
-  document.getElementById('wdPlaceSearchBtn').onclick = async ()=>{
-    const q = document.getElementById('wdPlaceInput').value.trim();
-    const radius = document.getElementById('wdRadius').value;
-    const status = document.getElementById('wdPlaceStatus');
-    const btn = document.getElementById('wdPlaceSearchBtn');
-    if(!q){ status.textContent = 'Saisissez un lieu.'; return; }
-    btn.disabled = true;
-    status.textContent = 'Localisation du lieu…';
-    wdResultsList.innerHTML = '';
-    try{
-      const geoUrl = 'https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(q);
-      const geoData = await fetchJson(geoUrl, {headers:{'Accept':'application/json'}}, 25000);
-      if(!geoData.length){ status.textContent = 'Lieu introuvable.'; return; }
-      const lat = parseFloat(geoData[0].lat), lon = parseFloat(geoData[0].lon);
-      if(refRows){
-        const R = 6371, toRad = Math.PI/180, maxKm = Number(radius);
-        const withDist = [];
-        refRows.forEach(r=>{
-          const dLat = (r[4]-lat)*toRad, dLng = (r[5]-lon)*toRad;
-          const a = Math.sin(dLat/2)**2 + Math.cos(lat*toRad)*Math.cos(r[4]*toRad)*Math.sin(dLng/2)**2;
-          const km = 2*R*Math.asin(Math.sqrt(a));
-          if(km <= maxKm) withDist.push([km, r]);
-        });
-        withDist.sort((a,b)=> a[0]-b[0]); // les plus proches en premier
-        showReferenceResults(withDist.map(x=>refToItem(x[1])), status,
-          `bâtiment(s) trouvé(s) à moins de ${radius} km de "${q}"`,
-          'Aucun bâtiment dans ce rayon — essayez un rayon plus large.');
-        return;
-      }
-      status.textContent = `Recherche des bâtiments dans un rayon de ${radius} km…`;
-      const query = `
-        SELECT DISTINCT ?item ?itemLabel ?coord ?image ?article ?architectLabel ?commonscat ?date WHERE {
-          SERVICE wikibase:around {
-            ?item wdt:P625 ?coord .
-            bd:serviceParam wikibase:center "Point(${lon} ${lat})"^^geo:wktLiteral .
-            bd:serviceParam wikibase:radius "${radius}" .
-          }
-          ?item wdt:P31/wdt:P279* wd:Q811979 .
-          ?item wdt:P18 ?image .
-          OPTIONAL { ?item wdt:P84 ?architect . }
-          OPTIONAL { ?item wdt:P373 ?commonscat . }
-          OPTIONAL { ?item wdt:P571 ?date . }
-          OPTIONAL {
-            ?article schema:about ?item ;
-                     schema:isPartOf <https://fr.wikipedia.org/> .
-          }
-          SERVICE wikibase:label { bd:serviceParam wikibase:language "fr,en". }
-        }
-        LIMIT 60
-      `;
-      const rows = await sparqlQuery(query);
-      const items = rows.map(r=>{
-        const coord = parseWktPoint(r.coord && r.coord.value);
-        return {
-          qid: r.item.value.split('/').pop(),
-          label: r.itemLabel ? r.itemLabel.value : 'Sans titre',
-          coord,
-          image: r.image ? r.image.value : '',
-          source: r.article ? r.article.value : '',
-          commonscat: r.commonscat ? r.commonscat.value : '',
-          year: r.date ? r.date.value.slice(0,4) : '',
-          architectLabel: r.architectLabel ? r.architectLabel.value : ''
-        };
-      }).filter(it=>it.coord);
-      status.textContent = items.length ? `${items.length} bâtiment(s) trouvé(s) autour de "${q}".` : 'Aucun bâtiment avec image trouvé dans ce rayon — essayez un rayon plus large.';
-      renderWdResults(items);
-    }catch(e){
-      status.textContent = 'Échec de la requête (réseau ou délai dépassé).';
-    }finally{
-      btn.disabled = false;
-    }
+  const deWikidata = (rows, plus)=>{                                  // lignes SPARQL, une par bâtiment géolocalisé
+    const vus = new Map();
+    rows.forEach(r=>{
+      const m = /Point\(([-\d.eE]+)\s+([-\d.eE]+)\)/.exec(r.coord ? r.coord.value : ''), qid = r.item.value.split('/').pop(), v = (k)=> r[k] ? r[k].value : '';
+      if(m && !vus.has(qid)) vus.set(qid, {qid, label: v('itemLabel') || 'Sans titre', coord: {lng: +m[1], lat: +m[2]}, image: v('image'), source: v('article'), year: v('date').slice(0, 4), architectLabel: v('architectLabel'), ...plus});
+    });
+    return [...vus.values()];
   };
+  const WD_CHAMPS = `OPTIONAL { ?item wdt:P18 ?image . } OPTIONAL { ?item wdt:P571 ?date . } OPTIONAL { ?item wdt:P84 ?architect . }
+    OPTIONAL { ?article schema:about ?item ; schema:isPartOf <https://fr.wikipedia.org/> . }
+    SERVICE wikibase:label { bd:serviceParam wikibase:language "fr,en". }`;
+  const wdRequete = (ou, limite)=> sparqlQuery(`SELECT DISTINCT ?item ?itemLabel ?coord ?image ?article ?architectLabel ?date WHERE { ${ou} ${WD_CHAMPS} } LIMIT ${limite}`);
 
-  // -- year search --
-  document.getElementById('wdYearSearchBtn').onclick = async ()=>{
-    const year = parseInt(document.getElementById('wdYearInput').value.trim(), 10);
-    const status = document.getElementById('wdYearStatus');
-    const btn = document.getElementById('wdYearSearchBtn');
-    if(!year || year < 1800 || year > 2100){ status.textContent = 'Saisissez une année valide.'; return; }
+  async function chercherArchitecte(q){
     if(refRows){
-      const items = refRows.filter(r=> r[3] === year).map(refToItem);
-      showReferenceResults(items, status, `projet(s) daté(s) ${year}`, `Aucun projet daté ${year} dans la base de référence.`);
-      return;
-    }
-    btn.disabled = true;
-    status.textContent = `Recherche des projets ${year} sur Wikidata… (peut prendre 10-20s)`;
-    wdResultsList.innerHTML = '';
-    const query = `
-      SELECT DISTINCT ?item ?itemLabel ?coord ?image ?article ?architectLabel ?date ?commonscat WHERE {
-        ?item wdt:P31/wdt:P279* wd:Q811979 .
-        ?item wdt:P625 ?coord .
-        { ?item wdt:P571 ?date . } UNION { ?item wdt:P1619 ?date . }
-        FILTER(YEAR(?date) = ${year})
-        OPTIONAL { ?item wdt:P18 ?image . }
-        OPTIONAL { ?item wdt:P84 ?architect . }
-        OPTIONAL { ?item wdt:P373 ?commonscat . }
-        OPTIONAL {
-          ?article schema:about ?item ;
-                   schema:isPartOf <https://fr.wikipedia.org/> .
-        }
-        SERVICE wikibase:label { bd:serviceParam wikibase:language "fr,en". }
+      const mots = searchTokens(q); let l = refRows.filter(r=>{ const a = norm(r[2]); return mots.every(m=> a.includes(m)); });
+      if(!l.length){                                                  // aucun nom exact : fautes de frappe tolérées
+        const noms = new Set([...new Set(refRows.map(r=> r[2]))].filter(a=>{ const w = searchTokens(a); return mots.every(m=> tokenScore(m, w) > 0); }));
+        l = refRows.filter(r=> noms.has(r[2]));
       }
-      LIMIT 300
-    `;
-    try{
-      const rows = await sparqlQuery(query, 25000);
-      const seen = new Set();
-      const items = [];
-      rows.forEach(r=>{
-        const qid = r.item.value.split('/').pop();
-        if(seen.has(qid)) return;
-        seen.add(qid);
-        const coord = parseWktPoint(r.coord && r.coord.value);
-        if(!coord) return;
-        items.push({
-          qid,
-          label: r.itemLabel ? r.itemLabel.value : 'Sans titre',
-          coord,
-          image: r.image ? r.image.value : '',
-          source: r.article ? r.article.value : '',
-          commonscat: r.commonscat ? r.commonscat.value : '',
-          year: String(year),
-          architectLabel: r.architectLabel ? r.architectLabel.value : ''
-        });
-      });
-      status.textContent = items.length
-        ? `${items.length} projet(s) daté(s) ${year} trouvé(s) sur Wikidata (limité à 300 résultats).`
-        : `Aucun projet daté ${year} trouvé sur Wikidata.`;
-      renderWdResults(items);
-    }catch(e){
-      status.textContent = 'Échec de la requête (réseau, ou requête trop lourde — réessayez).';
-    }finally{
-      btn.disabled = false;
+      return renderWdResults(l.map(refToItem));
     }
-  };
+    const data = await fetchJson(`https://www.wikidata.org/w/api.php?action=wbsearchentities&search=${encodeURIComponent(q)}&language=fr&format=json&origin=*&type=item&limit=8`);
+    if(!data.search || !data.search.length) return renderWdResults([]);
+    wdArchSelect.innerHTML = data.search.map(c=> `<option value="${c.id}">${escapeHtml(c.label)}${c.description ? ', ' + escapeHtml(c.description) : ''}</option>`).join('');
+    wdArchSelect.hidden = false;
+    const charger = async ()=>{
+      const o = wdArchSelect.selectedOptions[0], nom = data.search[wdArchSelect.selectedIndex].label;
+      renderWdResults(deWikidata(await wdRequete(`?item wdt:P84 wd:${o.value} . ?item wdt:P625 ?coord .`, 60), {architectLabel: nom}));
+    };
+    wdArchSelect.onchange = ()=> charger().catch(()=> renderWdResults(null, 'Recherche impossible : réseau indisponible ou réponse trop longue.', true));
+    await charger();
+  }
+  async function chercherLieu(q){
+    const geo = await fetchJson('https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(q), {headers: {'Accept': 'application/json'}});
+    if(!geo.length) return renderWdResults(null, 'Lieu introuvable.');
+    const ici = {lat: +geo[0].lat, lng: +geo[0].lon}, km = +wdRadius.value;
+    if(refRows) return renderWdResults(refRows.map(r=> [distM(ici, {lat: r[4], lng: r[5]}), r]).filter(x=> x[0] <= km * 1000).sort((a, b)=> a[0] - b[0]).map(x=> refToItem(x[1]))); // les plus proches d'abord
+    renderWdResults(deWikidata(await wdRequete(`SERVICE wikibase:around { ?item wdt:P625 ?coord . bd:serviceParam wikibase:center "Point(${ici.lng} ${ici.lat})"^^geo:wktLiteral . bd:serviceParam wikibase:radius "${km}" . }
+      ?item wdt:P31/wdt:P279* wd:Q811979 . ?item wdt:P18 ?image .`, 60)));
+  }
+  async function chercherAnnee(q){
+    const an = +q;
+    if(!(an >= 1 && an <= 2100)) return renderWdResults(null, 'Saisis une année, par exemple 1965.');
+    if(refRows) return renderWdResults(refRows.filter(r=> r[3] === an).map(refToItem));
+    renderWdResults(deWikidata(await wdRequete(`?item wdt:P31/wdt:P279* wd:Q811979 . ?item wdt:P625 ?coord . ?item wdt:P571|wdt:P1619 ?d . FILTER(YEAR(?d) = ${an})`, 300), {year: String(an)}));
+  }
+  choisirMode(wdMode);
 
   // ---- Seed examples (a few real, well-known projects covered by worldarchitecture.org) ----
   function seedIfEmpty(){
@@ -3606,193 +2814,84 @@
   const panelBtn = document.getElementById('panelBtn');
 
 
-  function renderCollectionsPanel(){
-    updateSectionSummaries();
-    const el = document.getElementById('collectionsList');
-    const rows = [];
-    const noneCount = projects.filter(p=>!p.collectionIds || !p.collectionIds.length).length;
-    const noneChecked = !collectionFilter || collectionFilter.has('__none__');
-    rows.push(`
-      <div class="collection-row">
-        <input type="checkbox" data-cid="__none__" ${noneChecked ? 'checked' : ''} />
-        <span class="cr-name">Sans collection</span>
-        <span class="cr-count">${noneCount}</span>
-      </div>`);
-    collections.forEach(c=>{
-      const count = projects.filter(p=> p.collectionIds && p.collectionIds.includes(c.id)).length;
-      const checked = !collectionFilter || collectionFilter.has(c.id);
-      rows.push(`
-        <div class="collection-row">
-          <input type="checkbox" data-cid="${escapeHtml(c.id)}" ${checked ? 'checked' : ''} />
-          <span class="cr-name">${escapeHtml(c.name)}</span>
-          <span class="cr-count">${count}</span>
-          <button type="button" class="cr-delete" data-delete="${escapeHtml(c.id)}" aria-label="Supprimer la collection ${escapeHtml(c.name)}">Supprimer</button>
-        </div>`);
-    });
-    el.innerHTML = collections.length ? rows.join('') : (rows.join('') + `<div class="collections-empty">Aucune collection créée — ajoute la première ci-dessus, ou depuis la fiche d'un projet.</div>`);
-
-    el.querySelectorAll('input[type=checkbox][data-cid]').forEach(cb=>{
-      cb.onchange = ()=>{
-        const allBoxes = Array.from(el.querySelectorAll('input[type=checkbox][data-cid]'));
-        const checkedIds = allBoxes.filter(b=>b.checked).map(b=>b.dataset.cid);
-        collectionFilter = (checkedIds.length === allBoxes.length) ? null : new Set(checkedIds);
-        updateFilterIndicator();
-        rebuildMarkers();
-      };
-    });
-    el.querySelectorAll('button[data-delete]').forEach(btn=>{
-      btn.onclick = async ()=>{
-        const cid = btn.dataset.delete;
-        const idx = collections.findIndex(x=>x.id===cid);
-        if(idx < 0) return;
-        const c = collections[idx];
-        const members = projects.filter(p=> (p.collectionIds || []).includes(cid)).map(p=> p.id);
-        collections.splice(idx, 1);
-        projects.forEach(p=>{ if(p.collectionIds) p.collectionIds = p.collectionIds.filter(id=>id!==cid); });
-        if(collectionFilter) collectionFilter.delete(cid);
-        await persistCollections();
-        await persist();
-        renderCollectionsPanel();
-        updateFilterIndicator();
-        rebuildMarkers();
-        showToast(`Collection « ${c.name} » supprimée. Ses projets restent dans ton relevé.`, 6000, {label: 'Annuler', run: async ()=>{
-          if(collections.some(x=> x.id === cid)) return;
-          collections.splice(Math.min(idx, collections.length), 0, c);
-          delete tombstones.collections[cid];
-          projects.forEach(p=>{ if(members.includes(p.id) && !(p.collectionIds || []).includes(cid)) p.collectionIds = (p.collectionIds || []).concat(cid); });
-          await persistCollections();
-          await persist();
-          renderCollectionsPanel();
-          updateFilterIndicator();
-          rebuildMarkers();
-          showToast('Collection rétablie.');
-        }});
-      };
-    });
+  // ---- Filtres : rien de choisi, tout est montré ; sinon, seulement ce qui est choisi ----
+  const puce = (id, nom, n, choisie)=> `<button type="button" class="puce" data-id="${escapeHtml(id)}" aria-pressed="${choisie}">${escapeHtml(nom)}${n === null ? '' : ` <small>${n.toLocaleString('fr-FR')}</small>`}</button>`;
+  function basculer(filtre, id){ const s = new Set(filtre || []); if(!s.delete(id)) s.add(id); return s.size ? s : null; }
+  function renderPuces(el, options, filtre, changer){                // options : [identifiant, nom, nombre]
+    el.innerHTML = options.map(([id, nom, n])=> puce(id, nom, n, !!filtre && filtre.has(id))).join('');
+    el.querySelectorAll('.puce').forEach(b=>{ b.onclick = ()=>{ changer(b.dataset.id); appliquerFiltres(b); }; });
   }
-
-  document.getElementById('newCollectionAdd').onclick = async ()=>{
-    const input = document.getElementById('newCollectionInput');
-    const name = input.value.trim();
-    if(!name) return;
-    collections.push({id: uid(), name});
-    input.value = '';
-    await persistCollections();
-    renderCollectionsPanel();
-  };
-
-  // ---- Filters panel ----
-
-  function renderFilterGroup(containerId, options, currentFilter, onChange){
-    // options: [{id, label, count}]
-    const el = document.getElementById(containerId);
-    if(!options.length){
-      el.innerHTML = `<div class="collections-empty">Aucune donnée pour l'instant.</div>`;
-      return;
-    }
-    el.innerHTML = options.map(o=>{
-      const checked = !currentFilter || currentFilter.has(o.id);
-      return `
-        <div class="collection-row">
-          <input type="checkbox" data-fid="${escapeHtml(o.id)}" ${checked ? 'checked' : ''} />
-          <span class="cr-name">${escapeHtml(o.label)}</span>
-          <span class="cr-count">${o.count}</span>
-        </div>`;
-    }).join('');
-    el.querySelectorAll('input[type=checkbox][data-fid]').forEach(cb=>{
-      cb.onchange = ()=>{
-        const allBoxes = Array.from(el.querySelectorAll('input[type=checkbox][data-fid]'));
-        const checkedIds = allBoxes.filter(b=>b.checked).map(b=>b.dataset.fid);
-        onChange(checkedIds.length === allBoxes.length ? null : new Set(checkedIds));
-        updateFilterIndicator();
-        rebuildMarkers();
-      };
-    });
-  }
-
-  function renderFiltersPanel(){
-    const all = projects.concat(publishedExtra());
-    // Typologie : uniquement les valeurs présentes dans les données
-    const typoCounts = {};
-    all.forEach(p=>{ const t = p.typology || '__none__'; typoCounts[t] = (typoCounts[t]||0)+1; });
-    const typoOptions = Object.keys(typoCounts)
-      .filter(t=>t!=='__none__')
-      .sort()
-      .map(t=>({id:t, label:t, count:typoCounts[t]}));
-    if(typoCounts['__none__']) typoOptions.push({id:'__none__', label:'Non renseignée', count: typoCounts['__none__']});
-    renderFilterGroup('filterTypologyList', typoOptions, typologyFilter, (v)=>{ typologyFilter = v; });
-
-    // Statut
-    const visitedCount = all.filter(p=>p.visited).length;
-    const notVisitedCount = all.length - visitedCount;
-    const statusOptions = [
-      {id:'visited', label:'Visité', count: visitedCount},
-      {id:'notvisited', label:'Non visité', count: notVisitedCount}
-    ];
-    renderFilterGroup('filterStatusList', statusOptions, statusFilter, (v)=>{ statusFilter = v; });
-  }
-
-  // Sections repliables de l'onglet Projets (repliées par défaut, état mémorisé)
-  const SECTIONS_KEY = 'wa-atlas-sections';
-  let openSections = {};
-  try{ openSections = JSON.parse(localStorage.getItem(SECTIONS_KEY) || '{}'); }catch(e){}
-  document.querySelectorAll('.pj-sec[id]').forEach(sec=>{
-    const btn = sec.querySelector('.pj-toggle');
-    const set = (open, remember)=>{
-      sec.classList.toggle('collapsed', !open);
-      btn.setAttribute('aria-expanded', String(open));
-      if(remember){ openSections[sec.id] = open; try{ localStorage.setItem(SECTIONS_KEY, JSON.stringify(openSections)); }catch(e){} }
-    };
-    set(!!openSections[sec.id], false);
-    btn.onclick = ()=> set(sec.classList.contains('collapsed'), true);
-  });
-  // Résumés visibles section repliée
-  function updateSectionSummaries(){
-    const fs = document.getElementById('filtersSummary'), cs = document.getElementById('collectionsSummary');
-    if(fs){
-      const n = [statusFilter, typologyFilter].filter(Boolean).length;
-      fs.textContent = n ? `${n} actif${n > 1 ? 's' : ''}` : 'aucun actif';
-    }
-    if(cs) cs.textContent = collections.length ? `${collections.length}${collectionFilter ? ' · filtre actif' : ''}` : 'aucune';
-  }
-
-  // Sélection groupée : null = tout afficher ; ensemble vide = rien afficher (on recoche ensuite ce qu'on veut)
-  function setAllFilters(all){
-    typologyFilter = all ? null : new Set();
-    statusFilter   = all ? null : new Set();
+  function appliquerFiltres(b){
+    const garder = b && b.dataset.id, groupe = b && b.closest('[role="group"]').id;
     renderFiltersPanel();
     updateFilterIndicator();
     rebuildMarkers();
+    if(garder){ const n = [...document.querySelectorAll(`#${groupe} [data-id]`)].find(x=> x.dataset.id === garder); if(n) n.focus({preventScroll: true}); } // le clavier reste sur la même commande
   }
-  document.getElementById('filtersSelectAll').onclick = ()=> setAllFilters(true);
-  document.getElementById('filtersDeselectAll').onclick = ()=> setAllFilters(false);
-
-  function renderCollectionChips(){
-    const el = document.getElementById('f-collections-list');
-    el.innerHTML = collections.map(c=>`
-      <button type="button" class="collection-chip ${editCollectionIds.includes(c.id) ? 'active' : ''}" data-cid="${escapeHtml(c.id)}">${escapeHtml(c.name)}</button>
-    `).join('');
-    el.querySelectorAll('.collection-chip').forEach(chip=>{
-      chip.onclick = ()=>{
-        const cid = chip.dataset.cid;
-        if(editCollectionIds.includes(cid)) editCollectionIds = editCollectionIds.filter(id=>id!==cid);
-        else editCollectionIds.push(cid);
-        renderCollectionChips();
-      };
-    });
+  function renderFiltersPanel(){
+    const all = projects.concat(publishedExtra()), compter = (f)=> all.filter(f).length;
+    renderPuces(document.getElementById('filterStatusList'), [['visited', 'Visité', compter(p=> p.visited)], ['notvisited', 'Non visité', compter(p=> !p.visited)]], statusFilter, (id)=>{ statusFilter = basculer(statusFilter, id); });
+    const typ = new Map();
+    all.forEach(p=>{ const t = p.typology || '__none__'; typ.set(t, (typ.get(t) || 0) + 1); });
+    renderPuces(document.getElementById('filterTypologyList'), [...typ].sort((a, b)=> (a[0] === '__none__') - (b[0] === '__none__') || a[0].localeCompare(b[0], 'fr')).map(([t, n])=> [t, t === '__none__' ? 'Non renseignée' : t, n]), typologyFilter, (id)=>{ typologyFilter = basculer(typologyFilter, id); });
+    renderCollectionsPanel();
   }
-
-  document.getElementById('f-collection-add').onclick = async ()=>{
-    const input = document.getElementById('f-collection-input');
-    const name = input.value.trim();
-    if(!name) return;
+  function renderCollectionsPanel(){
+    const el = document.getElementById('collectionsList'), n = (f)=> projects.filter(f).length.toLocaleString('fr-FR');
+    const rang = (id, nom, compte, plus)=> `<div class="ligne-collection"><button type="button" class="collection" data-id="${escapeHtml(id)}" aria-pressed="${!!collectionFilter && collectionFilter.has(id)}"><span>${escapeHtml(nom)}</span><small>${compte}</small></button>${plus || ''}</div>`;
+    el.innerHTML = collections.map(c=> rang(c.id, c.name, n(p=> (p.collectionIds || []).includes(c.id)),
+      `<button type="button" class="cmd discret" data-supprimer="${escapeHtml(c.id)}" aria-label="Supprimer la collection ${escapeHtml(c.name)}" title="Supprimer la collection"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>`)).join('')
+      + (collections.length ? rang('__none__', 'Sans collection', n(p=> !(p.collectionIds || []).length)) : '');
+    el.querySelectorAll('.collection').forEach(b=>{ b.onclick = ()=>{ collectionFilter = basculer(collectionFilter, b.dataset.id); appliquerFiltres(b); }; });
+    el.querySelectorAll('[data-supprimer]').forEach(b=>{ b.onclick = ()=> supprimerCollection(b.dataset.supprimer); });
+  }
+  function creerCollection(name){
+    if(!name) return null;
     const c = {id: uid(), name};
     collections.push(c);
-    editCollectionIds.push(c.id);
-    input.value = '';
+    return c;
+  }
+  async function supprimerCollection(cid){
+    const idx = collections.findIndex(x=> x.id === cid);
+    if(idx < 0) return;
+    const c = collections[idx], members = projects.filter(p=> (p.collectionIds || []).includes(cid)).map(p=> p.id);
+    const enregistrer = async ()=>{ await persistCollections(); await persist(); appliquerFiltres(); };
+    collections.splice(idx, 1);
+    projects.forEach(p=>{ if(p.collectionIds) p.collectionIds = p.collectionIds.filter(id=> id !== cid); });
+    if(collectionFilter && collectionFilter.has(cid)) collectionFilter = basculer(collectionFilter, cid);
+    await enregistrer();
+    showToast(`Collection « ${c.name} » supprimée. Ses projets restent dans ton relevé.`, 6000, {label: 'Annuler', run: async ()=>{
+      if(collections.some(x=> x.id === cid)) return;
+      collections.splice(Math.min(idx, collections.length), 0, c);
+      delete tombstones.collections[cid];
+      projects.forEach(p=>{ if(members.includes(p.id) && !(p.collectionIds || []).includes(cid)) p.collectionIds = (p.collectionIds || []).concat(cid); });
+      await enregistrer();
+      showToast('Collection rétablie.');
+    }});
+  }
+  const nouvelleCollection = document.getElementById('newCollectionInput');
+  document.getElementById('newCollectionAdd').onclick = async ()=>{
+    if(!creerCollection(nouvelleCollection.value.trim())) return nouvelleCollection.focus();
+    nouvelleCollection.value = '';
+    renderCollectionsPanel();
     await persistCollections();
-    renderCollectionChips();
   };
+  nouvelleCollection.addEventListener('keydown', (e)=>{ if(e.key === 'Enter' && !e.isComposing) document.getElementById('newCollectionAdd').click(); });
+
+  // Sections repliables ; l'état des filtres est mémorisé
+  function deplier(pli, oui){
+    pli.setAttribute('aria-expanded', String(oui));
+    document.getElementById(pli.getAttribute('aria-controls')).hidden = !oui;
+  }
+  const filtresPli = document.getElementById('filtresPli'), accesPli = document.getElementById('accesPli');
+  const SECTIONS_KEY = 'wa-atlas-sections';
+  try{ deplier(filtresPli, !!JSON.parse(localStorage.getItem(SECTIONS_KEY) || '{}').secFilters); }catch(e){}
+  filtresPli.onclick = ()=>{
+    const oui = filtresPli.getAttribute('aria-expanded') !== 'true';
+    deplier(filtresPli, oui);
+    try{ localStorage.setItem(SECTIONS_KEY, JSON.stringify({secFilters: oui})); }catch(e){}
+  };
+  accesPli.onclick = ()=> deplier(accesPli, accesPli.getAttribute('aria-expanded') !== 'true');
 
   document.getElementById('exportBtn').onclick = ()=>{
     const payload = {
@@ -3810,7 +2909,7 @@
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
-    showToast(`${projects.length} projet(s) exporté(s).`);
+    showToast(`${nb(projects.length, 'projet exporté', 'projets exportés')}.`);
   };
 
   document.getElementById('importBtn').onclick = ()=>{
@@ -3850,7 +2949,7 @@
       await persist();
       rebuildMarkers();
       rebuildReferenceLayer();
-      showToast(newlyAdded.length ? `${newlyAdded.length} projet(s) importé(s) depuis le fichier.` : 'Aucun nouveau projet dans ce fichier (déjà présents).');
+      showToast(newlyAdded.length ? `${nb(newlyAdded.length, 'projet importé', 'projets importés')}.` : 'Tous les projets de ce fichier sont déjà dans ton relevé.');
     }catch(err){
       showToast('Fichier illisible — export .json Atlas attendu.');
     }
@@ -3861,7 +2960,6 @@
   const REF_VISIBLE_KEY = 'wa-atlas-base';   // affichée par défaut : c'est elle qui dessine la carte
   let refRows = null;
   let refIndex = null;
-  let refBuiltAt = '';
   let refVisible = true;
   try{ refVisible = localStorage.getItem(REF_VISIBLE_KEY) !== '0'; }catch(e){}
   let refRebuildTimer = null;
@@ -3884,12 +2982,7 @@
 
   function updateRefToggle(){
     updateLegend();
-    const btn = document.getElementById('refToggleBtn');
-    const label = document.getElementById('refToggleLabel');
-    btn.setAttribute('aria-checked', String(refVisible));
-    btn.classList.toggle('on', refVisible);
-    label.textContent = `Base de référence : ${refVisible ? 'affichée' : 'masquée'} (${refRows.length.toLocaleString('fr-FR')})`;
-    btn.title = refBuiltAt ? `Mise à jour du ${refBuiltAt}` : '';
+    document.getElementById('refToggleBtn').setAttribute('aria-checked', String(refVisible));
   }
 
   // Ouvrier : répartit la base sur la trame et y cherche les mots saisis, sans bloquer la carte
@@ -3988,14 +3081,13 @@
       refRows = data.rows;
       refIndex = refRows.map(r=> norm(r[1] + ' ' + r[2]));
       refRows.forEach(r=>{ if(r.length > 8) extCache.set('Q' + r[0], {pss: r[7] || '', ai: r[8] || ''}); }); // base construite avec P1838 et P5383
-      refBuiltAt = data.builtAt || '';
       btn.disabled = false;
       updateRefToggle();
       preparerBase();
     }catch(e){
       // Fichier absent (premier déploiement, ouverture en local…) : l'app fonctionne comme avant,
       // la recherche d'import repasse par Wikidata en direct.
-      label.textContent = 'Base de référence (indisponible)';
+      label.textContent = 'Base de référence indisponible';
     }finally{
       note.classList.remove('show');
     }
@@ -4125,25 +3217,22 @@
     const groups = findSuspectGroups();
     const el = document.getElementById('dupList');
     const countEl = document.getElementById('dupCount');
+    countEl.textContent = groups.length ? `${nb(groups.length, 'emplacement')} avec plusieurs projets : est-ce le même bâtiment ?` : '';
     if(!groups.length){
       if(el.innerHTML) showToast('Plus aucun projet superposé à vérifier.');
       el.innerHTML = '';
-      countEl.style.display = 'none';
       return;
     }
-    countEl.style.display = '';
-    document.getElementById('dupCount').textContent = `${groups.length} emplacement(s) avec plusieurs fiches superposées. Vérifie s'il s'agit du même bâtiment.`;
     el.innerHTML = groups.map((g, i)=> `
-      <div class="dup-group" data-i="${i}">
-        ${g.map(p=> `<div class="dup-item"><span class="dup-title">${escapeHtml(p.title || 'Sans titre')}</span>
-          <span class="dup-meta">${escapeHtml([p.architect, p.year, p.wikidataId].filter(Boolean).join(' · ') || '—')}</span></div>`).join('')}
-        <div class="dup-actions">
-          <button type="button" class="wd-btn" data-act="see">Voir</button>
-          <button type="button" class="wd-btn" data-act="ignore">Ce ne sont pas des doublons</button>
-          <button type="button" class="btn-primary" data-act="merge">Fusionner</button>
+      <div class="doublon" data-i="${i}">
+        ${g.map(p=> `<div class="textes"><b>${escapeHtml(majuscule(p.title))}</b><small>${escapeHtml([p.architect, p.year].filter(Boolean).join(', '))}</small></div>`).join('')}
+        <div class="actions">
+          <button type="button" class="cmd texte" data-act="see">Voir</button>
+          <button type="button" class="cmd texte" data-act="ignore">Garder séparés</button>
+          <button type="button" class="cmd texte" data-act="merge">Fusionner</button>
         </div>
       </div>`).join('');
-    el.querySelectorAll('.dup-group').forEach(card=>{
+    el.querySelectorAll('.doublon').forEach(card=>{
       const g = groups[Number(card.dataset.i)];
       card.querySelector('[data-act="see"]').onclick = ()=>{ focusOn(g[0].lat, g[0].lng, 17, true); };
       card.querySelector('[data-act="ignore"]').onclick = ()=>{
@@ -4158,7 +3247,7 @@
         await persist();
         rebuildMarkers();
         rebuildReferenceLayer();
-        showToast('Fiches fusionnées.');
+        showToast('Projets fusionnés.');
         renderSuspects();
       };
     });
@@ -4171,14 +3260,14 @@
     const groups = findDuplicateGroups();
     if(groups.length){
       const extra = groups.reduce((n, g)=> n + g.length - 1, 0);
-      if(confirm(`${extra} fiche(s) en double trouvée(s), réparties sur ${groups.length} bâtiment(s).\n\nChaque groupe sera fusionné en une seule fiche : la plus complète est conservée et récupère les photos, plans, commentaires, collections et informations des autres. Continuer ?`)){
+      if(confirm(`Fusionner ${nb(extra, 'projet')} en double, sur ${nb(groups.length, 'bâtiment')} ?\n\nLe projet le plus complet est gardé ; il récupère les photos, plans, commentaires et collections des autres.`)){
         const removed = new Set();
         groups.forEach(g=> mergeGroup(g).removed.forEach(id=> removed.add(id)));
         projects = projects.filter(p=> !removed.has(p.id));
         await persist();
         rebuildMarkers();
         rebuildReferenceLayer();
-        showToast(`${removed.size} doublon(s) fusionné(s).`);
+        showToast(`${nb(removed.size, 'doublon fusionné', 'doublons fusionnés')}.`);
       }
     }
     // 2. Projets superposés restants : à vérifier une par une
@@ -4187,17 +3276,13 @@
   };
 
   // ---- Bouton d'effacement dans les champs de saisie d'une ligne ----
-  // Le bouton suit l'état :placeholder-shown : il apparaît aussi quand le champ est rempli par le code.
+  // Il apparaît dans le champ actif, s'il est rempli.
   function makeClearable(input){
     if(input.closest('.clearable')) return;
-    const cs = getComputedStyle(input);
     const wrap = document.createElement('span');
     wrap.className = 'clearable';
-    // La boîte englobante reprend la place du champ dans sa rangée (largeur, étirement, visibilité)
-    if(cs.flexGrow || cs.flexBasis) wrap.style.flex = `${cs.flexGrow || 0} ${cs.flexShrink || 1} ${cs.flexBasis || 'auto'}`;
-    ['maxWidth','flex'].forEach(k=>{ if(input.style[k]){ wrap.style[k] = input.style[k]; input.style[k] = ''; } });
-    if(input.style.display === 'none'){ wrap.style.display = 'none'; input.style.display = ''; }
-    input.parentNode.insertBefore(wrap, input);
+    if(input.hidden){ wrap.hidden = true; input.hidden = false; }
+    input.replaceWith(wrap);
     wrap.appendChild(input);
     if(!input.hasAttribute('placeholder')) input.setAttribute('placeholder', ' ');
     const btn = document.createElement('button');
@@ -4208,7 +3293,7 @@
     btn.addEventListener('click', (e)=>{
       e.stopPropagation();
       input.value = '';
-      input.dispatchEvent(new Event('input', {bubbles: true})); // bannière photo, lien « Ouvrir », recherches…
+      input.dispatchEvent(new Event('input', {bubbles: true})); // prévient les recherches
       input.focus();
     });
     wrap.appendChild(btn);
@@ -4218,7 +3303,7 @@
     if(['text','password','search','url'].includes(t) && el.id !== 'search') makeClearable(el); // la recherche a déjà le sien
   });
   // Afficher / masquer un champ enveloppé (c'est l'enveloppe qui occupe la place)
-  function setFieldVisible(input, show){ (input.closest('.clearable') || input).style.display = show ? '' : 'none'; }
+  function setFieldVisible(input, show){ (input.closest('.clearable') || input).hidden = !show; }
 
   // ---- Autour de moi ----
   let meData = null; // {lat, lng, acc} : dernière position trouvée
@@ -4262,7 +3347,7 @@
   const pinBtn = document.getElementById('pinBtn');
   const side = {open: false, tab: 'list', pinned: true, w: 380, h: 50};
   try{ Object.assign(side, JSON.parse(localStorage.getItem(PANEL_KEY) || '{}')); }catch(e){}
-  const clampW = (w)=> Math.round(Math.min(Math.max(w, 300), Math.max(300, Math.min(640, window.innerWidth * 0.6))));
+  const clampW = (w)=> Math.round(Math.min(Math.max(w, 340), Math.max(340, Math.min(640, window.innerWidth * 0.6))));
   const SHEET_DETENTS = [30, 55, 90]; // iPhone : hauteurs de la feuille, en % de l'écran
   const clampH = (h)=> SHEET_DETENTS.reduce((a, b)=> Math.abs(b - h) < Math.abs(a - h) ? b : a);
   function applySideSize(){
@@ -4310,14 +3395,12 @@
       const pane = document.getElementById(paneId), tab = document.getElementById(tabId);
       pane.classList.toggle('open', on);
       pane.setAttribute('aria-hidden', String(!on));
-      tab.classList.toggle('active', side.tab === t);
       tab.setAttribute('aria-selected', String(side.tab === t));
     });
     updateSheetPadding();
-    pinBtn.classList.toggle('on', side.pinned);
     pinBtn.setAttribute('aria-pressed', String(side.pinned));
-    pinBtn.setAttribute('aria-label', side.pinned ? 'Désancrer le volet' : 'Ancrer le volet');
-    pinBtn.title = side.pinned ? 'Volet ancré : toucher pour le désancrer' : 'Volet non ancré : toucher pour l\'ancrer';
+    pinBtn.setAttribute('aria-label', 'Ancrer le volet');
+    pinBtn.title = side.pinned ? 'Désancrer : le volet s\'effacera après usage' : 'Ancrer : le volet restera ouvert';
   }
   function openSide(tab){
     if(isPhone()) dropFiche(); // la feuille prend la place de la fiche ; ailleurs, elles sont côte à côte
@@ -4325,7 +3408,7 @@
     if(tab) side.tab = tab;
     side.open = true;
     if(!['list','import','sync'].includes(side.tab)) side.tab = 'list'; // l'ancien onglet Affichage fait partie de Projets
-    if(side.tab === 'list'){ listShown = LIST_PAGE; renderFiltersPanel(); renderCollectionsPanel(); renderList(); }
+    if(side.tab === 'list'){ listShown = LIST_PAGE; renderFiltersPanel(); renderList(); }
     else if(side.tab === 'import') renderWdCollectionSelect();
     else fillSyncPanel();
     renderSide(); saveSide();
@@ -4337,11 +3420,7 @@
     side.open = false;
     renderSide(); saveSide(); refreshMapSize();
   }
-  // Compatibilité avec le reste de l'app
   function isListOpen(){ return side.open && side.tab === 'list'; }
-  function isViewPanelOpen(){ return isListOpen(); } // filtres et collections vivent dans l'onglet Projets
-  function setListPanel(open){ if(open) openSide('list'); else if(isListOpen()) closeSide(); }
-  function setViewPanel(open){ setListPanel(open); }
   // Un seul bouton : ouvre le volet sur le dernier onglet utilisé, ou le ferme
   panelBtn.onclick = (e)=>{ e.stopPropagation(); side.open ? closeSide() : openSide(side.tab); };
   document.getElementById('tabList').onclick = ()=> openSide('list');
@@ -4448,7 +3527,7 @@
     });
   }
   const spGrab = document.getElementById('spGrab');
-  [spGrab, sidePanel.querySelector('.sp-head'), sidePanel.querySelector('.fc-head')].forEach(sheetDrag);
+  [spGrab, ...sidePanel.querySelectorAll('.sp-head')].forEach(sheetDrag);
   window.addEventListener('resize', ()=>{ applySideSize(); updateSheetPadding(); });
   document.body.classList.add('resizing'); // au chargement, le volet ancré est déjà en place : rien ne glisse
   applySideSize();
@@ -4459,38 +3538,31 @@
   function yearNum(p){ const m = String(p.year||'').match(/\d{4}/); return m ? Number(m[0]) : null; }
 
   function renderList(){
-    const own = projects.map(p=> ({p, pub: false}));
-    const extra = publishedExtra().map(p=> ({p, pub: true}));
-    const items = own.concat(extra).filter(x=> isProjectVisible(x.p) && !x.p.seed);
+    const items = projects.map(p=> ({p, pub: false})).concat(publishedExtra().map(p=> ({p, pub: true}))).filter(x=> isProjectVisible(x.p) && !x.p.seed);
     const sort = document.getElementById('listSort').value;
     const coll = new Intl.Collator('fr', {sensitivity: 'base'});
     const byText = (k)=> (a,b)=> { const va = a.p[k]||'', vb = b.p[k]||''; if(!va !== !vb) return va ? -1 : 1; return coll.compare(va, vb) || coll.compare(a.p.title||'', b.p.title||''); };
     const byYear = (dir)=> (a,b)=> { const ya = yearNum(a.p), yb = yearNum(b.p); if((ya===null) !== (yb===null)) return ya===null ? 1 : -1; return (dir*(ya - yb)) || coll.compare(a.p.title||'', b.p.title||''); };
     items.sort({title: byText('title'), architect: byText('architect'), city: byText('city'), yearDesc: byYear(-1), yearAsc: byYear(1)}[sort] || byText('title'));
-    document.getElementById('listCount').textContent = `${items.length} projet${items.length > 1 ? 's' : ''}`;
+    document.getElementById('listCount').textContent = items.length ? nb(items.length, 'projet') : 'Aucun projet';
     const body = document.getElementById('listBody');
-    if(!items.length){
-      body.innerHTML = '<div class="lp-empty">Aucun projet ne correspond à la recherche et aux filtres en cours.</div>';
-      return;
-    }
-    const shown = items.slice(0, listShown);
-    body.innerHTML = shown.map((x, i)=>{
-      const p = x.p;
-      const meta = [p.architect, p.year, p.city].filter(Boolean).join(' · ');
-      const img = p.image ? `<img class="lp-thumb" src="${escapeHtml(thumbUrl(p.image))}" alt="" loading="lazy" onerror="this.style.visibility='hidden'" />` : '<span class="lp-thumb"></span>';
-      return `<button type="button" class="lp-item" data-i="${i}">${img}<span class="lp-text"><span class="lp-title" style="display:block;">${escapeHtml(p.title || 'Sans titre')}</span><span class="lp-meta" style="display:block;">${escapeHtml(meta || '—')}</span></span>${p.visited ? '<span class="lp-visited">Visité</span>' : ''}</button>`;
-    }).join('') + (items.length > listShown ? `<button type="button" class="wd-btn lp-more" id="listMore">Afficher plus (${items.length - listShown} restant${items.length - listShown > 1 ? 's' : ''})</button>` : '');
+    body.innerHTML = items.slice(0, listShown).map(({p})=> `<button type="button" class="ligne lp-item" data-id="${escapeHtml(p.id)}">
+        <img class="vignette" src="${escapeHtml(thumbUrl(p.image))}" alt="" loading="lazy" onerror="this.style.visibility='hidden'" />
+        <span class="textes"><b>${escapeHtml(majuscule(p.title))}</b><small>${escapeHtml([p.architect, p.year, p.city].filter(Boolean).join(', '))}</small></span>
+        ${p.visited ? '<i class="signe" role="img" aria-label="Visité" title="Visité"></i>' : ''}</button>`).join('')
+      + (items.length > listShown ? '<button type="button" class="cmd texte plus-de" id="listMore">Afficher plus</button>' : '');
+    marquerListe();
     body.querySelectorAll('.lp-item').forEach(btn=>{
       btn.onclick = ()=>{
-        const x = shown[Number(btn.dataset.i)];
-        if(!side.pinned && !isPhone()) closeSide(); // désancré : le volet s'efface après usage
-        openProjet(x.p.id);
-        focusOn(x.p.lat, x.p.lng, 15);
+        if(!side.pinned && !isPhone()) closeSide();                  // désancré : le volet s'efface après usage
+        openProjet(btn.dataset.id);
+        focusOn(fiche.p.lat, fiche.p.lng, 15);
       };
     });
     const more = document.getElementById('listMore');
     if(more) more.onclick = ()=>{ listShown += LIST_PAGE; renderList(); };
   }
+  function marquerListe(){ document.querySelectorAll('.lp-item').forEach(b=> b.setAttribute('aria-current', String(!!fiche.p && b.dataset.id === fiche.p.id))); } // le projet dont la fiche est ouverte
 
   // ---- Liens partageables : #projet=<identifiant>, #q=<recherche> et #annees=<début>-<fin> ----
   let currentShareId = null;
@@ -4583,6 +3655,7 @@
         try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(projects)); }catch(e){}
       }
       rebuildMarkers();
+      renderFiltersPanel();
       // Recherche saisie (ou ouverte par un lien) pendant le chargement : résultats mis à jour
       const sv = document.getElementById('search').value;
       if(sv) runSearch(sv);
@@ -4702,7 +3775,7 @@
     if(changed){
       rebuildMarkers();
       rebuildReferenceLayer();
-      if(isViewPanelOpen()){ renderCollectionsPanel(); renderFiltersPanel(); }
+      renderFiltersPanel();
     }
     return changed;
   }
@@ -4710,7 +3783,7 @@
   function setSyncStatus(text, kind){
     const el = document.getElementById('syncStatus');
     el.textContent = text;
-    el.className = 'sync-status' + (kind ? ' ' + kind : '');
+    el.className = 'etat' + (kind ? ' ' + kind : '');
     document.getElementById('panelBtn').classList.toggle('sync-error', kind === 'error');
   }
 
@@ -4751,14 +3824,15 @@
         throw await ghError(res);
       }
       const time = new Date().toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit'});
-      setSyncStatus(`Synchronisé à ${time} — ${projects.filter(p=>!p.seed).length} projet(s)` , 'ok');
+      setSyncStatus(`Synchronisé à ${time}, ${nb(projects.filter(p=>!p.seed).length, 'projet')}`, 'ok');
       if(manual){
         const n = projects.filter(p=>!p.seed).length;
-        if(mode === 'connect') showToast(`Connecté à ${syncConfig.repo} : ${n} projet(s).`);
-        else showToast(pushed ? 'Travail enregistré sur ' + syncConfig.repo + '.' : received ? 'Modifications d\'un autre appareil récupérées ; rien de plus à enregistrer.' : 'Déjà à jour : rien à enregistrer.');
+        if(mode === 'connect') showToast(`Connecté, ${nb(n, 'projet')}.`);
+        else showToast(pushed ? 'Synchronisé.' : received ? 'Modifications d\'un autre appareil récupérées ; rien de plus à enregistrer.' : 'Déjà à jour : rien à enregistrer.');
       }
     }catch(e){
       const offline = e.name === 'AbortError' || e.name === 'TypeError'; // délai dépassé ou réseau absent
+      if(!offline) deplier(accesPli, true);                          // jeton expiré ou refusé : le champ est là, prêt à recevoir le nouveau
       setSyncStatus(offline ? 'Hors ligne : les modifications sont conservées sur cet appareil et seront envoyées au retour du réseau.' : e.message, 'error');
       if(manual) showToast(offline ? 'Synchronisation impossible : réseau indisponible.' : e.message);
     }finally{
@@ -4774,6 +3848,14 @@
       document.getElementById('syncPath').value = syncConfig.path;
       document.getElementById('syncToken').value = syncConfig.token;
     }
+    majAcces();
+  }
+  function majAcces(){                                               // connecté : l'accès se replie, la publication apparaît
+    const oui = !!syncConfig;
+    ['syncActions', 'accesPli', 'pubSection'].forEach(id=>{ document.getElementById(id).hidden = !oui; });
+    document.getElementById('dupSection').hidden = !projects.some(p=> !p.seed);
+    document.getElementById('syncConnect').classList.toggle('plein', !oui);
+    deplier(accesPli, !oui || document.getElementById('syncStatus').classList.contains('error'));
     renderPublishPanel();
   }
 
@@ -4792,39 +3874,33 @@
     document.getElementById('pubRepo').value = guessPublicRepo();
     const sel = document.getElementById('pubCollection');
     const own = projects.filter(p=> !p.seed);
-    sel.innerHTML = `<option value="">Tout le relevé (${own.length})</option>` + collections.map(c=>{
+    sel.innerHTML = `<option value="">Tout le relevé, ${nb(own.length, 'projet')}</option>` + collections.map(c=>{
       const n = own.filter(p=> (p.collectionIds||[]).includes(c.id)).length;
-      return `<option value="${escapeHtml(c.id)}">Collection « ${escapeHtml(c.name)} » (${n})</option>`;
+      return `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}, ${nb(n, 'projet')}</option>`;
     }).join('');
-    const st = document.getElementById('pubStatus');
-    if(published && published.publishedAt){
-      const d = new Date(published.publishedAt).toLocaleString('fr-FR', {dateStyle:'long', timeStyle:'short'});
-      st.textContent = `Dernière publication : ${d} — ${published.projects.length} projet(s)${published.scope ? ', ' + published.scope : ''}.`;
-      st.className = 'sync-status ok';
-    }else{
-      st.textContent = 'Rien n\'a encore été publié.';
-      st.className = 'sync-status';
-    }
+    if(published && published.publishedAt) setPubStatus(`Publié le ${new Date(published.publishedAt).toLocaleString('fr-FR', {dateStyle: 'long', timeStyle: 'short'})}, ${nb(published.projects.length, 'projet')}`, 'ok');
+    else setPubStatus('Rien n\'a encore été publié.');
   }
 
   function setPubStatus(text, kind){
     const st = document.getElementById('pubStatus');
     st.textContent = text;
-    st.className = 'sync-status' + (kind ? ' ' + kind : '');
+    st.className = 'etat' + (kind ? ' ' + kind : '');
   }
 
+  const pubNotes = document.getElementById('pubNotes');
+  pubNotes.onclick = ()=> pubNotes.setAttribute('aria-checked', String(pubNotes.getAttribute('aria-checked') !== 'true'));
   document.getElementById('pubBtn').onclick = async ()=>{
-    if(!syncConfig){ setPubStatus('Configure d\'abord la synchronisation ci-dessus : le même jeton sert à publier.', 'error'); return; }
     const repo = document.getElementById('pubRepo').value.trim().replace(/^https?:\/\/github\.com\//, '').replace(/\/+$/, '');
     if(!/^[\w.-]+\/[\w.-]+$/.test(repo)){ setPubStatus('Dépôt public attendu au format propriétaire/nom, par ex. Ninjathune-Human/Archibase.', 'error'); return; }
     if(repo.toLowerCase() === syncConfig.repo.toLowerCase()){ setPubStatus('Le dépôt public doit être différent de ton dépôt privé.', 'error'); return; }
     const cid = document.getElementById('pubCollection').value;
-    const withNotes = document.getElementById('pubNotes').checked;
+    const withNotes = pubNotes.getAttribute('aria-checked') === 'true';
     const coll = cid ? collections.find(c=> c.id === cid) : null;
     const list = projects.filter(p=> !p.seed && (!cid || (p.collectionIds||[]).includes(cid)));
     if(!list.length){ setPubStatus('Rien à publier : aucun projet dans cette sélection.', 'error'); return; }
     const scope = coll ? `collection « ${coll.name} »` : 'tout le relevé';
-    if(!confirm(`Publier ${list.length} projet(s) (${scope}) sur ${repo} ?\n\nIls seront consultables par tout le monde${withNotes ? ', notes et commentaires compris' : ''}.`)) return;
+    if(!confirm(`Publier ${nb(list.length, 'projet')} (${scope}) sur ${repo} ?\n\nIls seront consultables par tout le monde${withNotes ? ', notes et commentaires compris' : ''}.`)) return;
 
     // Copie nettoyée : ni données internes, ni collections personnelles, ni notes privées (sauf choix contraire)
     const clean = list.map(p=>{
@@ -4834,14 +3910,14 @@
     });
     const payload = {v: 1, app: 'atlas-architecture', publishedAt: new Date().toISOString(), scope, projects: clean};
     const btn = document.getElementById('pubBtn');
-    btn.disabled = true;
+    occuper(btn, true);
     setPubStatus('Publication en cours…');
     try{
       const url = `https://api.github.com/repos/${repo}/contents/${PUBLISHED_PATH}`;
       const cur = await ghFetch(url, {method: 'GET'});
       if(!cur.ok && cur.status !== 404) throw await ghError(cur);
       const sha = cur.ok ? (await cur.json()).sha : null;
-      const body = {message: `Publication de la sélection (${list.length} projet(s))`, content: b64encode(JSON.stringify(payload))};
+      const body = {message: `Publication de la sélection (${nb(list.length, 'projet')})`, content: b64encode(JSON.stringify(payload))};
       if(sha) body.sha = sha;
       const res = await ghFetch(url, {method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
       if(res.status === 403 || res.status === 404){
@@ -4852,11 +3928,11 @@
       try{ localStorage.setItem(SYNC_KEY, JSON.stringify(syncConfig)); }catch(e){}
       published = payload;
       rebuildMarkers();
-      setPubStatus(`Publié : ${list.length} projet(s), ${scope}. Visible sur le site d'ici quelques minutes (jusqu'à une dizaine), le temps que GitHub Pages se mette à jour.`, 'ok');
+      setPubStatus(`${nb(list.length, 'projet publié', 'projets publiés')}. Le site se met à jour en quelques minutes.`, 'ok');
     }catch(e){
       setPubStatus(e.name === 'AbortError' || e.name === 'TypeError' ? 'Réseau indisponible : publication impossible.' : e.message, 'error');
     }finally{
-      btn.disabled = false;
+      occuper(btn, false);
     }
   };
 
@@ -4869,10 +3945,10 @@
     const path = document.getElementById('syncPath').value.trim() || 'atlas-data.json';
     if(!repo){ setSyncStatus('Saisis le nom de ton dépôt privé, au format propriétaire/nom.', 'error'); document.getElementById('syncRepo').focus(); return; }
     if(!/^[\w.-]+\/[\w.-]+$/.test(repo)){ setSyncStatus('Dépôt attendu au format propriétaire/nom, par ex. Ninjathune-Human/archibase-data.', 'error'); return; }
-    if(!token){ setSyncStatus('Colle ton jeton d\'accès dans le champ prévu.', 'error'); document.getElementById('syncToken').focus(); return; }
+    if(!token){ setSyncStatus('Saisis ton jeton.', 'error'); document.getElementById('syncToken').focus(); return; }
     syncConfig = {repo, token, path};
     const btn = document.getElementById('syncConnect');
-    btn.disabled = true;
+    occuper(btn, true);
     try{
       setSyncStatus('Vérification de l\'accès au dépôt…');
       const res = await ghFetch(`https://api.github.com/repos/${repo}`, {method: 'GET'});
@@ -4887,11 +3963,11 @@
       syncConfig = null;
       setSyncStatus(e.name === 'AbortError' || e.name === 'TypeError' ? 'Réseau indisponible : impossible de vérifier le dépôt.' : e.message, 'error');
     }finally{
-      btn.disabled = false;
+      occuper(btn, false);
+      majAcces();
     }
   }
   document.getElementById('syncNow').onclick = ()=>{
-    if(!syncConfig){ setSyncStatus('Commence par te connecter avec le dépôt et le jeton.', 'error'); return; }
     performSync(true, 'save');
   };
   document.getElementById('syncDisconnect').onclick = ()=>{
@@ -4901,7 +3977,8 @@
     clearTimeout(syncTimer);
     try{ localStorage.removeItem(SYNC_KEY); }catch(e){}
     document.getElementById('syncToken').value = '';
-    setSyncStatus('Non configurée : les données restent sur cet appareil.');
+    setSyncStatus('Les projets restent sur cet appareil.');
+    majAcces();
   };
 
   // Déclencheurs : retour sur l'app, retour du réseau, départ de l'app (envoi de ce qui est en attente)
@@ -4935,7 +4012,7 @@
       if(syncConfig) performSync(false);
     }catch(err){
       document.getElementById('map').innerHTML =
-        '<div style="color:#EDEDEA;font-family:IBM Plex Mono,monospace;padding:40px;text-align:center;">'
+        '<div style="color:#EDEDEA;padding:40px;text-align:center;">'
         + "Le chargement de la carte a échoué (ressource externe indisponible dans cet environnement). "
         + "Essayez d'ouvrir ce fichier directement dans un navigateur plutôt que dans cet aperçu.<br><br>"
         + '<span style="opacity:0.6;font-size:11px;">' + escapeHtml(String(err && err.message || err)) + '</span></div>';

@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.22.0
+### Changé
+- Volet au même dessin sombre que la carte et la fiche : liste, import, données et formulaire. Sur ordinateur et iPad, il prolonge la barre et la fiche ; sur iPhone, il reste une feuille.
+- Filtres réunis en une seule section (statut, typologie, collections). On touche ce que l'on veut voir ; sans choix, tout est montré. Les boutons « Tout sélectionner » et « Tout désélectionner » n'ont plus lieu d'être.
+- Liste : le projet dont la fiche est ouverte est signalé, les projets visités portent le même signe que sur la carte.
+- Import : un seul champ pour chercher par architecte, lieu ou année, Entrée lance la recherche, les fautes de frappe dans les noms d'architectes sont tolérées. Vignettes demandées en 250 px.
+- Formulaire sur une seule page, sans onglets, avec toutes les photos ensemble (la première illustre le projet). Entrée ajoute une photo, un plan, un commentaire ou une collection ; ce qui est saisi sans « Ajouter » est gardé à l'enregistrement.
+- Nouveau projet : tous les champs sont proposés et enregistrés dès la création, y compris la ville et la typologie.
+- Données : une fois connecté, l'accès GitHub se replie ; il se rouvre si le jeton est refusé. La publication n'apparaît que si la synchronisation est active.
+
+### Corrigé
+- Une typologie absente de la liste n'est plus effacée en enregistrant le projet.
+- Les compteurs des filtres se mettent à jour quand la sélection publiée arrive.
+
+### Retiré
+- Liens externes, « Visité » et bannière photo du formulaire : ils sont dans la fiche.
+
 ## 1.21.2
 ### Corrigé
 - Import par architecte, lieu ou année, et import d'un fichier `.json` : les projets étaient enregistrés, mais l'app annonçait un échec et la carte ne les montrait qu'au rechargement (depuis la 1.20.0).
