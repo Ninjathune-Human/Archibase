@@ -287,6 +287,7 @@
   #fVues::-webkit-scrollbar, #vnPhotos::-webkit-scrollbar{display:none;}
   #fRail{position:relative; height:100%;}
   .vue{position:absolute; left:0; bottom:0; width:calc(var(--vue-h) * 1.5); height:var(--vue-h); padding:0; border:0; background:#262626; color:var(--clair); overflow:hidden; transform-origin:0 100%; cursor:pointer; will-change:transform;}
+  .vue.vide, .vignette.vide{background:#1E1E1E url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 3 2' preserveAspectRatio='none'%3E%3Cpath d='M0 0 3 2M3 0 0 2' stroke='%23555' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") 0 0 / 100% 100%;} /* sans photo : les diagonales du vide, comme sur un plan */
   .vue:active{scale:none !important;}
   .vue img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0; transition:opacity var(--duration-medium);}
   .vue img.la{opacity:1;}
@@ -672,7 +673,7 @@
           <button class="cmd texte" id="newCollectionAdd" type="button">Créer</button>
         </div>
       </div>
-      <button type="button" class="bascule" id="refToggleBtn" role="switch" aria-checked="false" disabled title="Bâtiments d'architectes issus de Wikidata : les points gris de la carte"><span id="refToggleLabel">Base de référence</span><i></i></button>
+      <button type="button" class="bascule" id="refToggleBtn" role="switch" aria-checked="false" disabled title="Bâtiments d'architectes issus de Wikidata et du ministère de la Culture : les points gris de la carte"><span id="refToggleLabel">Base de référence</span><i></i></button>
       <div class="liste-tete">
         <span id="listCount" aria-live="polite"></span>
         <select class="cmd choix" id="listSort" aria-label="Trier">
@@ -732,6 +733,11 @@
           <p class="note">Crée un dépôt privé sur GitHub, puis un jeton limité à ce dépôt, avec la permission « Contents : Read and write ». Utilise les mêmes sur chacun de tes appareils. Le jeton ne quitte pas l'appareil : évite les appareils partagés.</p>
           <div class="actions"><button class="cmd texte" id="syncConnect" type="submit">Se connecter</button></div>
         </form>
+      </section>
+      <section id="corrSection" hidden>
+        <h2>Corrections</h2>
+        <p class="etat" id="corrEtat"></p>
+        <div class="actions"><button class="cmd texte" id="corrBtn" type="button" title="Ce que tu as modifié toi-même ne change pas.">Appliquer les corrections</button></div>
       </section>
       <section id="pubSection" hidden>
         <h2>Publication</h2>
@@ -2070,7 +2076,7 @@
     fMenu.innerHTML = [
       p.notes ? propos(p.notes) : '', ...(p.comments || []).map(c=> propos(c.text, c.date)),
       ...(p.plans || []).map(x=> lien(x.url, x.label || 'Document')),
-      lien('', 'PSS-archi', 'fPss'), lien('', 'archINFORM', 'fAi'),    // montrés si le bâtiment y a une page
+      lien('', 'Label du ministère de la Culture', 'fAcr'), lien('', 'PSS-archi', 'fPss'), lien('', 'archINFORM', 'fAi'), // montrés si le bâtiment y a une page
       lien(archwebUrl(p.title || ''), 'Plans sur Archweb', 'fArchweb'),
       lien('https://structurae.net/en/search?query=' + encodeURIComponent(p.title || ''), 'Structurae'),
       p.source && !(wd && /wikidata\.org/.test(p.source)) ? lien(p.source, sourceLabel(p.source)) : '', wd ? lien(wd, 'Wikidata') : '',
@@ -2081,7 +2087,7 @@
     agir('fPartager', ()=> shareProject(p.title || 'Atlas')); agir('fModifier', modifier);
     fMenu.hidden = false; fPlus.setAttribute('aria-expanded', 'true');
     fMenu.scrollTop = p.notes || (p.comments || []).length ? 0 : fMenu.scrollHeight;
-    showExtLinks(p, document.getElementById('fPss'), document.getElementById('fAi'));
+    showExtLinks(p);
     showArchweb(p, document.getElementById('fArchweb'));
   };
   document.addEventListener('pointerdown', (e)=>{ if(!fMenu.hidden && !e.target.closest('#fMenu, #fPlus')) fermerMenu(); });
@@ -2109,7 +2115,7 @@
     places = [];
     vues = fiche.oeuvres.map(({p}, i)=>{
       const b = document.createElement('button'), n = photosDe(p).length;
-      b.type = 'button'; b.className = 'vue';
+      b.type = 'button'; b.className = n ? 'vue' : 'vue vide';
       b.innerHTML = (n > 1 ? `<span class="nb plaque">${n} photos</span>` : '') + '<span class="vu plaque" hidden><i class="signe"></i><b>Visité</b></span>';
       b.onclick = ()=> i === fiche.sel ? agrandir() : choisirOeuvre(i);
       return b;
@@ -2121,7 +2127,7 @@
     if(!u || +(v.dataset.w || 0) >= w) return;
     v.dataset.w = w;
     const im = new Image(); im.alt = ''; im.decoding = 'async';
-    im.onload = ()=> requestAnimationFrame(()=> im.classList.add('la')); im.onerror = ()=> im.remove();
+    im.onload = ()=> requestAnimationFrame(()=> im.classList.add('la')); im.onerror = ()=>{ im.remove(); v.classList.add('vide'); };
     im.src = u; v.lastElementChild.before(im);
   }
   function disposer(anime){                                          // place de chaque photo ; la choisie est ramenée au milieu
@@ -2230,12 +2236,15 @@
   visionneuse.addEventListener('keydown', (e)=>{ const d = {ArrowLeft: -1, ArrowRight: 1}[e.key]; if(d){ e.preventDefault(); passerPhoto(d); } });
   document.getElementById('vnFermer').onclick = ()=> visionneuse.close();
 
-  // ---- Liens externes : PSS-archi (Wikidata P1838), archINFORM (P5383), recherche de plans sur Archweb ----
+  // ---- Liens externes : label du ministère de la Culture, PSS-archi (Wikidata P1838), archINFORM (P5383), recherche de plans sur Archweb ----
   // Identifiants lus dans la base de référence, sinon demandés à Wikidata une seule fois par bâtiment.
   // Rien n'est enregistré dans les fiches : pas de modification, donc pas de synchronisation déclenchée.
-  const extCache = new Map(); // identifiant Wikidata → {pss, ai} ('' = aucun)
-  const pssUrl = (id)=> 'https://www.pss-archi.eu/immeubles/' + encodeURIComponent(id) + '.html';
-  const aiUrl = (id)=> 'https://fra.archinform.net/projekte/' + encodeURIComponent(id) + '.htm';
+  const extCache = new Map(); // identifiant Wikidata → {pss, ai, acr} (vide = aucun)
+  const EXT = {
+    pss: ['fPss', (id)=> 'https://www.pss-archi.eu/immeubles/' + encodeURIComponent(id) + '.html'],
+    ai: ['fAi', (id)=> 'https://fra.archinform.net/projekte/' + encodeURIComponent(id) + '.htm'],
+    acr: ['fAcr', (id)=> 'https://pop.culture.gouv.fr/notice/merimee/' + encodeURIComponent(id)],
+  };
   const archwebUrl = (title)=> 'https://www.archweb.com/fr/?s=' + encodeURIComponent(title);
   async function extIdsFor(p){
     const qids = [p.wikidataId, ...(p.altWikidataIds || [])].filter(q=> /^Q\d+$/.test(q || ''));
@@ -2248,21 +2257,14 @@
         }catch(e){ continue; } // réseau indisponible : on réessaiera à la prochaine ouverture
       }
       const v = extCache.get(q);
-      if(v.pss || v.ai) return v;
+      if(v.pss || v.ai || v.acr) return v;
     }
-    return {pss: '', ai: ''};
+    return {};
   }
-  function setExtLinks(ids, pssEl, aiEl){
-    [[pssEl, ids.pss, pssUrl], [aiEl, ids.ai, aiUrl]].forEach(([el, id, url])=>{
-      if(!el) return;
-      if(id){ el.href = url(id); el.style.display = ''; } else { el.removeAttribute('href'); el.style.display = 'none'; }
-    });
-  }
-  async function showExtLinks(p, pssEl, aiEl){
-    setExtLinks({pss: '', ai: ''}, pssEl, aiEl);
+  async function showExtLinks(p){
     const ids = await extIdsFor(p);
     if(currentShareId !== p.id) return; // fiche fermée ou changée entre-temps
-    setExtLinks(ids, pssEl, aiEl);
+    Object.entries(EXT).forEach(([k, [el, url]])=>{ const a = document.getElementById(el); if(a && ids[k]){ a.href = url(ids[k]); a.style.display = ''; } });
   }
 
   // Archweb : recherche par architecte (puis par mot distinctif du nom), puis rapprochement local des titres.
@@ -2546,7 +2548,7 @@
     if(ferme || (!n && !autres)){ searchResults.classList.remove('show'); return; }
     const rang = (o, k)=> `
       <button type="button" class="ligne" data-k="${k}">
-        <img class="vignette" src="${escapeHtml(thumbUrl(o.p.image))}" alt="" onerror="this.style.visibility='hidden'" />
+        <img class="vignette" src="${escapeHtml(thumbUrl(o.p.image))}" alt="" onerror="this.outerHTML='<span class=&quot;vignette vide&quot;></span>'" />
         <span class="textes"><b>${escapeHtml(majuscule(o.p.title))}</b><small>${escapeHtml([o.p.architect, o.kind === 'ref' ? o.p.year : o.p.city].filter(Boolean).join(', '))}</small></span>
       </button>`;
     const l = [...hits.map(p=> ({p})), ...(autres || [])];
@@ -2682,7 +2684,7 @@
     wdResultsList.innerHTML = wdItems.map((it, i)=> `
       <label class="ligne">
         <input type="checkbox" data-i="${i}" />
-        <img class="vignette" src="${escapeHtml(thumbUrl(it.image))}" alt="" loading="lazy" onerror="this.style.visibility='hidden'" />
+        <img class="vignette" src="${escapeHtml(thumbUrl(it.image))}" alt="" loading="lazy" onerror="this.outerHTML='<span class=&quot;vignette vide&quot;></span>'" />
         <span class="textes"><b>${escapeHtml(majuscule(it.label))}</b><small>${escapeHtml([it.architectLabel, it.year, findExistingFor(it.qid, it.label, it.coord) && 'déjà dans ton relevé'].filter(Boolean).join(', '))}</small></span>
       </label>`).join('');
     wdResultsList.querySelectorAll('input').forEach(cb=>{ cb.onchange = ()=>{ const it = wdItems[+cb.dataset.i]; if(cb.checked) wdSelected.add(it); else wdSelected.delete(it); updateWdCount(); }; });
@@ -2956,7 +2958,7 @@
   };
 
   // ---- Base de référence (data/reference.json, reconstruite chaque semaine par GitHub Actions) ----
-  // Format compact : rows = [[qid, titre, architecte(s), année, lat, lng, fichier Commons], …]
+  // Format compact : rows = [[qid, titre, architecte(s), année, lat, lng, fichier Commons, PSS, archINFORM, label], …]
   const REF_VISIBLE_KEY = 'wa-atlas-base';   // affichée par défaut : c'est elle qui dessine la carte
   let refRows = null;
   let refIndex = null;
@@ -3080,7 +3082,7 @@
       if(!data || !Array.isArray(data.rows)) throw new Error('format');
       refRows = data.rows;
       refIndex = refRows.map(r=> norm(r[1] + ' ' + r[2]));
-      refRows.forEach(r=>{ if(r.length > 8) extCache.set('Q' + r[0], {pss: r[7] || '', ai: r[8] || ''}); }); // base construite avec P1838 et P5383
+      refRows.forEach(r=>{ if(r.length > 8) extCache.set('Q' + r[0], {pss: r[7], ai: r[8], acr: r[9]}); });
       btn.disabled = false;
       updateRefToggle();
       preparerBase();
@@ -3168,8 +3170,7 @@
     return ['architect','year','city','address','typology','source','notes','image','wikidataId'].filter(k=> p[k]).length
       + (p.images||[]).length + (p.plans||[]).length + (p.comments||[]).length + (p.collectionIds||[]).length;
   }
-  function mergeGroup(g){
-    const keep = g.slice().sort((a,b)=> richness(b) - richness(a) || (b.updatedAt||0) - (a.updatedAt||0))[0];
+  function mergeGroup(g, keep = g.slice().sort((a,b)=> richness(b) - richness(a) || (b.updatedAt||0) - (a.updatedAt||0))[0]){
     const uniq = (arr, key)=>{ const m = new Map(); arr.forEach(x=>{ const k = key(x); if(!m.has(k)) m.set(k, x); }); return [...m.values()]; };
     g.forEach(o=>{
       if(o === keep) return;
@@ -3273,6 +3274,56 @@
     // 2. Projets superposés restants : à vérifier une par une
     if(findSuspectGroups().length){ renderSuspects(); return; }
     if(!groups.length) showToast('Aucun doublon trouvé.');
+  };
+
+  // ---- Corrections relues (data/corrections.json) ----
+  // Une valeur n'est remplacée que si le projet porte encore l'ancienne ; un projet visité ou commenté n'est jamais retiré.
+  let corrections = null;
+  function corriger(essai){                                          // essai : compte les projets concernés, sans rien changer
+    const C = corrections, parWd = new Map(), touches = new Set(), retires = new Set();
+    projects.forEach(p=>{ if(!p.seed) wdIds(p).forEach(q=> parWd.set(q, p)); });
+    const faire = (p, f)=>{ touches.add(p); if(!essai) f(); };
+    Object.entries(C.champs).forEach(([q, f])=>{
+      const p = parWd.get(q), k = p ? Object.keys(f).filter(x=> String(p[x] ?? '') === String(f[x][0])) : [];
+      if(k.length) faire(p, ()=> k.forEach(x=>{ p[x] = f[x][1]; }));
+    });
+    Object.entries(C.notes).forEach(([q, t])=>{
+      const p = parWd.get(q);
+      if(p && !(p.notes || '').includes(t)) faire(p, ()=>{ p.notes = [p.notes, t].filter(Boolean).join('\n'); });
+    });
+    C.masquer.forEach(([q, double])=>{                               // le point gris de la base passe sous le projet
+      const p = parWd.get(q);
+      if(p && !parWd.has(double)) faire(p, ()=>{ p.altWikidataIds = [...(p.altWikidataIds || []), double]; });
+    });
+    C.reunir.forEach(([q, double])=>{
+      const p = parWd.get(q), o = parWd.get(double);
+      if(p && o && p !== o) faire(o, ()=> mergeGroup([p, o], p).removed.forEach(id=> retires.add(id)));
+    });
+    C.retirer.forEach(q=>{
+      const p = parWd.get(q);
+      if(p && !p.visited && !(p.comments || []).length && !(p.plans || []).length) faire(p, ()=> retires.add(p.id));
+    });
+    if(touches.size) C.ajouter.forEach(x=>{
+      if(!parWd.has(x.wikidataId)) faire(x, ()=> projects.push({id: uid(), typology: '', address: '', image: '', images: [], plans: [], comments: [], collectionIds: [], notes: '', visited: false, ...x}));
+    });
+    projects = projects.filter(p=> !retires.has(p.id));
+    return touches.size;
+  }
+  async function proposerCorrections(){
+    try{ corrections = corrections || await fetchJson('data/corrections.json', {cache: 'no-cache'}, 25000); }catch(e){ return; } // hors ligne : on reproposera
+    const n = corriger(true);
+    document.getElementById('corrSection').hidden = !n;
+    document.getElementById('corrEtat').textContent = `${nb(n, 'projet')} à corriger : villes, années, noms, doublons.`;
+  }
+  document.getElementById('corrBtn').onclick = async ()=>{
+    const avant = JSON.stringify(projects), n = corriger();
+    const montrer = async ()=>{ await persist(); rebuildMarkers(); rebuildReferenceLayer(); proposerCorrections(); };
+    await montrer();
+    showToast(`${nb(n, 'projet corrigé', 'projets corrigés')}.`, 10000, {label: 'Annuler', run: ()=>{
+      projects = JSON.parse(avant);
+      projects.forEach(p=>{ delete tombstones.projects[p.id]; });    // rétablis : plus des suppressions à synchroniser
+      montrer();
+    }});
   };
 
   // ---- Bouton d'effacement dans les champs de saisie d'une ligne ----
@@ -3547,7 +3598,7 @@
     document.getElementById('listCount').textContent = items.length ? nb(items.length, 'projet') : 'Aucun projet';
     const body = document.getElementById('listBody');
     body.innerHTML = items.slice(0, listShown).map(({p})=> `<button type="button" class="ligne lp-item" data-id="${escapeHtml(p.id)}">
-        <img class="vignette" src="${escapeHtml(thumbUrl(p.image))}" alt="" loading="lazy" onerror="this.style.visibility='hidden'" />
+        <img class="vignette" src="${escapeHtml(thumbUrl(p.image))}" alt="" loading="lazy" onerror="this.outerHTML='<span class=&quot;vignette vide&quot;></span>'" />
         <span class="textes"><b>${escapeHtml(majuscule(p.title))}</b><small>${escapeHtml([p.architect, p.year, p.city].filter(Boolean).join(', '))}</small></span>
         ${p.visited ? '<i class="signe" role="img" aria-label="Visité" title="Visité"></i>' : ''}</button>`).join('')
       + (items.length > listShown ? '<button type="button" class="cmd texte plus-de" id="listMore">Afficher plus</button>' : '');
@@ -3849,6 +3900,7 @@
       document.getElementById('syncToken').value = syncConfig.token;
     }
     majAcces();
+    proposerCorrections();
   }
   function majAcces(){                                               // connecté : l'accès se replie, la publication apparaît
     const oui = !!syncConfig;

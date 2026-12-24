@@ -1,4 +1,4 @@
-name: Base de référence Wikidata
+name: Base de référence
 
 on:
   schedule:
@@ -15,7 +15,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 330   # ~92 000 bâtiments ≈ 1 h 30 à 2 h selon les pauses imposées par Wikidata
+    timeout-minutes: 330   # la durée dépend des pauses imposées par Wikidata
     steps:
       - uses: actions/checkout@v4
 
@@ -23,7 +23,7 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Construire la base depuis Wikidata
+      - name: Construire la base depuis Wikidata et la liste du label
         run: node data/build/build.mjs
 
       - name: Committer si les données ont changé

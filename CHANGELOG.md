@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.23.0
+### Ajouté
+- Base de référence : 111 695 bâtiments au lieu de 94 562. Les œuvres sans photo y entrent (villa Savoye, La Tourette, maison du Brésil), ainsi que 1 075 édifices du label « Architecture contemporaine remarquable » du ministère de la Culture. Leur notice s'ouvre depuis « Plus ».
+- Données : les corrections relues du relevé (villes, années, noms, doublons) s'appliquent en une fois et s'annulent. Ce qui a été modifié à la main ne change pas ; un projet visité n'est jamais retiré.
+
+### Changé
+- Années de la base : l'ouverture passe avant le début du projet, et une date connue seulement au siècle ou à la décennie n'est plus lue comme une année.
+- Une œuvre sans photo est dessinée par les diagonales du vide, dans la fiche et dans les listes.
+
 ## 1.22.0
 ### Changé
 - Volet au même dessin sombre que la carte et la fiche : liste, import, données et formulaire. Sur ordinateur et iPad, il prolonge la barre et la fiche ; sur iPhone, il reste une feuille.
