@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0B0B0B">
+<meta name="darkreader-lock">
 <title>Atlas, laboratoire Semis</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -82,19 +83,20 @@
   .maplibregl-ctrl-attrib a{color:var(--texte) !important;}
   .maplibregl-ctrl-attrib-button{filter:invert(1);}
 
-  /* Frise des années */
-  #annees{position:absolute; z-index:3; left:0; right:0; bottom:0; height:calc(var(--annees) + var(--bas)); background:var(--fond); touch-action:none;}
+  /* Frise des années. Bandeaux opaques à 99,6 % : tout à fait opaques, Chromium ne peint plus la bande symétrique en haut de la carte */
+  #annees{position:absolute; z-index:3; left:0; right:0; bottom:0; height:calc(var(--annees) + var(--bas)); background:rgb(11 11 11/.996); touch-action:none;}
   #annees svg{position:absolute; left:calc(16px + var(--bord-g)); top:8px; overflow:visible; pointer-events:none;}
   #annees text, #frise text{fill:var(--texte-2); font-size:13px; font-variant-numeric:tabular-nums;}
   #annees text.borne{fill:var(--texte); font-weight:500;}
   #plage{position:absolute; top:0; height:92px; cursor:grab;}
   #plage.tenue{cursor:grabbing;}
-  .poignee{position:absolute; top:28px; width:44px; height:64px; margin-left:-22px; padding:0; border:0; background:none; cursor:ew-resize; touch-action:none;}
-  .poignee::after{content:''; position:absolute; left:19.5px; top:21px; width:5px; height:33px; border-radius:2.5px; background:var(--texte);}
+  .poignee{position:absolute; top:28px; width:44px; height:64px; margin-left:-16px; padding:0; border:0; background:none; cursor:ew-resize; touch-action:none;}
+  .poignee::after{content:''; position:absolute; left:13.5px; top:21px; width:5px; height:33px; border-radius:2.5px; background:var(--texte);}
+  #fin{margin-left:-28px;} #fin::after{left:25.5px;}               /* zones de toucher vers l'extérieur de la période, sans dépasser de l'écran */
   .poignee:focus-visible{outline:none;} .poignee:focus-visible::after{outline:2px solid var(--texte); outline-offset:2px;}
 
   /* Fiche en frise */
-  #fiche{position:absolute; z-index:6; left:0; right:0; bottom:0; height:calc(var(--fiche) + var(--bas)); padding:0 calc(16px + var(--bord-d)) 0 calc(24px + var(--bord-g)); background:var(--bande); display:grid; grid-template-columns:344px minmax(0,1fr) var(--h); column-gap:24px;
+  #fiche{position:absolute; z-index:6; left:0; right:0; bottom:0; height:calc(var(--fiche) + var(--bas)); padding:0 calc(16px + var(--bord-d)) 0 calc(24px + var(--bord-g)); background:rgb(23 23 23/.996); display:grid; grid-template-columns:344px minmax(0,1fr) var(--h); column-gap:24px;
     translate:0 100%; visibility:hidden; transition:translate .36s var(--sortie), visibility 0s .36s;}
   #fiche.ouverte{translate:0 0; visibility:visible; transition:translate .36s var(--sortie), visibility 0s;}
   #cartouche{padding:16px 0; display:flex; flex-direction:column; min-height:0; height:var(--fiche);}
@@ -153,13 +155,14 @@
     #resultats{left:-36px; right:calc(-8px - var(--h));}
     #commandes{top:calc(12px + var(--haut)); right:12px;}
     #plus,#moins{display:none;}
+    .maplibregl-ctrl-attrib.maplibregl-compact{max-width:calc(100vw - 218px);}
     .avec-fiche #legende{display:none;}
     #fiche{padding:0; column-gap:0; grid-template-columns:minmax(0,1fr) auto;}
-    #frise{padding-top:16px;}
+    #frise{padding-top:12px;}
     #vues{scroll-snap-type:x mandatory;}
     .vue{scroll-snap-align:center; scroll-snap-stop:always; will-change:auto; border-radius:6px;}
-    #liens{display:none;} #axe{margin:8px 20px 0; width:calc(100% - 40px);}
-    #cartouche{padding:8px 0 12px 20px;} #titre{font-size:20px; -webkit-line-clamp:3; line-clamp:3;} #fermer{margin:8px 20px 0 8px;}
+    #liens{display:none;} #axe{height:52px; margin:6px 20px 0; width:calc(100% - 40px);}
+    #cartouche{padding:6px 0 12px 20px;} #titre{font-size:20px;} #titre.long{font-size:16px; line-height:1.25;} #auteur{margin-top:2px; -webkit-line-clamp:1; line-clamp:1;} #fermer{margin:6px 20px 0 8px;}
     #actions{margin-right:calc(-8px - var(--h));} #menu{left:20px; bottom:calc(var(--bas) + 12px + var(--h) + 8px);}
   }
   /* Téléphone à l'horizontale */
@@ -359,7 +362,7 @@ function OUVRIER(O){
     const petit = PETIT.matches, bas = !petit && H < 560;
     hAnnees = petit || bas ? 104 : 132;
     hVue = petit ? Math.round(borne(H * .225, 112, 190)) : bas ? 76 : 176;
-    hFiche = hVue + (petit ? 252 : MOYEN.matches ? 300 : 144);
+    hFiche = hVue + (petit ? 212 : MOYEN.matches ? 300 : 144);
     racine.setProperty('--annees', hAnnees + 'px'); racine.setProperty('--fiche', hFiche + 'px'); racine.setProperty('--vue-h', hVue + 'px');
     racine.setProperty('--dessous', (etat.o ? hFiche + surBas : hAnnees + surBas) + 'px');
   }
@@ -407,14 +410,15 @@ function OUVRIER(O){
   const nouveauJeu = ({nB, xy, an})=> ({nB, xy, an, n: xy.length / 2, trames: new Map(), sansDate: (()=>{ let i = nB; while(i && !an[i - 1]) i--; return i; })()});
 
   // ---------------------------------------------------------------- Carte
-  const N0 = 8 * Math.round(Math.max(L, 1.15 * (H - hAnnees)) / 5.6 / 8), ZB = Math.log2(N0 * 5.6 / 512);   // au zoom ZB, un point tous les 5,6 px
+  // Au zoom ZB, un point tous les PAS pixels. Téléphone : trame plus fine, et le monde entier tient un niveau au-dessous
+  const PAS = PETIT.matches ? 4.7 : 5.6, N0 = 8 * Math.round((PETIT.matches ? 2 * L : Math.max(L, 1.15 * (H - hAnnees))) / PAS / 8), ZB = Math.log2(N0 * PAS / 512);
   const Z_EXACT = 9.6, L1 = Math.ceil(Z_EXACT + .7 - ZB) + 1;
   const cran = (z = map.getZoom())=>{ const k = borne(Math.floor(z - ZB), -2, L1 - 1), f = z - ZB - k; return {z, k, f, g: lisse(.25, .85, f)}; };
 
   // Cadrage : jamais plus petit que le monde, jamais au-delà des latitudes utiles, bandeau du bas compris
   function contraindre(c, z){
     z = Math.max(z, Math.log2(L / 512)); const W = 512 * 2 ** z;
-    const a = HAUT + H / 2 / W, b = BAS - (H / 2 - margeBas) / W, y = a > b ? (HAUT + BAS) / 2 + (margeBas / 2) / W : borne(O.my(borne(c.lat, -85, 85)), a, b);
+    const haut = PETIT.matches ? 64 : 0, a = HAUT + (H / 2 - haut) / W, b = BAS - (H / 2 - margeBas) / W, y = a > b ? (HAUT + BAS) / 2 + (margeBas - haut) / 2 / W : borne(O.my(borne(c.lat, -85, 85)), a, b);
     return {center: new maplibregl.LngLat(c.lng, latDe(y)), zoom: z};
   }
   const latDe = y=> Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180 / Math.PI;
@@ -454,7 +458,7 @@ function OUVRIER(O){
   ];
 
   const map = new maplibregl.Map({
-    container: 'carte', style: STYLE, transformConstrain: contraindre, minZoom: -2, maxZoom: 18.5, pixelRatio: Math.min(devicePixelRatio, 2),
+    container: 'carte', style: STYLE, transformConstrain: contraindre, minZoom: -2, maxZoom: 18.5, pixelRatio: Math.min(devicePixelRatio, 3),
     center: vueOk ? [vue[2], vue[1]] : [PETIT.matches ? 12 : 8, 25], zoom: vueOk ? vue[0] : ZB,
     dragRotate: false, pitchWithRotate: false, touchPitch: false, attributionControl: {compact: true}, fadeDuration: 200,
     locale: {'AttributionControl.ToggleAttribution': 'Sources de la carte'}
@@ -472,13 +476,13 @@ function OUVRIER(O){
 
   // ---------------------------------------------------------------- Semis : la carte dessinée par ses points
   const VS = {
-    terres: `uniform ivec4 u_grille; uniform sampler2D u_terres; uniform float u_lod;
+    terres: `uniform ivec4 u_grille; uniform sampler2D u_terres; uniform float u_lod, u_rayon;
       void main(){
         float j = float(u_grille.x + gl_VertexID / u_grille.y) + u_ci.y;
         float i = floor(u_ci.x + float(u_grille.z) - j * .5) + float(gl_VertexID % u_grille.y);
         vec2 m = vec2(fract((i + j * .5) / u_n), j * ${O.H} / u_n);
         float t = m.y < 0. || m.y > 1. ? 0. : textureLod(u_terres, m, u_lod).r;
-        float r = .62 * (mod(i, 2.) == 0. && mod(j, 2.) == 0. ? 1. : u_g) * smoothstep(.3, .6, t);
+        float r = u_rayon * (mod(i, 2.) == 0. && mod(j, 2.) == 0. ? 1. : u_g) * smoothstep(.3, .6, t);
         placer(vec2(i, j), r); v_c = vec4(vec3(u_ton), 1.) * u_alpha;
       }`,
     trame: `in vec2 a_ij; in vec4 a_rc; uniform float u_ech, u_nait;
@@ -566,12 +570,12 @@ function OUVRIER(O){
         gl.drawArrays(gl.POINTS, 0, tampon.n);
       };
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.DEPTH_TEST);
-      const aTerres = 1 - lisse(4.8, 6.2, z), aTrame = 1 - lisse(Z_EXACT, Z_EXACT + .7, z), aExact = lisse(Z_EXACT - .1, Z_EXACT + .6, z), grossi = 1 + .45 * lisse(4, 9.5, z);
+      const aTerres = 1 - lisse(4.8, 6.2, z), aTrame = 1 - lisse(Z_EXACT, Z_EXACT + .7, z), aExact = lisse(Z_EXACT - .1, Z_EXACT + .6, z), grossi = PAS / 5.6 + (1.45 - PAS / 5.6) * lisse(4, 9.5, z);
       if(this.tex && aTerres > 0){
         const ni = Math.ceil(w / pas) + 4, nj = Math.ceil(h / pas / O.H) + 4;
         poser('terres', {vao: T.vide.vao, n: ni * nj}, aTerres, u=>{
           gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex); gl.uniform1i(u('u_terres'), 0); gl.uniform1f(u('u_lod'), Math.max(0, Math.log2(2048 / N) - 1));
-          gl.uniform4i(u('u_grille'), -Math.ceil(nj / 2), ni, -Math.ceil(ni / 2), 0); gl.uniform1f(u('u_ton'), etat.o ? .22 : .27);
+          gl.uniform4i(u('u_grille'), -Math.ceil(nj / 2), ni, -Math.ceil(ni / 2), 0); gl.uniform1f(u('u_ton'), (etat.o ? .38 : .44) - .14 * lisse(2, 4.2, z)); gl.uniform1f(u('u_rayon'), PETIT.matches ? .92 : 1);
         });
       }
       let anime = false;
@@ -610,9 +614,9 @@ function OUVRIER(O){
     if(fiche){ for(const o of mes) if(dansPeriode(o)) nb[cel[nB + o.i]]++; for(const o of etat.oeuvres) (o.mien ? nm : eux)[cel[o.mien ? nB + o.i : o.i]]++; }
     else for(const o of mes) if(dansPeriode(o)) nm[cel[nB + o.i]]++;
     for(let c = 0; c < t.nc; c++){
-      if(nm[c]){ rc[2 * c] = rayonRouge(nm[c], fiche ? 2.1 : 1.75); rc[2 * c + 1] = 2; }
-      else if(fiche && eux[c]){ rc[2 * c] = rayonRouge(eux[c], 1.9); rc[2 * c + 1] = .95; }
-      else if(nb[c]){ const v = Math.min(1.1, log(nb[c]) / LOG[260]); rc[2 * c] = .85 + 1.85 * v; rc[2 * c + 1] = fiche ? .27 + .25 * v : .36 + .48 * v; }
+      if(nm[c]){ rc[2 * c] = rayonRouge(nm[c], fiche ? 2.5 : 2.1); rc[2 * c + 1] = 2; }
+      else if(fiche && eux[c]){ rc[2 * c] = rayonRouge(eux[c], 2.2); rc[2 * c + 1] = .95; }
+      else if(nb[c]){ const v = Math.min(1.1, log(nb[c]) / LOG[260]); rc[2 * c] = 1.3 + 1.5 * v; rc[2 * c + 1] = fiche ? .5 + .22 * v : .64 + .36 * v; }
     }
     return rc;
   }
@@ -812,7 +816,7 @@ function OUVRIER(O){
     const o = etat.oeuvres[i]; if(!o) return;
     if(!mode && i === etat.sel) return;
     etat.sel = i; etat.o = o; fermerMenu();
-    $('titre').textContent = maj(o.titre); $('auteur').textContent = [o.archi, o.annee || ''].filter(Boolean).join(', '); $('lieu').textContent = o.lieu || '';
+    $('titre').textContent = maj(o.titre); $('titre').classList.remove('long'); $('titre').classList.toggle('long', $('titre').scrollHeight > $('titre').clientHeight + 2); $('auteur').textContent = [o.archi, o.annee || ''].filter(Boolean).join(', '); $('lieu').textContent = o.lieu || '';
     $('itineraire').href = /iPhone|iPad|Macintosh/.test(navigator.userAgent) ? `https://maps.apple.com/?q=${encodeURIComponent(o.titre)}&ll=${o.lat},${o.lng}` : `https://www.google.com/maps/search/?api=1&query=${o.lat},${o.lng}`;
     $('visite').hidden = !o.mien; $('visite').setAttribute('aria-checked', String(!!o.visite));
     repere.setLngLat([o.lng, o.lat]).addTo(map); repereEl.lastChild.textContent = maj(o.titre); repereEl.lastChild.hidden = PETIT.matches; orienter();
@@ -852,7 +856,7 @@ function OUVRIER(O){
   // Ordinateur et tablette : la photo choisie est grande, les autres petites, un trait relie chacune à son année.
   // Téléphone : un carrousel, la photo du milieu est la photo choisie.
   const PETITE = .375, ECART = 8; let vues = [], pos = [], animF = 0;
-  const photo = (o, w)=> !o.image ? '' : o.mien ? (/Special:FilePath\//.test(o.image) ? o.image.split('?')[0] + '?width=' + w : o.image) : 'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(o.image) + '?width=' + w;
+  const photo = (o, w)=> !o.image ? '' : o.mien ? (/Special:FilePath\//.test(o.image) ? o.image.split('?')[0] + '?width=' + w : o.image).replace(/^http:/, 'https:') : 'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(o.image) + '?width=' + w;
   function batirFrise(){
     const r = $('rail'); r.replaceChildren(); pos = [];
     vues = etat.oeuvres.map((o, i)=>{
@@ -920,7 +924,7 @@ function OUVRIER(O){
     if(!l.length){ $('axe').innerHTML = ''; return voir(); }
     let a = l[0].annee - 2, b = l[l.length - 1].annee + 2; if(b - a < 24){ const m = (a + b) / 2; a = Math.floor(m - 12); b = Math.ceil(m + 12); }
     const x = v=> (v - a) / (b - a) * W, pile = new Map(); l.forEach(o=> pile.set(o.annee, [...(pile.get(o.annee) || []), o]));
-    const haute = Math.max(...[...pile.values()].map(p=> p.length)), p = Math.min(8, 40 / haute, Math.max(3, W / (b - a))), c = p * .75, y0 = 42.5, dd = {gris: '', mien: '', la: ''}, rangDe = new Map();
+    const haute = Math.max(...[...pile.values()].map(p=> p.length)), hP = PETIT.matches ? 30 : 40, p = Math.min(8, hP / haute, Math.max(3, W / (b - a))), c = p * .75, y0 = hP + 2.5, dd = {gris: '', mien: '', la: ''}, rangDe = new Map();
     // L'œuvre choisie est en bas de sa colonne, contre l'axe
     pile.forEach((os, an)=> os.sort((u, v)=> (v === etat.o) - (u === etat.o) || (v.mien ? 1 : 0) - (u.mien ? 1 : 0)).forEach((o, k)=>{ rangDe.set(o, os.length); dd[o === etat.o ? 'la' : o.mien ? 'mien' : 'gris'] += `M${(x(an) - c / 2).toFixed(1)} ${(y0 - 1.5 - k * p).toFixed(1)}h${c.toFixed(1)}v${-c.toFixed(1)}h${-c.toFixed(1)}z`; }));
     const pasT = [1, 2, 5, 10, 20, 50, 100].find(t=> t / (b - a) * W >= 72) || 100; let tx = '';
