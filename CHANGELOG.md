@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.21.0
+### Ajouté
+- Fiche en frise : un bandeau au bas de la carte montre l'œuvre choisie parmi toutes celles de son architecte, dans mon relevé et dans la base de référence, chacune reliée à son année. Sur iPhone, un carrousel : la photo arrêtée au milieu est l'œuvre choisie.
+- La carte suit la fiche : les œuvres de l'architecte ressortent, en rouge (relevé) ou en blanc (base), le reste s'efface.
+- Photo en grand, avec toutes celles du projet.
+- « Visité » se change directement dans la fiche.
+- La recherche propose aussi les bâtiments de la base de référence.
+
+### Changé
+- Toucher un résultat de recherche ouvre sa fiche ; Entrée aussi, s'il n'y en a qu'un.
+- Sur ordinateur et iPad, la liste reste ouverte à côté de la fiche ; sur iPhone, elle revient quand la fiche se ferme.
+- Notes, commentaires, plans, liens, partage et modification sont réunis dans « Plus ».
+- « Ajouter » répond tout de suite ; l'adresse se complète ensuite.
+
+### Corrigé
+- Un projet absent du relevé mais présent dans la base n'est plus annoncé comme introuvable.
+- Barre du haut sur une seule ligne quand le volet est ouvert sur un écran étroit.
+
 ## 1.20.0
 ### Ajouté
 - Carte « Semis » : le planisphère est dessiné par ses points. Chaque point grossit avec le nombre de bâtiments de la base de référence qu'il réunit et devient rouge s'il contient un projet du relevé. En zoomant, la trame se précise sans rupture jusqu'à l'adresse exacte de chaque bâtiment ; un anneau clair marque les projets visités.

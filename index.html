@@ -60,7 +60,7 @@
   #sidePanel{color-scheme:light;} /* surfaces « papier » : contrôles natifs clairs */
   html{-webkit-tap-highlight-color:transparent; -webkit-text-size-adjust:100%;}
   html, body{overscroll-behavior:none;}
-  #listPanel .pj-scroll, #importPanel .wd-body, #syncPanel .wd-body, #modal, #modal .m-body, #pubViewBody, #searchResults{overscroll-behavior:contain;}
+  #listPanel .pj-scroll, #importPanel .wd-body, #syncPanel .wd-body, #modal, #modal .m-body, #searchResults{overscroll-behavior:contain;}
   button, a, [role="button"], label, select, summary{touch-action:manipulation;}
   button, [role="button"], .ext-link, .filter-chip, .sp-seg, .wd-tab, .m-tab{-webkit-user-select:none; user-select:none; -webkit-touch-callout:none;}
   /* Appui : réponse immédiate. La propriété « scale » se compose avec les « transform » de positionnement existants. */
@@ -70,7 +70,7 @@
   @media (pointer: coarse){ input, textarea, select{font-size:16px !important;} }
   /* Typographie : chiffres alignés sur les compteurs, titres équilibrés sur plusieurs lignes */
   #searchCount, .sp-count, .fs-summary, .cr-count, #refToggleLabel, .collection-row .cr-count, .dup-meta{font-variant-numeric:tabular-nums;}
-  h1, h2, h3, .pv-title, .vp-title, .pub-title, #modalTitle{text-wrap:balance;}
+  h1, h2, h3, .vp-title, .pub-title, #modalTitle{text-wrap:balance;}
   *{box-sizing:border-box;}
   html,body{height:100%;margin:0;}
   body{
@@ -89,7 +89,7 @@
   /* Mouvement réduit : seuls les effets décoratifs de l'interface sont coupés.
      La carte garde ses déplacements animés, qui aident à se repérer. */
   @media (prefers-reduced-motion: reduce){
-    #sidePanel, #map, #topbar, #annees, .fs-chevron, .btn-primary, .locate-btn .ico, .ln-dot, .ext-link, #toast, .maplibregl-ctrl-bottom-right{
+    #sidePanel, #map, #topbar, #annees, #fiche, #visionneuse, .vue img, .fs-chevron, .btn-primary, .locate-btn .ico, .ln-dot, .ext-link, #toast, .maplibregl-ctrl-bottom-right{
       transition:none !important; animation:none !important;
     }
     .btn-primary:hover{transform:none !important;}
@@ -100,9 +100,12 @@
     --cmd-h:36px; --cmd-r:10px; --cmd-pad:13.21px; --cmd-fond:#232323; --champ:#050505; --filet:#414141; --axe:#5C5C5A; --surface:#171717;
     --clair:#F4F4F2; --clair-2:#B4B4B0; --rouge-carte:#FF4A3D;
     --annees:132px; --bas:env(safe-area-inset-bottom, 0px);
+    --fiche:320px; --vue-h:176px; --dessous:calc(var(--annees) + var(--bas)); /* ce qui recouvre le bas de la carte : la frise des années, ou la fiche */
   }
+  body.avec-fiche{--dessous:calc(var(--fiche) + var(--bas));}
   @media (pointer: coarse){ :root{--cmd-h:44px; --cmd-r:12px; --cmd-pad:13.48px;} }
   @media (max-width: 600px), (max-height: 559px){ :root{--annees:104px;} }
+  @media (max-height: 559px){ body.avec-fiche #legend, body.avec-fiche .map-ctrls{display:none;} } /* iPhone à l'horizontale : la fiche prend leur place */
   #map{position:absolute; inset:0; background:var(--map-bg);}
   #map canvas:focus-visible{outline:none;}
   .cmd, #addBtn, #panelBtn{
@@ -113,6 +116,9 @@
   }
   .cmd::before, #addBtn::before, #panelBtn::before{content:''; position:absolute; inset:min(0px, (var(--cmd-h) - 44px) / 2);}
   .cmd.texte{padding:0 var(--cmd-pad);}
+  .cmd:has(> span:first-child){padding-left:var(--cmd-pad);}
+  .cmd:has(> span:last-child){padding-right:var(--cmd-pad);}
+  a.cmd{text-decoration:none;}
   .cmd.plein{background:var(--clair); color:#0B0B0B; box-shadow:none;}
   .cmd .ico, #addBtn .ico, #panelBtn .ico{width:20px; height:20px;}
   .cmd:focus-visible, #addBtn:focus-visible, #panelBtn:focus-visible, .poignee:focus-visible{outline:2px solid var(--clair); outline-offset:2px; border-radius:var(--cmd-r);}
@@ -149,6 +155,11 @@
     #addBtn{padding:0 calc((var(--cmd-h) - 20px) / 2);}
     .btn-label{position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap;}
   }
+  @media (max-width: 1160px){                                        /* de même à côté du volet */
+    body.panel-open #searchwrap{flex:1 1 0;}
+    body.panel-open #addBtn{padding:0 calc((var(--cmd-h) - 20px) / 2);}
+    body.panel-open .btn-label{position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap;}
+  }
   /* Jeu d'icônes : trait fin, angles francs, extrémités carrées (même dessin que le logo) */
   .ico{width:18px; height:18px; display:block; flex-shrink:0; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:square; stroke-linejoin:miter;}
   .btn-icon{display:flex; align-items:center;}
@@ -168,7 +179,7 @@
   .result-note{padding:8px 10px; font-size:13px; color:var(--clair-2);}
   .result-item{display:flex; gap:10px; align-items:center; min-height:56px; padding:6px 10px; border-radius:10px; cursor:pointer;}
   .result-item:focus-visible{outline-offset:-2px; background:var(--filet);}
-  @media (hover: hover) and (pointer: fine){ .result-item[data-id]:hover{background:#2E2E2E;} }
+  @media (hover: hover) and (pointer: fine){ .result-item:hover{background:#2E2E2E;} }
   .result-thumb{width:44px; height:44px; border-radius:6px; object-fit:cover; background:var(--cmd-fond); flex-shrink:0;}
   .result-text{min-width:0;}
   .result-text > *{overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
@@ -181,9 +192,8 @@
   }
   .field-checkbox input{width:20px; height:20px; accent-color:#E1332B; cursor:pointer;}
 
-  /* Fiche unique : lecture ou modification, dans le volet (en bas sur iPhone) */
-  #sidePanel.fiche-open .sp-head{display:none;}
-  #fichePanel [hidden]{display:none !important;}
+  /* Formulaire d'ajout ou de modification, dans le volet (en bas sur iPhone) */
+  #sidePanel.saisie-open .sp-head{display:none;}
   .fc-head{display:flex; align-items:center; gap:4px; min-height:62px; padding:9px 10px 9px 20px; border-bottom:2px solid var(--copper); flex-shrink:0;}
   .fc-eyebrow{flex:1; min-width:0; font-family:'IBM Plex Mono'; font-size:11px; text-transform:uppercase; letter-spacing:0.06em; color:var(--gray-label); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
   .fc-mode{
@@ -192,7 +202,6 @@
     transition:background var(--duration-fast) var(--ease-standard);
   }
   @media (hover: hover) and (pointer: fine){ .fc-mode:hover{background:#F3F2EE;} }
-  #ficheReadActions{justify-content:flex-end; flex-shrink:0;}
   #modal{flex:1; min-height:0; display:flex; flex-direction:column; overflow:hidden;}
   #modal > *{flex-shrink:0;}
   #modalTitle{font-family:'IBM Plex Sans', sans-serif; font-size:17px; margin:0; font-weight:600; padding:14px 20px 12px;}
@@ -311,7 +320,7 @@
 
   /* Empty state toast */
   #toast{
-    position:absolute; bottom:calc(var(--annees) + var(--bas) + 16px); left:50%; translate:-50% 12px;
+    position:absolute; bottom:calc(var(--dessous) + 16px); left:50%; translate:-50% 12px;
     display:flex; align-items:center; gap:14px; max-width:calc(100vw - 32px);
     background:var(--surface); box-shadow:inset 0 0 0 1.5px var(--filet), var(--shadow-md); color:var(--clair);
     padding:10px 16px; border-radius:16px; font-size:15px; line-height:1.35; z-index:2500;
@@ -352,7 +361,7 @@
   .map-ctrls{position:absolute; z-index:400; top:calc(16px + var(--cmd-h) + 16px + env(safe-area-inset-top, 0px)); right:calc(16px + env(safe-area-inset-right, 0px)); display:flex; flex-direction:column; gap:8px;}
   .locate-btn.locating .ico{animation:locatePulse 1s ease-in-out infinite;}
   @keyframes locatePulse{50%{opacity:0.35;}}
-  .maplibregl-ctrl-bottom-right{z-index:400; bottom:calc(var(--annees) + var(--bas));}
+  .maplibregl-ctrl-bottom-right{z-index:400; bottom:var(--dessous);}
   .maplibregl-ctrl-attrib.maplibregl-compact{margin:0 16px 12px 0; background:var(--cmd-fond); color:var(--clair-2); font:13px/20px 'IBM Plex Sans', sans-serif;}
   .maplibregl-ctrl-attrib a{color:var(--clair) !important;}
   .maplibregl-ctrl-attrib-button{filter:invert(1);}
@@ -377,7 +386,7 @@
 
   /* Légende */
   #legend{
-    position:absolute; z-index:399; left:calc(8px + env(safe-area-inset-left, 0px)); bottom:calc(var(--annees) + var(--bas) + 8px); display:flex; flex-direction:column; gap:6px;
+    position:absolute; z-index:399; left:calc(8px + env(safe-area-inset-left, 0px)); bottom:calc(var(--dessous) + 8px); display:flex; flex-direction:column; gap:6px;
     padding:8px; border-radius:10px; background:#0B0B0B; font-size:14px; line-height:1.35; color:var(--clair-2); pointer-events:none;
   }
   #legend > div{display:flex; align-items:center; gap:8px;}
@@ -402,34 +411,115 @@
   #anToutes{position:absolute; right:calc(56px + env(safe-area-inset-right, 0px)); bottom:calc(100% + 12px);}
   #anToutes[hidden]{display:none;}
 
-  .m-head-actions{display:flex; align-items:center; gap:2px;}
-  #shareBtn{margin-right:0;}
-
-  /* Fiche éditoriale (consultation d'un projet publié) */
-  #pubViewBody{overflow-y:auto; flex:1; min-height:0;}
-  .pv-hero{aspect-ratio:3 / 2; background:var(--paper-dim);}
-  .pv-hero img{width:100%; height:100%; object-fit:cover; display:block;}
-  .pv-thumbs{display:flex; gap:6px; padding:8px 24px 0; overflow-x:auto; scrollbar-width:none;}
-  .pv-thumbs::-webkit-scrollbar{display:none;}
-  .pv-thumb{flex-shrink:0; width:56px; height:56px; padding:0; border:2px solid transparent; border-radius:var(--radius-xs); overflow:hidden; cursor:pointer; background:var(--paper-dim);}
-  .pv-thumb.active{border-color:var(--copper);}
-  .pv-thumb img{width:100%; height:100%; object-fit:cover; display:block;}
-  .pv-text{padding:22px 24px calc(28px + env(safe-area-inset-bottom, 0px));}
-  .pv-kicker{font-family:'IBM Plex Mono', monospace; font-size:11px; text-transform:uppercase; letter-spacing:0.06em; color:var(--gray-label); margin-bottom:8px;}
-  .pv-title{font-family:'IBM Plex Sans', sans-serif; font-size:28px; line-height:1.15; font-weight:600; letter-spacing:-0.02em; margin:0;}
-  .pv-byline{font-family:'IBM Plex Sans', sans-serif; font-size:17px; color:#3A3A3A; margin-top:8px;}
-  .pv-visited{display:inline-block; margin-top:12px; font-family:'IBM Plex Mono'; font-size:11px; text-transform:uppercase; letter-spacing:0.06em; color:var(--red-ink); border:1px solid var(--red-ink); padding:3px 8px; border-radius:var(--radius-xs);}
-  .pv-block{margin-top:22px; padding-top:18px; border-top:1px solid var(--paper-dim);}
-  .pv-label{font-family:'IBM Plex Mono', monospace; font-size:11px; text-transform:uppercase; letter-spacing:0.06em; color:var(--gray-label); margin-bottom:8px;}
-  .pv-address{font-size:15px; line-height:1.5;}
-  .pv-notes{font-size:15px; line-height:1.65; margin:0; color:#2A2A2A;}
-  .pv-block .ext-link{margin:0 8px 8px 0;}
-  .pv-block .pv-address + .ext-link{margin-top:10px;}
-  .pv-comment{margin:0 0 10px; padding:10px 14px; border-left:2px solid var(--copper); background:#F3F2EE; font-size:15px; line-height:1.5;}
-  .pv-comment span{display:block; margin-top:4px; font-family:'IBM Plex Mono'; font-size:11px; color:var(--gray-label);}
-  @media (max-width: 600px){
-    .pv-title{font-size:22px;}
+  /* Fiche en frise : un bandeau au bas de la carte. L'œuvre choisie, parmi celles de son architecte, chacune reliée à son année.
+     Quatre formes, choisies par mesurerFiche : large, haute (cartouche sous les photos), basse (écran peu haut), carrousel (iPhone). */
+  #fiche{
+    position:absolute; z-index:402; left:0; right:0; bottom:0; height:calc(var(--fiche) + var(--bas)); display:grid; grid-template-columns:344px minmax(0, 1fr) var(--cmd-h); column-gap:24px;
+    padding:0 calc(16px + env(safe-area-inset-right, 0px)) 0 calc(24px + env(safe-area-inset-left, 0px)); background:rgb(23 23 23 / .996); color:var(--clair); font:400 15px/1.35 'IBM Plex Sans', sans-serif;
+    translate:0 100%; visibility:hidden; transition:translate 360ms var(--ease-out-strong), visibility 0s 360ms;
   }
+  #fiche.ouverte{translate:0 0; visibility:visible; transition:translate 360ms var(--ease-out-strong), visibility 0s;}
+  #fiche :focus-visible, #visionneuse :focus-visible{outline:2px solid var(--clair); outline-offset:2px;}
+  #fiche h1, #fiche p{margin:0;}
+  #fiche [hidden], #visionneuse [hidden]{display:none;}
+  #cartouche{display:flex; flex-direction:column; min-height:0; height:var(--fiche); padding:16px 0;}
+  #fTitre, #fAuteur, #fLieu, #fNote{overflow:hidden; overflow-wrap:break-word; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2;}
+  #fTitre{flex:none; font-size:28px; font-weight:600; line-height:1.2; letter-spacing:-.01em; -webkit-line-clamp:3; line-clamp:3;}
+  #fAuteur{flex:none; margin-top:8px; font-size:17px;}
+  #fLieu{flex:none; color:var(--clair-2);}
+  #fNote{flex:none; margin-top:8px;}
+  #fTitre.long{font-size:22px;}
+  #fiche:not([data-forme="large"]) #fNote{margin-top:0; -webkit-line-clamp:1; line-clamp:1;}
+  #fiche:not([data-forme="large"]) #cartouche:has(#fNote:not([hidden])) #fLieu{display:none;} /* peu de place : la note passe avant le lieu, que la carte montre déjà */
+  #fActions{flex:none; margin-top:auto; padding-top:8px; display:flex; align-items:center; gap:8px;}
+  #fPlus .fs-chevron{color:inherit; transform:none; width:20px; height:20px;}
+  #fPlus[aria-expanded="true"] .fs-chevron{transform:rotate(180deg);}
+  #fVisite{margin-left:auto; display:flex; align-items:center; gap:10px; height:var(--cmd-h); padding:0; border:0; background:none; color:inherit; font:500 15px/1 'IBM Plex Sans', sans-serif; cursor:pointer;}
+  #fVisite i{position:relative; width:36px; height:20px; border-radius:10px; background:#6E6E6C; transition:background-color var(--duration-fast);}
+  #fVisite i::after{content:''; position:absolute; left:2px; top:2px; width:16px; height:16px; border-radius:8px; background:#fff; transition:translate 200ms var(--ease-out-strong);}
+  #fVisite[aria-checked="true"] i{background:var(--copper);}
+  #fVisite[aria-checked="true"] i::after{translate:16px 0;}
+  #fVu{margin-left:auto; font-weight:500;}
+  #fAjouter{margin-left:auto;}
+  #ficheClose{margin-top:16px;}
+  body.avec-fiche #addBtn{background:var(--cmd-fond); color:var(--clair); box-shadow:inset 0 0 0 1.5px var(--filet);} /* un seul bouton plein à la fois */
+
+  /* Menu « Plus » : notes, commentaires, plans, liens, puis les actions */
+  #fMenu{
+    position:absolute; z-index:1; left:calc(24px + env(safe-area-inset-left, 0px)); bottom:calc(var(--bas) + 24px + var(--cmd-h)); width:min(344px, 100% - 40px); padding:6px;
+    max-height:calc(100vh - var(--bas) - 2 * var(--cmd-h) - 72px); max-height:calc(100dvh - var(--bas) - 2 * var(--cmd-h) - 72px); overflow-y:auto; overscroll-behavior:contain;
+    border-radius:16px; background:var(--surface); box-shadow:inset 0 0 0 1.5px var(--filet), var(--shadow-md);
+  }
+  #fMenu .rang{display:flex; align-items:center; width:100%; min-height:var(--cmd-h); padding:6px 10px; border:0; border-radius:10px; background:none; color:inherit; font:400 15px/1.35 'IBM Plex Sans', sans-serif; text-align:left; text-decoration:none; cursor:pointer;}
+  @media (hover: hover) and (pointer: fine){ #fMenu .rang:hover{background:#2E2E2E;} }
+  #fMenu .rang.is-disabled{color:var(--clair-2); cursor:default; background:none;}
+  #fMenu .propos{padding:8px 10px; line-height:1.5; overflow-wrap:break-word; white-space:pre-line;}
+  #fMenu .propos small{display:block; font-size:13px; color:var(--clair-2);}
+  #fMenu .propos + .rang{margin-top:8px;}
+
+  /* Photos, traits et années */
+  #fFrise{position:relative; padding-top:20px; min-width:0;}
+  #fVues{position:relative; height:var(--vue-h); overflow-x:auto; overflow-y:hidden; scrollbar-width:none; overscroll-behavior-x:contain;}
+  #fVues::-webkit-scrollbar, #vnPhotos::-webkit-scrollbar{display:none;}
+  #fRail{position:relative; height:100%;}
+  .vue{position:absolute; left:0; bottom:0; width:calc(var(--vue-h) * 1.5); height:var(--vue-h); padding:0; border:0; background:#262626; color:var(--clair); overflow:hidden; transform-origin:0 100%; cursor:pointer; will-change:transform;}
+  .vue:active{scale:none !important;}
+  .vue img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0; transition:opacity var(--duration-medium);}
+  .vue img.la{opacity:1;}
+  .vue .nb{display:none; position:absolute; right:8px; bottom:8px;}
+  .vue[aria-current="true"] .nb, [data-forme="carrousel"] .vue .nb{display:block;}
+  #fiche .vue:focus-visible{outline-offset:-3px;}
+  #fLiens{display:block; height:50px; width:100%; overflow:visible;}
+  #fLiens path, #fAxe path{fill:none; stroke-width:1; stroke:var(--axe);}
+  #fLiens path.la{stroke:var(--clair);}
+  #fAxe{display:block; height:62px; width:100%; overflow:visible; cursor:pointer;}
+  #fAxe path.c{stroke:none; fill:#82827E;}
+  #fAxe path.c.mien{fill:var(--rouge-carte);}
+  #fAxe path.c.la{fill:var(--clair);}
+  #fAxe text{fill:var(--clair-2); font:400 13px 'IBM Plex Sans', sans-serif; font-variant-numeric:tabular-nums;}
+
+  #fiche[data-forme="haute"]{grid-template-columns:minmax(0, 1fr) var(--cmd-h); grid-template-rows:auto minmax(0, 1fr); padding-left:calc(16px + env(safe-area-inset-left, 0px));}
+  [data-forme="haute"] #fFrise{grid-column:1 / -1; grid-row:1;}
+  [data-forme="haute"] #cartouche{grid-column:1; grid-row:2; height:auto; padding:8px 0 16px;}
+  [data-forme="haute"] #ficheClose{grid-column:2; grid-row:2; margin-top:8px;}
+  [data-forme="haute"] #fTitre, [data-forme="haute"] #fTitre.long{font-size:22px; -webkit-line-clamp:2; line-clamp:2;}
+  [data-forme="haute"] #fAuteur{margin-top:4px; font-size:15px;}
+  [data-forme="haute"] #fLieu{-webkit-line-clamp:1; line-clamp:1;}
+  [data-forme="haute"] #fActions{margin-right:calc(-24px - var(--cmd-h));}
+  [data-forme="haute"] #fMenu{left:calc(16px + env(safe-area-inset-left, 0px));}
+
+  #fiche[data-forme="basse"]{grid-template-columns:320px minmax(0, 1fr) var(--cmd-h); column-gap:16px;}
+  [data-forme="basse"] #fTitre, [data-forme="basse"] #fTitre.long{font-size:20px; -webkit-line-clamp:2; line-clamp:2;}
+  [data-forme="basse"] #fAuteur{margin-top:4px; font-size:15px;}
+
+  #fiche[data-forme="carrousel"]{padding:0; column-gap:0; grid-template-columns:minmax(0, 1fr) auto; grid-template-rows:auto minmax(0, 1fr);}
+  [data-forme="carrousel"] #fFrise{grid-column:1 / -1; padding-top:12px;}
+  [data-forme="carrousel"] #cartouche{grid-column:1; grid-row:2; height:auto; padding:6px 0 12px 20px;}
+  [data-forme="carrousel"] #ficheClose{grid-column:2; grid-row:2; margin:6px 20px 0 8px;}
+  [data-forme="carrousel"] #fVues{scroll-snap-type:x mandatory;}
+  [data-forme="carrousel"] .vue{scroll-snap-align:center; scroll-snap-stop:always; will-change:auto; border-radius:6px;}
+  [data-forme="carrousel"] #fLiens{display:none;}
+  [data-forme="carrousel"] #fAxe{height:52px; margin:6px 20px 0; width:calc(100% - 40px);}
+  [data-forme="carrousel"] #fTitre{font-size:20px; -webkit-line-clamp:2; line-clamp:2;}
+  [data-forme="carrousel"] #fTitre.long{font-size:16px; line-height:1.25;}
+  [data-forme="carrousel"] #fAuteur{margin-top:2px; font-size:15px;}
+  [data-forme="carrousel"] #fAuteur, [data-forme="carrousel"] #fLieu{-webkit-line-clamp:1; line-clamp:1;}
+  [data-forme="carrousel"] #fActions{margin-right:calc(-8px - var(--cmd-h)); padding-top:0;}
+  [data-forme="carrousel"] #fMenu{left:20px; bottom:calc(var(--bas) + 20px + var(--cmd-h));}
+
+  @media (max-width: 370px){ #fActions .ico:first-child{display:none;} }
+
+  /* Photo en grand */
+  #visionneuse{position:fixed; inset:0; width:100vw; height:100vh; height:100dvh; max-width:none; max-height:none; margin:0; padding:0; border:0; background:#0B0B0B; color:var(--clair); overflow:hidden;}
+  #visionneuse[open]{animation:paraitre 200ms var(--ease-out);}
+  @keyframes paraitre{from{opacity:0;}}
+  #vnPhotos{display:flex; height:100%; overflow-x:auto; overflow-y:hidden; scroll-snap-type:x mandatory; overscroll-behavior:contain; scrollbar-width:none;}
+  #vnPhotos img{flex:0 0 100%; width:100%; height:100%; object-fit:contain; scroll-snap-align:center; scroll-snap-stop:always; background:center / contain no-repeat;}
+  #vnFermer{position:absolute; top:calc(16px + env(safe-area-inset-top, 0px)); right:calc(16px + env(safe-area-inset-right, 0px));}
+  #vnPas{position:absolute; left:50%; bottom:calc(16px + var(--bas)); translate:-50% 0; display:flex; align-items:center; gap:8px; padding:6px; border-radius:16px; background:var(--surface); font:500 15px/1 'IBM Plex Sans', sans-serif; font-variant-numeric:tabular-nums;}
+  #vnPas span{min-width:56px; text-align:center;}
+  #vnPas [data-d="-1"] .ico{transform:rotate(90deg);}
+  #vnPas [data-d="1"] .ico{transform:rotate(-90deg);}
 
   /* Pastilles des filtres actifs */
   #filterChips{flex-basis:100%; display:flex; flex-wrap:wrap; gap:6px; pointer-events:none;}
@@ -458,7 +548,7 @@
 
   /* Mention de chargement */
   #loadingNote{
-    position:absolute; left:50%; bottom:calc(var(--annees) + var(--bas) + 16px); transform:translateX(-50%); z-index:1000;
+    position:absolute; left:50%; bottom:calc(var(--dessous) + 16px); transform:translateX(-50%); z-index:1000;
     display:none; align-items:center; gap:8px; padding:8px 14px; border-radius:16px;
     background:var(--surface); box-shadow:inset 0 0 0 1.5px var(--filet); color:var(--clair-2); font-size:14px; white-space:nowrap;
   }
@@ -505,10 +595,10 @@
   @media (min-width: 601px){
     #map, #topbar, #annees{transition:right var(--duration-exit) var(--ease-drawer);}
     body.panel-open #map, body.panel-open #topbar, body.panel-open #annees{transition-duration:var(--duration-enter);}
-    body.panel-open #map, body.panel-open #annees{right:var(--panel-w);}
+    body.panel-open #map, body.panel-open #annees, body.panel-open #fiche{right:var(--panel-w);}
     body.panel-open #topbar{right:calc(var(--panel-w) + 16px);}
     body.panel-open #moveBar, body.panel-open #loadingNote, body.panel-open #crosshairHint, body.panel-open #toast{left:calc((100% - var(--panel-w)) / 2);}
-    body.resizing #map, body.resizing #topbar, body.resizing #annees, body.resizing #sidePanel{transition:none;}
+    body.resizing #map, body.resizing #fiche, body.resizing #topbar, body.resizing #annees, body.resizing #sidePanel{transition:none;}
   }
   @media (max-width: 600px){
     #sidePanel{top:auto; left:0; width:100%; height:var(--sheet-h); border-left:none; border-top:1px solid var(--paper-dim); border-radius:var(--radius-lg) var(--radius-lg) 0 0; padding-top:0; transform:translateY(100%); box-shadow:0 -8px 24px rgba(0,0,0,0.35);}
@@ -525,7 +615,7 @@
     body.panel-open #loadingNote{bottom:calc(var(--sheet-h) + 16px);}
     body.panel-open #toast{bottom:calc(20px + env(safe-area-inset-bottom, 0px));}
     body.panel-open .maplibregl-ctrl-bottom-right, body.panel-open #loadingNote{transition-duration:var(--duration-sheet);}
-    body.panel-open #legend{display:none;} /* la feuille recouvre le bas de la carte */
+    body.panel-open #legend, body.avec-fiche #legend{display:none;} /* la feuille ou la fiche recouvre le bas de la carte */
     /* Feuille haute : la carte ne garde que la barre du haut */
     body.panel-open.sheet-tall .map-ctrls, body.panel-open.sheet-tall .maplibregl-ctrl-bottom-right{opacity:0; pointer-events:none;}
   }
@@ -703,7 +793,7 @@
   <symbol id="i-merge" viewBox="0 0 24 24"><path d="M3 3H15V15H3ZM9 9H21V21H9Z"/></symbol>
   <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4V15M7.5 10.5L12 15L16.5 10.5M5 20H19"/></symbol>
   <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 20V9M7.5 13.5L12 9L16.5 13.5M5 4H19"/></symbol>
-  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3V15M7.5 7.5L12 3L16.5 7.5M5 11V21H19V11"/></symbol>
+  <symbol id="i-lieu" viewBox="0 0 24 24"><path d="M12 21L6.2 13.6A7 7 0 1 1 17.8 13.6Z"/><path d="M10.6 8H13.4V10.8H10.6Z"/></symbol>
   <symbol id="i-locate" viewBox="0 0 24 24"><path d="M12 2V6M12 18V22M2 12H6M18 12H22M7 7H17V17H7Z"/><rect x="10.5" y="10.5" width="3" height="3" fill="currentColor" stroke="none"/></symbol>
   <symbol id="i-pin" viewBox="0 0 24 24"><path d="M9 3H15L14 9.5L17 12.5V14.5H7V12.5L10 9.5ZM12 14.5V21"/></symbol>
   <symbol id="i-panel" viewBox="0 0 24 24"><path d="M3 4H21V20H3ZM15 4V20M17.5 8H19M17.5 11H19"/></symbol>
@@ -766,7 +856,39 @@
   <button type="button" class="cmd texte" id="anToutes" hidden>Toutes les années</button>
 </section>
 
-<aside id="sidePanel" aria-label="Volet : projets, import, données et fiche" aria-hidden="true">
+<article id="fiche" aria-labelledby="fTitre" data-forme="large">
+  <div id="cartouche">
+    <h1 id="fTitre"></h1>
+    <p id="fAuteur"></p>
+    <p id="fLieu"></p>
+    <p id="fNote"></p>
+    <div id="fActions">
+      <a class="cmd plein" id="fItineraire" target="_blank" rel="noopener"><svg class="ico" aria-hidden="true"><use href="#i-lieu"/></svg><span>Itinéraire</span></a>
+      <button type="button" class="cmd" id="fPlus" aria-expanded="false" aria-controls="fMenu"><span>Plus</span><svg class="ico fs-chevron" aria-hidden="true"><use href="#i-chevron"/></svg></button>
+      <button type="button" id="fVisite" role="switch" aria-checked="false" hidden><span>Visité</span><i></i></button>
+      <span id="fVu" hidden>Visité</span>
+      <button type="button" class="cmd" id="fAjouter" aria-label="Ajouter à mon relevé" title="Ajouter à mon relevé" hidden><svg class="ico" aria-hidden="true"><use href="#i-add"/></svg><span>Ajouter</span></button>
+    </div>
+  </div>
+  <div id="fFrise">
+    <div id="fVues"><div id="fRail"></div></div>
+    <svg id="fLiens" aria-hidden="true"></svg>
+    <svg id="fAxe" aria-hidden="true"></svg>
+  </div>
+  <button type="button" class="cmd" id="ficheClose" aria-label="Fermer la fiche" title="Fermer la fiche"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
+  <div id="fMenu" hidden></div>
+</article>
+<dialog id="visionneuse" aria-label="Photos">
+  <div id="vnPhotos"></div>
+  <button type="button" class="cmd" id="vnFermer" aria-label="Fermer la photo" title="Fermer la photo"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
+  <div id="vnPas">
+    <button type="button" class="cmd" data-d="-1" aria-label="Photo précédente" title="Photo précédente"><svg class="ico" aria-hidden="true"><use href="#i-chevron"/></svg></button>
+    <span id="vnRang" aria-live="polite"></span>
+    <button type="button" class="cmd" data-d="1" aria-label="Photo suivante" title="Photo suivante"><svg class="ico" aria-hidden="true"><use href="#i-chevron"/></svg></button>
+  </div>
+</dialog>
+
+<aside id="sidePanel" aria-label="Volet : projets, import et données" aria-hidden="true">
   <div class="sp-resize" id="spResize" title="Faire glisser pour ajuster la largeur" aria-hidden="true"></div>
   <div class="sp-grab" id="spGrab" aria-hidden="true"><span></span></div>
   <div class="sp-head">
@@ -950,20 +1072,12 @@
       </div>
     </div>
   </div>
-  <section id="fichePanel" class="sp-pane" aria-hidden="true" aria-labelledby="modalEyebrow">
+  <section id="saisiePanel" class="sp-pane" aria-hidden="true" aria-labelledby="modalEyebrow">
     <div class="fc-head">
-      <div class="fc-eyebrow" id="modalEyebrow">Mon relevé</div>
-      <div class="m-head-actions">
-        <button class="m-close" id="shareBtn" type="button" aria-label="Partager ce projet" title="Partager"><svg class="ico" aria-hidden="true"><use href="#i-share"/></svg></button>
-        <button class="fc-mode" id="ficheMode" type="button">Modifier</button>
-        <button class="m-close" id="ficheClose" type="button" aria-label="Fermer la fiche"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
-      </div>
+      <div class="fc-eyebrow" id="modalEyebrow"></div>
+      <button class="fc-mode" id="saisieAnnuler" type="button">Annuler</button>
     </div>
-    <div id="pubViewBody"></div>
-    <div class="m-actions" id="ficheReadActions" hidden>
-      <button class="btn-primary" id="ficheAdd" type="button">Ajouter à mon relevé</button>
-    </div>
-    <div id="modal" hidden>
+    <div id="modal">
       <h2 id="modalTitle">Ajouter un projet</h2>
     <div id="modalBanner" style="display:none;">
       <img id="modalBannerImg" src="" alt="" />
@@ -1347,15 +1461,16 @@
   }
 
   // Projets montrés : le relevé, complété par la sélection publiée
-  let siens = [], version = 0;                                       // {p, pub, x, y, vu}
+  let siens = [], version = 0;                                       // {p, pub, n, x, y, vu}
   function rebuildMarkers(){
     siens = projects.map(p=> ({p, pub: false})).concat(publishedExtra().map(p=> ({p, pub: true})))
       .filter(s=> Number.isFinite(parseFloat(s.p.lat)) && Number.isFinite(parseFloat(s.p.lng)));
-    siens.forEach(s=>{ s.x = mx(+s.p.lng); s.y = my(+s.p.lat); });
+    siens.forEach((s, n)=>{ s.n = n; s.x = mx(+s.p.lng); s.y = my(+s.p.lat); });
     version++;
     document.getElementById('legendReleve').textContent = siens.some(s=> !s.pub) || !siens.length ? 'Mon relevé' : 'Sélection publiée';
     majBase();
     majVisibles();
+    actualiserFiche();
     if(isListOpen()) renderList();
   }
   function majVisibles(){
@@ -1365,12 +1480,13 @@
   }
 
   // Base de référence, triée par année (sans date à la fin) : une période est une tranche
-  const base = {n: 0, ordre: null, xy: null, an: null, sansDate: 0, deQid: new Map(), trames: new Map(), filtre: null, cachee: null};
+  const base = {n: 0, ordre: null, xy: null, an: null, sansDate: 0, deQid: new Map(), trames: new Map(), filtre: null, cachee: null, releves: new Set()};
   function majBase(){                                                // ce qu'elle ne montre pas : bâtiments déjà relevés, ou écartés par la recherche
     if(!base.n) return;
     const c = base.cachee;
     if(base.filtre) for(let i = 0; i < base.n; i++) c[i] = base.filtre[i] ? 0 : 1; else c.fill(0);
-    siens.forEach(s=> wdIds(s.p).forEach(q=>{ const i = base.deQid.get(q); if(i !== undefined) c[i] = 1; }));
+    base.releves = new Set(siens.flatMap(s=> wdIds(s.p).map(q=> base.deQid.get(q))).filter(i=> i !== undefined));
+    base.releves.forEach(i=>{ c[i] = 1; });
   }
   function trancheBase(){
     if(!refVisible || !base.n) return [0, 0];
@@ -1408,12 +1524,15 @@
 
   const LOG = Array.from({length: 262}, (_, n)=> Math.log(1 + n)), logDe = (n)=> n < 262 ? LOG[n] : Math.log(1 + n);
   function compter(C){                                               // rayon et teinte de chaque case (teinte 2 : rouge)
-    const nb = new Uint32Array(C.n), nm = new Uint32Array(C.n), rc = new Float32Array(2 * C.n);
+    const nb = new Uint32Array(C.n), nm = new Uint32Array(C.n), na = new Uint32Array(C.n), rc = new Float32Array(2 * C.n), grossir = (n, r)=> r + Math.min(1, logDe(n) / LOG[39]) * 1.05;
     if(C.b){ const [a, z] = trancheBase(), {cel} = C.b, c = base.cachee; for(let i = a; i < z; i++) if(!c[i]) nb[cel[i]]++; }
-    siens.forEach((s, i)=>{ if(s.vu) nm[C.cel[i]]++; });
+    // Fiche ouverte : seules ressortent les œuvres de l'architecte, en rouge (relevé) ou en blanc (base) ; le reste s'efface
+    siens.forEach((s, i)=>{ if(fiche.open ? fiche.choix.has(s.p) : s.vu) nm[C.cel[i]]++; else if(s.vu) nb[C.cel[i]]++; });
+    if(C.b) fiche.oeuvres.forEach(o=>{ if(o.kind === 'ref') na[C.b.cel[o.i]]++; });
     for(let c = 0; c < C.n; c++){
-      if(nm[c]){ rc[2 * c] = 2.1 + Math.min(1, logDe(nm[c]) / LOG[39]) * 1.05; rc[2 * c + 1] = 2; }
-      else if(nb[c]){ const v = Math.min(1.1, logDe(nb[c]) / LOG[260]); rc[2 * c] = 1.3 + 1.5 * v; rc[2 * c + 1] = .64 + .36 * v; }
+      if(nm[c]){ rc[2 * c] = grossir(nm[c], fiche.open ? 2.5 : 2.1); rc[2 * c + 1] = 2; }
+      else if(na[c]){ rc[2 * c] = grossir(na[c], 2.2); rc[2 * c + 1] = .95; }
+      else if(nb[c]){ const v = Math.min(1.1, logDe(nb[c]) / LOG[260]); rc[2 * c] = 1.3 + 1.5 * v; rc[2 * c + 1] = fiche.open ? .5 + .22 * v : .64 + .36 * v; }
     }
     return rc;
   }
@@ -1438,11 +1557,14 @@
     return s.subarray(0, n);
   }
   function exacts(){                                                 // position (valeur et reste, pour rester juste de près), rayon, teinte, bord (2 : visité)
-    const [a, z] = trancheBase(), s = new Float32Array(7 * (z - a + siens.length));
+    const [a, z] = trancheBase(), s = new Float32Array(7 * (z - a + siens.length + fiche.oeuvres.length));
     let n = 0;
     const un = (x, y, r, c, bord)=>{ const fx = Math.fround(x), fy = Math.fround(y); s[n++] = fx; s[n++] = fy; s[n++] = x - fx; s[n++] = y - fy; s[n++] = r; s[n++] = c; s[n++] = bord; };
-    for(let i = a; i < z; i++) if(!base.cachee[i]) un(base.xy[2 * i], base.xy[2 * i + 1], 3.5, .42, 1);
-    siens.forEach(o=>{ if(o.vu) un(o.x, o.y, 5.5, 2, o.p.visited ? 2 : 1); });
+    const gris = fiche.open ? .26 : .42, deLui = (s)=> !fiche.open || fiche.choix.has(s.p);
+    for(let i = a; i < z; i++) if(!base.cachee[i]) un(base.xy[2 * i], base.xy[2 * i + 1], 3.5, gris, 1);
+    siens.forEach(s=>{ if(s.vu && !deLui(s)) un(s.x, s.y, 3.5, gris, 1); });
+    fiche.oeuvres.forEach(o=>{ if(o.kind === 'ref') un(base.xy[2 * o.i], base.xy[2 * o.i + 1], 5.5, .95, 1); });
+    siens.forEach(s=>{ if(deLui(s) && (s.vu || fiche.open)) un(s.x, s.y, 5.5, 2, s.p.visited ? 2 : 1); });
     return s.subarray(0, n);
   }
 
@@ -1494,7 +1616,7 @@
     }`;
 
   let terres = null, naissance = -1e9;                               // masque des terres ; instant d'arrivée de la base
-  function redessiner(){ semis.perime = semis.perimeExact = true; if(map) map.triggerRepaint(); }
+  function redessiner(fondu){ semis.perime = fondu ? 'fondu' : true; semis.perimeExact = true; if(map) map.triggerRepaint(); }
   const semis = {id: 'semis', type: 'custom', renderingMode: '2d',
     onAdd(m, gl){ this.gl = gl; this.prog = {}; this.tex = this.tampons = null; this.k = undefined; this.perime = this.perimeExact = true; },
     programme(nom){
@@ -1517,7 +1639,7 @@
     },
     remplir(t, donnees){ const gl = this.gl; gl.bindVertexArray(t.vao); gl.bindBuffer(gl.ARRAY_BUFFER, t.buf); gl.bufferData(gl.ARRAY_BUFFER, donnees, gl.DYNAMIC_DRAW); t.n = donnees.length / t.pas; },
     render(gl){
-      const T = this.tampons ||= {trame: this.tampon(2, 4), exact: this.tampon(4, 3), vide: gl.createVertexArray()};
+      const T = this.tampons ||= {trame: this.tampon(2, 4), avant: this.tampon(2, 4), exact: this.tampon(4, 3), vide: gl.createVertexArray()};
       const centre = map.getCenter(), ctr = map.project(centre), {z, k, g} = cran(), x = mx(centre.lng), y = my(centre.lat), monde = 512 * 2 ** z;
       if(terres && !this.tex){
         this.tex = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex);
@@ -1525,7 +1647,12 @@
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, terres); gl.generateMipmap(gl.TEXTURE_2D);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       }
-      if(this.perime || this.k !== k){ this.remplir(T.trame, tracer(k)); this.k = k; this.perime = false; }
+      if(this.perime || this.k !== k){
+        const fondu = this.perime === 'fondu' && this.k === k && !reduceMotion.matches; // la fiche s'ouvre ou se ferme : l'ancienne trame s'efface sous la nouvelle
+        if(fondu) [T.trame, T.avant] = [T.avant, T.trame];
+        this.debut = fondu ? performance.now() : 0;
+        this.remplir(T.trame, tracer(k)); this.k = k; this.perime = false;
+      }
       if(this.perimeExact && z > Z_EXACT - .6){ this.remplir(T.exact, exacts()); this.perimeExact = false; }
 
       // Unités du niveau k + 1 ; le centre est coupé en entier et reste, pour rester juste de près
@@ -1543,18 +1670,21 @@
         const ni = Math.ceil(w / pas) + 4, nj = 2 * Math.ceil(Math.max(ctr.y, h - ctr.y) / pas / HT) + 4;
         poser('terres', T.vide, ni * nj, aTerres, (u)=>{
           gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex); gl.uniform1i(u('u_terres'), 0); gl.uniform1f(u('u_lod'), Math.max(0, Math.log2(2048 / N) - 1));
-          gl.uniform4i(u('u_grille'), -nj / 2, ni, -Math.ceil(ni / 2), 0); gl.uniform1f(u('u_ton'), .44 - .14 * lisse(2, 4.2, z)); gl.uniform1f(u('u_rayon'), PAS < 5 ? .92 : 1);
+          gl.uniform4i(u('u_grille'), -nj / 2, ni, -Math.ceil(ni / 2), 0); gl.uniform1f(u('u_ton'), (fiche.open ? .38 : .44) - .14 * lisse(2, 4.2, z)); gl.uniform1f(u('u_rayon'), PAS < 5 ? .92 : 1);
         });
       }
-      if(aTrame > 0 && T.trame.n) poser('trame', T.trame.vao, T.trame.n, aTrame, (u)=>{
-        gl.uniform1f(u('u_ech'), PAS / 5.6 + (1.45 - PAS / 5.6) * lisse(4, 9.5, z)); gl.uniform1f(u('u_nait'), nait);
-      });
+      const f = this.debut ? borne((performance.now() - this.debut) / 260, 0, 1) : 1;
+      if(aTrame > 0){
+        const plus = (u)=>{ gl.uniform1f(u('u_ech'), PAS / 5.6 + (1.45 - PAS / 5.6) * lisse(4, 9.5, z)); gl.uniform1f(u('u_nait'), nait); };
+        if(f < 1 && T.avant.n) poser('trame', T.avant.vao, T.avant.n, aTrame * (1 - f), plus);
+        if(T.trame.n) poser('trame', T.trame.vao, T.trame.n, aTrame * Math.min(1, f * 1.6), plus);
+      }
       if(aExact > 0 && T.exact.n) poser('exact', T.exact.vao, T.exact.n, aExact, (u)=>{
         const fx = Math.fround(x), fy = Math.fround(y);
         gl.uniform4f(u('u_centre'), fx, fy, x - fx, y - fy); gl.uniform1f(u('u_monde'), monde); gl.uniform1f(u('u_ech'), 1 + .5 * lisse(10, 16, z));
       });
       gl.bindVertexArray(null);
-      if(nait < 1) map.triggerRepaint();
+      if(nait < 1 || f < 1) map.triggerRepaint();
     }
   };
 
@@ -1562,11 +1692,12 @@
   function viser(pt, portee = tactile.matches ? 22 : 11){
     const {z, k, g} = cran(), centre = map.getCenter(), ctr = map.project(centre), cx = mx(centre.lng), cy = my(centre.lat), W = 512 * 2 ** z;
     const loin = (x, y)=>{ let dx = x - cx; dx -= Math.round(dx); return Math.hypot(ctr.x + dx * W - pt.x, ctr.y + (y - cy) * W - pt.y); };
-    const vus = siens.filter(s=> s.vu), [a, b] = trancheBase();
+    const vus = siens.filter(s=> s.vu || fiche.choix.has(s.p)), [a, b] = trancheBase(), enBase = fiche.oeuvres.filter(o=> o.kind === 'ref').map(({i})=> ({i, x: base.xy[2 * i], y: base.xy[2 * i + 1]}));
     if(z < Z_EXACT + .35){
       const l = g < .5 ? k : k + 1, C = cases(l, aLaBase(k)), rang = new Uint8Array(C.n);
       if(C.b) for(let i = a; i < b; i++) if(!base.cachee[i]) rang[C.b.cel[i]] = 1;
-      siens.forEach((s, i)=>{ if(s.vu) rang[C.cel[i]] = 2; });
+      vus.forEach(s=>{ if(!fiche.open) rang[C.cel[s.n]] = 2; else if(!rang[C.cel[s.n]] || fiche.choix.has(s.p)) rang[C.cel[s.n]] = fiche.choix.has(s.p) ? 2 : 1; });
+      if(C.b) enBase.forEach(o=>{ rang[C.b.cel[o.i]] = 2; });
       const ecart = (c)=>{ const q = C.cle(c), j = Math.floor(q / C.N); return loin((q - j * C.N + j / 2) / C.N, j * HT / C.N); };
       let but = -1, mieux = portee;
       for(let c = 0; c < C.n; c++) if(rang[c]){ const d = ecart(c), v = d - (rang[c] === 2 ? 6 : 0); if(d <= portee && v < mieux){ mieux = v; but = c; } }
@@ -1574,13 +1705,18 @@
       // Le doigt couvre plusieurs points voisins : ils comptent ensemble, et la carte s'approchera
       const touches = new Set([but]);
       if(tactile.matches) for(let c = 0; c < C.n; c++) if(rang[c] === rang[but] && ecart(c) <= 13) touches.add(c);
-      if(rang[but] === 2) return siens.filter((s, i)=> s.vu && touches.has(C.cel[i]));
+      const ici = vus.filter(s=> touches.has(C.cel[s.n]));
+      if(fiche.open){                                                // les œuvres de l'architecte passent avant tout le reste
+        const l = ici.filter(s=> fiche.choix.has(s.p)).concat(C.b ? enBase.filter(o=> touches.has(C.b.cel[o.i])) : []);
+        if(l.length) return l;
+      }
+      if(ici.length) return ici;
       const l1 = []; for(let i = a; i < b; i++) if(!base.cachee[i] && touches.has(C.b.cel[i])) l1.push({i, x: base.xy[2 * i], y: base.xy[2 * i + 1]});
       return l1;
     }
     let but = null, mieux = portee;
     for(let i = a; i < b; i++) if(!base.cachee[i]){ const x = base.xy[2 * i], y = base.xy[2 * i + 1], d = loin(x, y); if(d < mieux){ mieux = d; but = {i, x, y}; } }
-    vus.forEach(s=>{ const d = loin(s.x, s.y); if(d <= portee && d - 5 < mieux){ mieux = d - 5; but = s; } });
+    [...enBase, ...vus].forEach(s=>{ const d = loin(s.x, s.y); if(d <= portee && d - 5 < mieux){ mieux = d - 5; but = s; } });
     if(!but) return null;
     // Projets exactement superposés : un nouveau toucher passe au suivant
     const pile = but.p ? vus.filter(s=> Math.hypot(s.x - but.x, s.y - but.y) * W < 1.5) : [but];
@@ -1595,15 +1731,12 @@
     map.easeTo({center: [(x0 + x1) * 180 - 180, latDe((y0 + y1) / 2)], zoom, duration: reduceMotion.matches ? 0 : 900, easing: sortie});
   }
   function ouvrirPoint(o){
-    if(ficheLocked()) return;
-    if(!o.p) openReferenceItem(base.ordre[o.i]);
-    else if(o.pub) openPublishedItem(o.p);
-    else openEditModal(o.p.id);
+    openFiche(o.p ? oeuvreDe(o) : oeuvreBase(o.i));
   }
 
   // Sélection : le carré du logo, en réticule, et le nom du bâtiment
   let repere = null, choisi = null;
-  function setSelected(o){
+  function setSelected(o, bouger = true){
     choisi = o || null;
     if(!map) return;
     if(!repere){
@@ -1614,15 +1747,17 @@
     if(!choisi){ repere.remove(); return; }
     repere.setLngLat([choisi.lng, choisi.lat]).addTo(map);
     const nom = repere.getElement().lastChild;
-    nom.textContent = choisi.title || ''; nom.hidden = !choisi.title || isPhone();
+    nom.textContent = majuscule(choisi.title); nom.hidden = !choisi.title || isPhone();
     orienterRepere();
-    setTimeout(montrerChoisi, isPhone() ? 0 : 360);                  // une fois le volet en place
+    if(bouger) montrerChoisi();
   }
   function montrerChoisi(){                                          // la carte ne bouge que si le bâtiment choisi n'est plus visible
-    if(!choisi || map.isMoving()) return;
-    const q = map.project([choisi.lng, choisi.lat]), m = 40;
-    if(q.x > m && q.x < carteEl.clientWidth - m && q.y > marges.top + 12 && q.y < carteEl.clientHeight - marges.bottom - m) return;
-    map.easeTo({center: [choisi.lng, choisi.lat], duration: reduceMotion.matches ? 0 : 500, easing: sortie});
+    const w = carteEl.clientWidth, h = carteEl.clientHeight, haut = marges.top + 12, bas = h - marges.bottom, q = map.project([choisi.lng, choisi.lat]), m = 40;
+    if(q.x > m && q.x < w - m && q.y > haut && q.y < bas - m) return;
+    const loin = Math.hypot(q.x - w / 2, q.y - (haut + bas) / 2) > 2 * Math.hypot(w, h), but = {center: [choisi.lng, choisi.lat]};
+    if(reduceMotion.matches) map.jumpTo(but);
+    else if(loin) map.flyTo({...but, curve: 1.3, maxDuration: 1800});
+    else map.easeTo({...but, duration: 900, easing: sortie});
   }
   function orienterRepere(){ if(choisi) repere.getElement().classList.toggle('gauche', map.project([choisi.lng, choisi.lat]).x > carteEl.clientWidth * .6); }
 
@@ -1637,7 +1772,7 @@
       if(!placingNew) map.getCanvas().style.cursor = l ? 'pointer' : '';
       survolEl.hidden = !l;
       if(!l) return;
-      survolEl.textContent = l.length > 1 ? `${l.length.toLocaleString('fr-FR')} ${l[0].p ? 'projets' : 'bâtiments'}` : (l[0].p ? l[0].p.title : refRows[base.ordre[l[0].i]][1]) || 'Sans titre';
+      survolEl.textContent = l.length > 1 ? `${l.length.toLocaleString('fr-FR')} ${l[0].p ? 'projets' : 'bâtiments'}` : majuscule(l[0].p ? l[0].p.title : refRows[base.ordre[l[0].i]][1]);
       survolEl.style.transform = `translate(${Math.min(e.point.x + 14, carteEl.clientWidth - survolEl.offsetWidth - 8)}px, ${e.point.y - 38}px)`;
     });
   }
@@ -2222,17 +2357,18 @@
     createHint.style.display = '';
     modalTabs.style.display = 'none';
     switchModalTab('infos');
-    fiche.p = null;
-    showFiche('new', 'edit');
+    dropFiche();
+    openSaisie('Nouveau projet');
     pendingLatLng = latlng || null;
-    setSelected(latlng);
+    setSelected(latlng, false);
+    if(latlng) setTimeout(()=>{ if(saisie.open && choisi === latlng && !map.isMoving()) montrerChoisi(); }, isPhone() ? 0 : 360); // une fois le volet en place
     fTitle.focus();
     if(latlng){
       geocodeStatus.textContent = "Recherche de l'adresse…";
       const requestedLatLng = latlng;
       reverseGeocode(latlng.lat, latlng.lng).then(address=>{
         // n'applique le résultat que si la fiche est toujours ouverte sur ce même point
-        if(isEditOpen() && pendingLatLng === requestedLatLng){
+        if(saisie.open && pendingLatLng === requestedLatLng){
           if(address){ fAddress.value = address; geocodeStatus.textContent = 'Adresse détectée automatiquement — modifiable.'; }
           else{ geocodeStatus.textContent = ''; }
         }
@@ -2241,87 +2377,364 @@
   }
 
 
-  // ---- Fiche unique : lecture ou modification, dans le volet (iPad, ordinateur) ou la feuille (iPhone) ----
-  // kind : 'own' (mon relevé), 'pub' (sélection publiée), 'ref' (base de référence), 'new' (création)
-  const fiche = {open: false, kind: null, mode: 'read', p: null, back: null};
-  function isFicheOpen(){ return fiche.open; }
-  function isEditOpen(){ return fiche.open && fiche.mode === 'edit'; }
-  function isPubViewOpen(){ return fiche.open && fiche.mode === 'read'; }
-  // Une modification en cours n'est jamais perdue par un toucher sur la carte
+  // ---- Formulaire d'ajout ou de modification, dans le volet (en feuille sur iPhone) ----
+  const saisie = {open: false, retour: null};
+  // Une modification en cours n'est jamais perdue par un toucher ailleurs
   function ficheLocked(){
-    if(!isEditOpen()) return false;
+    if(!saisie.open) return false;
     showToast('Enregistre ou annule la modification en cours.');
     return true;
   }
-  function showFiche(kind, mode){
-    if(!fiche.open) fiche.back = {open: side.open, tab: side.tab, h: side.h};
-    fiche.open = true; fiche.kind = kind; fiche.mode = mode;
+  function openSaisie(titre){
+    if(!saisie.open) saisie.retour = {open: side.open, h: side.h};
+    saisie.open = true;
     const wasOpen = side.open;
     side.open = true;
-    if(isPhone() && side.h < 55){ side.h = 55; applySideSize(); } // iPhone : la fiche s'ouvre au moins à mi-hauteur
-    renderFiche(); renderSide(); enterFiche();
+    if(isPhone() && side.h < 55){ side.h = 55; applySideSize(); } // iPhone : au moins à mi-hauteur
+    document.getElementById('modalEyebrow').textContent = titre;
+    renderSide();
+    const el = document.getElementById('modal');
+    if(el.animate) el.animate(reduceMotion.matches ? [{opacity: 0}, {opacity: 1}] : [{opacity: 0, transform: 'translateY(8px)'}, {opacity: 1, transform: 'none'}],
+      {duration: reduceMotion.matches ? 150 : 260, easing: 'cubic-bezier(0.23, 1, 0.32, 1)'});
     if(!wasOpen) refreshMapSize();
   }
-  function enterFiche(){
-    const el = document.getElementById(fiche.mode === 'edit' ? 'modal' : 'pubViewBody');
-    if(!el.animate) return;
-    el.animate(reduceMotion.matches ? [{opacity: 0}, {opacity: 1}] : [{opacity: 0, transform: 'translateY(8px)'}, {opacity: 1, transform: 'none'}],
-      {duration: reduceMotion.matches ? 150 : 260, easing: 'cubic-bezier(0.23, 1, 0.32, 1)'});
-  }
-  function renderFiche(){
-    const edit = fiche.mode === 'edit';
-    document.getElementById('pubViewBody').hidden = edit;
-    document.getElementById('ficheReadActions').hidden = edit || fiche.kind !== 'ref';
-    document.getElementById('modal').hidden = !edit;
-    document.getElementById('modalEyebrow').textContent = fiche.kind === 'new' ? 'Nouveau relevé'
-      : fiche.kind === 'ref' ? 'Base de référence'
-      : fiche.kind === 'pub' ? 'Sélection publiée'
-      : edit ? 'Modifier le relevé' : 'Mon relevé';
-    const modeBtn = document.getElementById('ficheMode');
-    modeBtn.hidden = fiche.kind !== 'own';
-    modeBtn.textContent = edit ? 'Annuler' : 'Modifier';
-    document.getElementById('shareBtn').hidden = !(fiche.kind === 'own' || fiche.kind === 'pub') || edit;
-  }
-  // Ferme la fiche sans toucher au volet
-  function dropFiche(){
-    if(!fiche.open) return;
-    fiche.open = false; fiche.p = null;
-    setSelected(null);
-    if(currentShareId){ currentShareId = null; writeHash(); }
+  // Ferme le formulaire et rend le volet tel qu'il était
+  function closeSaisie(){
+    if(!saisie.open) return;
+    const r = saisie.retour;
+    saisie.open = false; saisie.retour = null;
     pendingLatLng = null; editingId = null; pendingWikidataId = null;
-  }
-  // Ferme la fiche et rend le volet tel qu'il était avant elle
-  function closeFiche(){
-    if(!fiche.open) return;
-    const b = fiche.back; fiche.back = null;
-    dropFiche();
-    if(b && b.h !== side.h){ side.h = b.h; applySideSize(); }
-    if(b && b.open) openSide(b.tab);
+    if(!fiche.open) setSelected(null);
+    if(r && r.h !== side.h){ side.h = r.h; applySideSize(); }
+    if(r && r.open) openSide(side.tab);
     else { side.open = false; renderSide(); refreshMapSize(); }
   }
-  function closeModal(){ closeFiche(); }
-  function closePubView(){ closeFiche(); }
-
-  // Projet de mon relevé : lecture par défaut, « Modifier » pour le formulaire
-  function openEditModal(id, mode){
-    const p = projects.find(x=>x.id===id);
-    if(!p) return;
-    editingId = id;
+  document.getElementById('saisieAnnuler').onclick = closeSaisie;
+  function modifier(){
+    const p = fiche.p;
+    if(fiche.kind !== 'own' || !p || ficheLocked()) return;
+    editingId = p.id;
     fillModal(p);
     document.getElementById('deleteBtn').style.display = 'inline';
     document.getElementById('moveBtn').style.display = syncConfig ? '' : 'none';
     placeExtRow(true);
-    renderReadCard(p, 'own', mode || 'read');
+    openSaisie('Modifier le projet');
     showExtLinks(p, document.getElementById('f-pss'), document.getElementById('f-ai'), document.getElementById('f-extlinks'));
     showArchweb(p, document.getElementById('f-archweb'));
   }
-  document.getElementById('ficheMode').onclick = ()=>{
-    if(fiche.kind !== 'own' || !fiche.p) return;
-    if(fiche.mode === 'read'){ fillModal(fiche.p); fiche.mode = 'edit'; }
-    else { fiche.mode = 'read'; }  // Annuler : le formulaire sera rechargé à la prochaine modification
-    renderFiche(); enterFiche();
-  };
+
+  // ---- Fiche en frise : un bandeau au bas de la carte, l'œuvre choisie parmi celles de son architecte ----
+  // Une œuvre : {p, kind}. kind : 'own' (mon relevé), 'pub' (sélection publiée) ou 'ref' (base de référence, avec i, son rang dans « base »)
+  const fiche = {open: false, kind: null, p: null, cle: '', oeuvres: [], sel: 0, choix: new Set(), retour: null};
+  const ficheEl = document.getElementById('fiche'), vuesEl = document.getElementById('fVues'), railEl = document.getElementById('fRail'), liensEl = document.getElementById('fLiens'), axeEl = document.getElementById('fAxe');
+  const fMenu = document.getElementById('fMenu'), fPlus = document.getElementById('fPlus'), fVisite = document.getElementById('fVisite');
+  const majuscule = (t)=> t ? t[0].toUpperCase() + t.slice(1) : 'Sans titre';
+  const photosDe = (p)=> (p.images && p.images.length ? p.images : [p.image]).filter(Boolean);
+
+  // Architectes d'un projet. « Skidmore, Owings and Merrill » est une agence ; « Alvaro Siza, Rudolf Finsterwalder », deux auteurs
+  function auteursDe(t){
+    const l = t.split(',').map(x=> x.trim()).filter(Boolean);
+    return l.length > 1 && /^\S+ (and|&|et) \S+$/i.test(l[l.length - 1]) && l.slice(0, -1).every(x=> !x.includes(' ')) ? [t] : l;
+  }
+  const SUFFIXE_AGENCE = /( (and|&|\+|et) (associates|partners|associes)| architects?| architectes?| architekten| associates| (&|and|\+))+$/;
+  const cacheAuteurs = new Map();
+  function clesAuteurs(t){
+    let c = cacheAuteurs.get(t || '');
+    if(!c){ c = auteursDe(t || '').map(a=> sNorm(a).replace(/[^a-z0-9&+ ]+/g, ' ').replace(/ +/g, ' ').trim().replace(SUFFIXE_AGENCE, '')).filter(Boolean); cacheAuteurs.set(t || '', c); }
+    return c;
+  }
+  function cleAuteur(p){                                             // à plusieurs, l'architecte le plus présent dans le relevé
+    const nb = (k)=> siens.filter(s=> clesAuteurs(s.p.architect).includes(k)).length;
+    return clesAuteurs(p.architect).map(k=> [k, nb(k)]).sort((a, b)=> b[1] - a[1]).map(x=> x[0])[0] || '';
+  }
+  function oeuvreBase(i){
+    const r = refRows[base.ordre[i]], img = refImageUrl(r[6], 1280);
+    return {kind: 'ref', i, p: {id: 'ref:Q' + r[0], title: r[1], architect: r[2], year: r[3] ? String(r[3]) : '', lat: r[4], lng: r[5],
+      image: img, images: img ? [img] : [], wikidataId: 'Q' + r[0], source: 'https://www.wikidata.org/wiki/Q' + r[0]}};
+  }
+  const oeuvreDe = (s)=> ({p: s.p, kind: s.pub ? 'pub' : 'own'});
+  function oeuvresDe(o, cle){                                        // toutes les œuvres de l'architecte, par année
+    const l = cle ? siens.filter(s=> clesAuteurs(s.p.architect).includes(cle)).map(oeuvreDe) : [];
+    if(cle && refVisible && base.n){
+      const mot = cle.split(/[^a-z0-9]+/).sort((a, b)=> b.length - a.length)[0];
+      for(let i = 0; i < base.n; i++){
+        const j = base.ordre[i];
+        if(refIndex[j].includes(mot) && !base.releves.has(i) && clesAuteurs(refRows[j][2]).includes(cle)) l.push(oeuvreBase(i));
+      }
+    }
+    if(!l.some(x=> x.p.id === o.p.id)) l.push(o);
+    return l.sort((a, b)=> (yearNum(a.p) || 9999) - (yearNum(b.p) || 9999) || (a.p.title || '').localeCompare(b.p.title || '', 'fr'));
+  }
+  function definirOeuvres(l){ fiche.oeuvres = l; fiche.choix = new Set(l.map(o=> o.kind === 'ref' ? o.i : o.p)); } // choix : projets, ou rangs dans la base
+
+  function openFiche(o){
+    if(ficheLocked()) return;
+    if(placingNew) exitPlacingMode();
+    const deja = fiche.oeuvres.findIndex(x=> x.p.id === o.p.id);
+    if(deja >= 0) return choisirOeuvre(deja);
+    const ouverte = fiche.open;
+    if(isPhone() && side.open){ fiche.retour = {tab: side.tab, h: side.h}; side.open = false; } // iPhone : la liste reviendra à la fermeture
+    fiche.open = true;
+    fiche.cle = cleAuteur(o.p);
+    definirOeuvres(oeuvresDe(o, fiche.cle));
+    document.body.classList.add('avec-fiche'); ficheEl.classList.add('ouverte'); frise.inert = true;
+    document.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'); // les sources de la carte se replient
+    mesurerFiche(); renderSide(); batirFrise();
+    choisirOeuvre(fiche.oeuvres.findIndex(x=> x.p.id === o.p.id), ouverte ? 'neuve' : 'ouvre');
+    redessiner(true);
+  }
+  function openProjet(id){ const s = siens.find(x=> x.p.id === id); if(s) openFiche(oeuvreDe(s)); }
+  function dropFiche(){                                              // ferme la fiche sans toucher au volet
+    if(!fiche.open) return;
+    Object.assign(fiche, {open: false, kind: null, p: null, cle: '', sel: 0, retour: null});
+    definirOeuvres([]); fermerMenu();
+    document.body.classList.remove('avec-fiche'); ficheEl.classList.remove('ouverte'); frise.inert = false;
+    setSelected(null);
+    currentShareId = null; writeHash();
+    redessiner(true);
+  }
+  function closeFiche(){
+    if(!fiche.open) return;
+    const r = fiche.retour;
+    dropFiche();
+    if(r){ side.h = r.h; applySideSize(); openSide(r.tab); }
+    else updateSheetPadding();
+  }
   document.getElementById('ficheClose').onclick = closeFiche;
+
+  // Le relevé ou la base ont changé : la fiche suit, sans bouger la carte
+  function actualiserFiche(){
+    if(!fiche.open) return;
+    const la = fiche.oeuvres[fiche.sel], q = la.p.wikidataId;
+    const s = siens.find(x=> x.p.id === la.p.id) || (la.kind !== 'own' && q && siens.find(x=> wdIds(x.p).includes(q)));
+    const o = s ? oeuvreDe(s) : la.kind === 'ref' && refVisible ? la : null;
+    if(!o) return closeFiche();
+    if(!clesAuteurs(o.p.architect).includes(fiche.cle)) fiche.cle = cleAuteur(o.p);
+    const signe = (l)=> JSON.stringify(l.map(({p})=> [p.wikidataId || p.id, p.title, p.year, photosDe(p)])), avant = signe(fiche.oeuvres);
+    definirOeuvres(oeuvresDe(o, fiche.cle));
+    if(signe(fiche.oeuvres) !== avant) batirFrise();
+    choisirOeuvre(fiche.oeuvres.findIndex(x=> x.p.id === o.p.id), 'suit');
+    redessiner();
+  }
+
+  // mode : absent (une autre œuvre du même architecte), 'ouvre' ou 'neuve' (fiche nouvelle), 'suit' (données modifiées)
+  function choisirOeuvre(i, mode){
+    const o = fiche.oeuvres[i];
+    if(!o || (!mode && (i === fiche.sel || ficheLocked()))) return;
+    const {p, kind} = Object.assign(fiche, {sel: i, p: o.p, kind: o.kind});
+    if(mode !== 'suit') fermerMenu();
+    const ecrire = (id, t)=>{ const el = document.getElementById(id); el.textContent = t; el.hidden = !t; return el; };
+    const titre = ecrire('fTitre', majuscule(p.title));
+    titre.classList.remove('long'); titre.classList.toggle('long', titre.scrollHeight > parseFloat(getComputedStyle(titre).fontSize) * (enCarrousel() ? 1.5 : 2.6)); // au-delà d'une ligne sur iPhone, de deux ailleurs
+    ecrire('fAuteur', [p.architect, p.year].filter(Boolean).join(', '));
+    const ville = /^Q\d+$/.test(p.city || '') ? '' : p.city, large = ['large', 'basse'].includes(ficheEl.dataset.forme); // sur une seule ligne, la ville dit plus que l'adresse coupée
+    ecrire('fLieu', [p.typology, large ? p.address || ville : ville || p.address].filter(Boolean).join(', '));
+    ecrire('fNote', p.notes || (p.comments || []).map(c=> c.text).pop() || '');
+    document.getElementById('fItineraire').href = mapsUrl(p);
+    fVisite.hidden = kind !== 'own'; fVisite.setAttribute('aria-checked', String(!!p.visited));
+    document.getElementById('fVu').hidden = !(kind === 'pub' && p.visited);
+    document.getElementById('fAjouter').hidden = kind !== 'ref';
+    vues.forEach((v, k)=> v.setAttribute('aria-current', String(k === i)));
+    currentShareId = p.id; writeHash();
+    setSelected(p, mode !== 'suit');
+    if(mode !== 'suit' || !places.length) disposer(!mode);
+    dessinerAxe();
+  }
+
+  fVisite.onclick = async ()=>{
+    const p = fiche.p;
+    if(fiche.kind !== 'own' || ficheLocked()) return;
+    delete p.seed;                                                   // un exemple modifié devient un vrai projet, donc synchronisé
+    p.visited = !p.visited;
+    await persist();
+    rebuildMarkers();
+  };
+  document.getElementById('fAjouter').onclick = async ()=>{          // le point gris devient rouge, la fiche passe à mon relevé
+    if(fiche.kind !== 'ref') return;
+    const {id, ...r} = fiche.p;
+    const p = {...r, id: uid(), city: '', typology: '', address: '', plans: [], comments: [], collectionIds: [], notes: '', visited: false};
+    projects.push(p);
+    await persist();
+    rebuildMarkers();
+    rebuildReferenceLayer();
+    showToast('Ajouté à ton relevé.');
+    const address = await reverseGeocode(p.lat, p.lng), q = projects.find(x=> x.id === p.id); // l'adresse suit, sans faire attendre
+    if(!address || !q || q.address) return;
+    q.address = address;
+    if(editingId === q.id && !fAddress.value) fAddress.value = address;
+    await persist();
+    rebuildMarkers();
+  };
+
+  // Menu « Plus » : il se déplie vers le haut, ses dernières lignes gardent leur place
+  function fermerMenu(){ fMenu.hidden = true; fPlus.setAttribute('aria-expanded', 'false'); }
+  fPlus.onclick = ()=>{
+    if(!fMenu.hidden) return fermerMenu();
+    const {p, kind} = fiche, propos = (t, date)=> `<p class="propos">${escapeHtml(t)}${date ? `<small>${escapeHtml(date)}</small>` : ''}</p>`;
+    const lien = (url, t, id)=> `<a class="rang" target="_blank" rel="noopener"${id ? ` id="${id}"` : ''}${url ? ` href="${escapeHtml(url)}"` : ' style="display:none"'}><span>${escapeHtml(t)}</span></a>`;
+    const wd = p.wikidataId ? 'https://www.wikidata.org/wiki/' + p.wikidataId : '';
+    fMenu.innerHTML = [
+      p.notes ? propos(p.notes) : '', ...(p.comments || []).map(c=> propos(c.text, c.date)),
+      ...(p.plans || []).map(x=> lien(x.url, x.label || 'Document')),
+      lien('', 'PSS-archi', 'fPss'), lien('', 'archINFORM', 'fAi'),    // montrés si le bâtiment y a une page
+      lien(archwebUrl(p.title || ''), 'Plans sur Archweb', 'fArchweb'),
+      lien('https://structurae.net/en/search?query=' + encodeURIComponent(p.title || ''), 'Structurae'),
+      p.source && !(wd && /wikidata\.org/.test(p.source)) ? lien(p.source, sourceLabel(p.source)) : '', wd ? lien(wd, 'Wikidata') : '',
+      kind !== 'ref' ? '<button type="button" class="rang" id="fPartager">Partager</button>' : '',
+      kind === 'own' ? '<button type="button" class="rang" id="fModifier">Modifier</button>' : ''
+    ].join('');
+    const agir = (id, f)=>{ const b = document.getElementById(id); if(b) b.onclick = ()=>{ fermerMenu(); f(); }; };
+    agir('fPartager', ()=> shareProject(p.title || 'Atlas')); agir('fModifier', modifier);
+    fMenu.hidden = false; fPlus.setAttribute('aria-expanded', 'true');
+    fMenu.scrollTop = p.notes || (p.comments || []).length ? 0 : fMenu.scrollHeight;
+    showExtLinks(p, document.getElementById('fPss'), document.getElementById('fAi'), null);
+    showArchweb(p, document.getElementById('fArchweb'));
+  };
+  document.addEventListener('pointerdown', (e)=>{ if(!fMenu.hidden && !e.target.closest('#fMenu, #fPlus')) fermerMenu(); });
+  ficheEl.addEventListener('keydown', (e)=>{
+    const d = {ArrowLeft: -1, ArrowRight: 1}[e.key];
+    if(!d || !fMenu.hidden) return;
+    e.preventDefault(); choisirOeuvre(fiche.sel + d);
+    if(document.activeElement.classList.contains('vue')) vues[fiche.sel].focus({preventScroll: true});
+  });
+
+  // Frise des œuvres. Ordinateur et iPad : la photo choisie est grande, les autres petites, un trait relie chacune à son année.
+  // iPhone : un carrousel ; la photo arrêtée au milieu est l'œuvre choisie.
+  const PETITE = .375, ECART = 8;                                    // échelle et écart des petites photos
+  let hVue = 176, vues = [], places = [], animF = 0, axe = null, poseT = 0, prevu = -1;
+  const enCarrousel = ()=> ficheEl.dataset.forme === 'carrousel';
+  function mesurerFiche(){
+    const l = ficheEl.clientWidth, h = innerHeight;
+    const forme = isPhone() ? 'carrousel' : h < 560 ? 'basse' : l < 760 || (l < 1000 && h > innerWidth) ? 'haute' : 'large';
+    hVue = forme === 'carrousel' ? Math.round(borne(h * .225, 112, 190)) : forme === 'basse' ? 76 : 176;
+    ficheEl.dataset.forme = forme;
+    document.documentElement.style.setProperty('--vue-h', hVue + 'px');
+    document.documentElement.style.setProperty('--fiche', hVue + {carrousel: 216, haute: 306, basse: 144, large: 144}[forme] + 'px');
+  }
+  function batirFrise(){
+    places = [];
+    vues = fiche.oeuvres.map(({p}, i)=>{
+      const b = document.createElement('button'), n = photosDe(p).length;
+      b.type = 'button'; b.className = 'vue'; b.setAttribute('aria-label', majuscule(p.title) + (p.year ? ', ' + p.year : ''));
+      if(n > 1) b.innerHTML = `<span class="nb plaque">${n} photos</span>`;
+      b.onclick = ()=> i === fiche.sel ? agrandir() : choisirOeuvre(i);
+      return b;
+    });
+    railEl.replaceChildren(...vues);
+  }
+  function charger(i, w){
+    const v = vues[i], u = commons(photosDe(fiche.oeuvres[i].p)[0], w);
+    if(!u || +(v.dataset.w || 0) >= w) return;
+    v.dataset.w = w;
+    const im = new Image(); im.alt = ''; im.decoding = 'async';
+    im.onload = ()=> requestAnimationFrame(()=> im.classList.add('la')); im.onerror = ()=> im.remove();
+    im.src = u; v.append(im); if(v.firstChild.className === 'nb plaque') v.append(v.firstChild);
+  }
+  function disposer(anime){                                          // place de chaque photo ; la choisie est ramenée au milieu
+    const gl = hVue * 1.5, carr = enCarrousel(), L = vuesEl.clientWidth, depart = places, s0 = vuesEl.scrollLeft; let x = carr ? (L - gl) / 2 : 0;
+    const buts = vues.map((v, i)=>{ const e = carr || i === fiche.sel ? 1 : PETITE, b = {x, e}; x += gl * e + (carr ? 12 : ECART); return b; });
+    const total = x - (carr ? 12 - (L - gl) / 2 : ECART), but = borne(buts[fiche.sel].x + gl / 2 - L / 2, 0, Math.max(0, total - L));
+    railEl.style.width = total + 'px'; cancelAnimationFrame(animF);
+    if(carr){
+      places = buts;
+      vues.forEach((v, i)=>{ v.style.left = buts[i].x + 'px'; v.style.transform = v.style.borderRadius = ''; });
+      if(Math.abs(vuesEl.scrollLeft - but) > 2){ prevu = fiche.sel; vuesEl.scrollTo({left: but, behavior: anime && !reduceMotion.matches ? 'smooth' : 'instant'}); }
+      return voir();
+    }
+    const t0 = performance.now(), duree = anime && !reduceMotion.matches && depart.length === buts.length ? 420 : 0;
+    let libre = false;                                               // un geste pendant le mouvement reprend la main sur le défilement
+    ['wheel', 'pointerdown'].forEach(t=> vuesEl.addEventListener(t, ()=>{ libre = true; }, {once: true, passive: true}));
+    const pas = (t)=>{
+      const k = duree ? sortie(borne((t - t0) / duree, 0, 1)) : 1;
+      places = buts.map((b, i)=> k < 1 ? {x: depart[i].x + (b.x - depart[i].x) * k, e: depart[i].e + (b.e - depart[i].e) * k} : b);
+      vues.forEach((v, i)=>{ const {x, e} = places[i]; v.style.left = '0'; v.style.transform = `translateX(${x.toFixed(2)}px) scale(${e.toFixed(4)})`; v.style.borderRadius = (6 / e).toFixed(1) + 'px'; });
+      if(!libre) vuesEl.scrollLeft = s0 + (but - s0) * k;
+      voir();
+      if(k < 1) animF = requestAnimationFrame(pas);
+    };
+    pas(t0);
+  }
+  function voir(){                                                   // photos à charger et traits, pour ce qui est à l'écran
+    if(!fiche.open) return;
+    const s = vuesEl.scrollLeft, L = vuesEl.clientWidth, gl = hVue * 1.5, carr = enCarrousel(), traits = ['', ''];
+    places.forEach((q, i)=>{
+      const a = q.x - s, b = a + gl * q.e, m = (a + b) / 2, choisie = i === fiche.sel;
+      if(b > -L * .5 && a < L * 1.5) charger(i, carr || choisie ? 960 : 250);
+      const xa = !carr && axe && m >= 0 && m <= L ? axe.x(i) : null;
+      if(xa !== null) traits[+choisie] += `M${m.toFixed(1)} 6V14L${xa.toFixed(1)} ${(42 + axe.creux(i)).toFixed(1)}v5`;
+    });
+    if(!carr) liensEl.innerHTML = `<path d="${traits[0]}"/><path class="la" d="${traits[1]}"/>`;
+  }
+  // Un carré par œuvre datée. Une date très antérieure aux autres est celle du bâtiment d'origine (opéra de Lyon, 1756) : hors de l'axe
+  function dessinerAxe(){
+    const W = axeEl.clientWidth, dates = fiche.oeuvres.map((o, i)=> ({i, an: yearNum(o.p), mien: o.kind !== 'ref'})).filter(d=> d.an), milieu = dates.length ? dates[dates.length >> 1].an : 0, l = dates.filter(d=> milieu - d.an < 80);
+    axe = null;
+    if(!l.length || W < 60){ axeEl.innerHTML = ''; return voir(); }
+    let a = l[0].an - 2, b = l[l.length - 1].an + 2;
+    if(b - a < 24){ const m = (a + b) / 2; a = Math.floor(m - 12); b = Math.ceil(m + 12); }
+    const x = (v)=> (v - a) / (b - a) * W, pile = new Map();
+    l.forEach(d=> pile.set(d.an, [...(pile.get(d.an) || []), d]));
+    const haut = enCarrousel() ? 30 : 40, pas = Math.min(8, haut / Math.max(...[...pile.values()].map(q=> q.length)), Math.max(3, W / (b - a))), c = pas * .75, y0 = haut + 2.5;
+    const d = {gris: '', mien: '', la: ''}, hauteur = new Map();
+    pile.forEach((os, an)=>{                                         // l'œuvre choisie en bas de sa colonne, contre l'axe
+      os.sort((u, v)=> (v.i === fiche.sel) - (u.i === fiche.sel) || v.mien - u.mien).forEach((o, k)=>{
+        hauteur.set(o.i, {an, n: os.length});
+        d[o.i === fiche.sel ? 'la' : o.mien ? 'mien' : 'gris'] += `M${(x(an) - c / 2).toFixed(1)} ${(y0 - 1.5 - k * pas).toFixed(1)}h${c.toFixed(1)}v${-c.toFixed(1)}h${-c.toFixed(1)}z`;
+      });
+    });
+    const t = [1, 2, 5, 10, 20, 50, 100].find(n=> n / (b - a) * W >= 72) || 100; let textes = '';
+    for(let v = Math.ceil(a / t) * t; v <= b; v += t) if(x(v) > 14 && x(v) < W - 14) textes += `<text x="${x(v).toFixed(1)}" y="${y0 + 17}" text-anchor="middle">${v}</text>`;
+    axeEl.innerHTML = `<path class="c" d="${d.gris}"/><path class="c mien" d="${d.mien}"/><path class="c la" d="${d.la}"/><path d="M0 ${y0}H${W}"/>${textes}`;
+    axe = {x: (i)=> hauteur.has(i) ? x(hauteur.get(i).an) : null, creux: (i)=> Math.max(0, y0 - 4 - hauteur.get(i).n * pas), pile, an: (px)=> a + px / W * (b - a)};
+    voir();
+  }
+  axeEl.addEventListener('click', (e)=>{                             // l'année la plus proche ; un second toucher passe à l'œuvre suivante de la même année
+    if(!axe) return;
+    const v = axe.an(e.clientX - axeEl.getBoundingClientRect().left), an = [...axe.pile.keys()].reduce((p, q)=> Math.abs(q - v) < Math.abs(p - v) ? q : p);
+    const l = axe.pile.get(an).map(o=> o.i).sort((p, q)=> p - q);
+    choisirOeuvre(l[(l.indexOf(fiche.sel) + 1) % l.length]);
+  });
+  function poserCarrousel(){
+    clearTimeout(poseT);
+    if(!fiche.open || !enCarrousel() || !places.length) return;
+    const m = borne(Math.round(vuesEl.scrollLeft / (hVue * 1.5 + 12)), 0, places.length - 1);
+    if(prevu >= 0 && m !== prevu) return;                            // défilement lancé par l'app, pas encore arrivé
+    prevu = -1;
+    if(m !== fiche.sel) choisirOeuvre(m);
+  }
+  vuesEl.addEventListener('scroll', ()=>{ voir(); if(enCarrousel()){ clearTimeout(poseT); poseT = setTimeout(poserCarrousel, 130); } }, {passive: true});
+  vuesEl.addEventListener('scrollend', poserCarrousel);
+  vuesEl.addEventListener('pointerdown', ()=>{ prevu = -1; }, {passive: true});
+  vuesEl.addEventListener('wheel', (e)=>{ if(!enCarrousel() && Math.abs(e.deltaY) > Math.abs(e.deltaX)){ e.preventDefault(); vuesEl.scrollLeft += e.deltaY; } }, {passive: false});
+  let largeurFiche = 0;                                              // le volet s'ouvre, la fenêtre change, l'écran tourne
+  function recadrerFiche(){
+    largeurFiche = ficheEl.clientWidth;
+    mesurerFiche();
+    if(fiche.open){ updateSheetPadding(); places = []; choisirOeuvre(fiche.sel, 'suit'); }
+  }
+  new ResizeObserver(()=>{ if(ficheEl.clientWidth !== largeurFiche) requestAnimationFrame(recadrerFiche); }).observe(ficheEl);
+  addEventListener('resize', ()=> requestAnimationFrame(recadrerFiche));
+
+  // Photo en grand : toutes celles du projet, l'une après l'autre
+  const visionneuse = document.getElementById('visionneuse'), vnPhotos = document.getElementById('vnPhotos');
+  function agrandir(){
+    const l = photosDe(fiche.p), w = innerWidth * devicePixelRatio > 1400 ? 1920 : 1280;
+    if(!l.length) return;
+    vnPhotos.replaceChildren(...l.map((u, i)=>{
+      const im = new Image(); im.alt = `${majuscule(fiche.p.title)}, photo ${i + 1}`; im.decoding = 'async'; if(i) im.loading = 'lazy';
+      im.style.backgroundImage = `url("${(i ? commons(u, 250) : commons(u, 960)).replace(/"/g, '%22')}")`; // déjà chargée : elle attend la grande
+      im.onerror = ()=>{ im.onerror = null; im.src = largeImg(u); };
+      im.src = commons(u, w); return im;
+    }));
+    document.getElementById('vnPas').hidden = l.length < 2;
+    visionneuse.showModal(); vnPhotos.scrollLeft = 0; rangPhoto();
+  }
+  function rangPhoto(){ document.getElementById('vnRang').textContent = `${Math.round(vnPhotos.scrollLeft / (vnPhotos.clientWidth || 1)) + 1} sur ${vnPhotos.children.length}`; }
+  const passerPhoto = (d)=> vnPhotos.scrollBy({left: d * vnPhotos.clientWidth, behavior: reduceMotion.matches ? 'instant' : 'smooth'});
+  vnPhotos.addEventListener('scroll', rangPhoto, {passive: true});
+  document.querySelectorAll('#vnPas [data-d]').forEach(b=>{ b.onclick = ()=> passerPhoto(+b.dataset.d); });
+  visionneuse.addEventListener('keydown', (e)=>{ const d = {ArrowLeft: -1, ArrowRight: 1}[e.key]; if(d){ e.preventDefault(); passerPhoto(d); } });
+  document.getElementById('vnFermer').onclick = ()=> visionneuse.close();
 
   // ---- Liens externes : PSS-archi (Wikidata P1838), archINFORM (P5383), recherche de plans sur Archweb ----
   // Identifiants lus dans la base de référence, sinon demandés à Wikidata une seule fois par bâtiment.
@@ -2447,7 +2860,6 @@
     setArchweb(el, p.title, state);
   }
 
-  // ---- Fiche de lecture : projet du relevé, de la sélection publiée ou de la base de référence ----
   // Image Commons à la largeur voulue (Wikimedia sert des tailles fixes : 250, 500, 960, 1280…) ; les autres adresses restent telles quelles
   function commons(u, w){ return /commons\.wikimedia\.org\/wiki\/Special:FilePath\//.test(u || '') ? u.split('?')[0].replace(/^http:/, 'https:') + '?width=' + w : u || ''; }
   function largeImg(u){ return commons(u, 1280); }
@@ -2456,52 +2868,6 @@
     return apple ? `https://maps.apple.com/?q=${encodeURIComponent(p.title || '')}&ll=${p.lat},${p.lng}`
                  : `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`;
   }
-  function openPublishedItem(p){ renderReadCard(p, 'pub', 'read'); }
-  function renderReadCard(p, kind, mode){
-    if(kind !== 'own'){ editingId = null; pendingWikidataId = null; }
-    const imgs = (p.images && p.images.length) ? p.images : (p.image ? [p.image] : []);
-    const kicker = [p.typology, p.city].filter(Boolean).join(' · ');
-    const byline = [p.architect, p.year].filter(Boolean).join(' — ');
-    const link = (href, text)=> `<a class="ext-link" href="${escapeHtml(href)}" target="_blank" rel="noopener"><span>${escapeHtml(text)}</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2.5H9.5V8.5M9.5 2.5L2.5 9.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square"/></svg></a>`;
-    const links = [];
-    if(p.source) links.push(link(p.source, /wikipedia\.org/.test(p.source) ? 'Wikipédia' : /wikidata\.org/.test(p.source) ? 'Wikidata' : 'Lire l\'article'));
-    if(p.wikidataId && !/wikidata\.org/.test(p.source || '')) links.push(link('https://www.wikidata.org/wiki/' + p.wikidataId, 'Wikidata'));
-    links.push(`<a class="ext-link" id="pvPss" target="_blank" rel="noopener" style="display:none;"><span>PSS-archi</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2.5H9.5V8.5M9.5 2.5L2.5 9.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square"/></svg></a>`); // rempli si un identifiant existe
-    links.push(`<a class="ext-link" id="pvAi" target="_blank" rel="noopener" style="display:none;"><span>archINFORM</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2.5H9.5V8.5M9.5 2.5L2.5 9.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square"/></svg></a>`);
-    links.push(link('https://structurae.net/en/search?query=' + encodeURIComponent(p.title || ''), 'Structurae'));
-    const body = document.getElementById('pubViewBody');
-    body.innerHTML = `
-      ${imgs.length ? `<div class="pv-hero"><img id="pvHeroImg" src="${escapeHtml(largeImg(imgs[0]))}" alt="${escapeHtml(p.title || '')}" onerror="this.closest('.pv-hero').style.display='none'" /></div>` : ''}
-      ${imgs.length > 1 ? `<div class="pv-thumbs">${imgs.map((u,i)=> `<button type="button" class="pv-thumb${i===0?' active':''}" data-i="${i}" aria-label="Photo ${i+1}"><img src="${escapeHtml(thumbUrl(u))}" alt="" loading="lazy" onerror="this.parentElement.style.display='none'" /></button>`).join('')}</div>` : ''}
-      <div class="pv-text">
-        ${kicker ? `<div class="pv-kicker">${escapeHtml(kicker)}</div>` : ''}
-        <h1 class="pv-title" id="pvTitle">${escapeHtml(p.title || 'Sans titre')}</h1>
-        ${byline ? `<div class="pv-byline">${escapeHtml(byline)}</div>` : ''}
-        ${p.visited ? '<div class="pv-visited">Visité</div>' : ''}
-        ${p.address ? `<div class="pv-block"><div class="pv-label">Adresse</div><div class="pv-address">${escapeHtml(p.address)}</div>${link(mapsUrl(p), 'Itinéraire')}</div>`
-                    : `<div class="pv-block">${link(mapsUrl(p), 'Itinéraire')}</div>`}
-        ${p.notes ? `<div class="pv-block"><p class="pv-notes">${escapeHtml(p.notes).replace(/\n/g, '<br>')}</p></div>` : ''}
-        <div class="pv-block"><div class="pv-label">Plans et documents</div>${(p.plans||[]).map(pl=> link(pl.url, pl.label || 'Document')).join('')}${p.title ? `<a class="ext-link" id="pvArchweb" target="_blank" rel="noopener"><span>Plans sur Archweb</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2.5H9.5V8.5M9.5 2.5L2.5 9.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square"/></svg></a>` : ''}</div>
-        ${(p.comments||[]).length ? `<div class="pv-block"><div class="pv-label">Commentaires</div>${p.comments.map(c=> `<blockquote class="pv-comment">${escapeHtml(c.text)}<span>${escapeHtml(c.date || '')}</span></blockquote>`).join('')}</div>` : ''}
-        <div class="pv-block pv-links"><div class="pv-label">Pour aller plus loin</div>${links.join('')}</div>
-      </div>`;
-    body.querySelectorAll('.pv-thumb').forEach(t=>{
-      t.onclick = ()=>{
-        body.querySelectorAll('.pv-thumb').forEach(x=> x.classList.toggle('active', x === t));
-        const hero = document.getElementById('pvHeroImg');
-        hero.closest('.pv-hero').style.display = '';
-        hero.src = largeImg(imgs[Number(t.dataset.i)]);
-      };
-    });
-    body.scrollTop = 0;
-    fiche.p = p;
-    currentShareId = p.id; writeHash();
-    showFiche(kind, mode);
-    setSelected(p);
-    showExtLinks(p, document.getElementById('pvPss'), document.getElementById('pvAi'), null);
-    showArchweb(p, document.getElementById('pvArchweb'));
-  }
-
   function fillModal(p){
     pendingWikidataId = null;
     autofillQid = null;
@@ -2558,7 +2924,7 @@
       const p = projects.find(x=>x.id===editingId);
       if(!p){
         showToast('Ce projet a été supprimé depuis un autre appareil.');
-        closeModal();
+        closeSaisie();
         return;
       }
       delete p.seed; // un exemple modifié devient un vrai projet, donc synchronisé
@@ -2568,11 +2934,13 @@
       p.notes=fNotes.value.trim(); p.visited=fVisited.checked;
       p.images = allImages; p.image = allImages[0]||'';
       p.plans = editPlans.slice(); p.comments = editComments.slice(); p.collectionIds = editCollectionIds.slice();
-      if(pendingLatLng){ p.lat=pendingLatLng.lat; p.lng=pendingLatLng.lng; }
+      const deplace = !!pendingLatLng;
+      if(deplace){ p.lat=pendingLatLng.lat; p.lng=pendingLatLng.lng; }
       await persist();
+      closeSaisie();
       rebuildMarkers();
+      if(deplace && choisi) montrerChoisi();
       showToast('Projet mis à jour.');
-      openEditModal(p.id, 'read');
       return;
     }else{
       if(!pendingLatLng){
@@ -2590,11 +2958,12 @@
       if(pendingWikidataId) p.wikidataId = pendingWikidataId;
       projects.push(p);
       await persist();
+      closeSaisie();
       rebuildMarkers();
-      if(pendingWikidataId) rebuildReferenceLayer(); // le point gris devient rouge
+      if(p.wikidataId) rebuildReferenceLayer(); // le point gris devient rouge
+      openProjet(p.id);
       focusOn(p.lat, p.lng, 11);
       showToast('Projet ajouté.');
-      openEditModal(p.id, 'read');
     }
   };
 
@@ -2605,9 +2974,9 @@
     const removed = projects[idx];
     projects.splice(idx, 1);
     await persist();
-    rebuildMarkers();
+    closeSaisie();
+    rebuildMarkers();                                                // la fiche se ferme : son projet n'existe plus
     rebuildReferenceLayer(); // s'il venait de la référence, le point gris réapparaît
-    closeModal();
     showToast('Projet supprimé.', 6000, {label: 'Annuler', run: async ()=>{
       if(projects.some(x=> x.id === removed.id)) return;
       projects.splice(Math.min(idx, projects.length), 0, removed);
@@ -2686,19 +3055,20 @@
   const searchCount = document.getElementById('searchCount');
   const searchClear = document.getElementById('searchClear');
 
+  // Résultats : les projets trouvés, puis les bâtiments de la base de référence (base : null tant que l'ouvrier n'a pas répondu)
+  let trouves = {hits: [], approx: false, base: [], ferme: true, valider: false};
   function runSearch(q){
     q = q.trim().toLowerCase();
     searchClear.classList.toggle('show', searchInput.value.length > 0);
     searchQueryFilter = q;
     // Tous les mots trouvés si possible ; sinon, repli sur les fiches qui en contiennent le plus (au moins la moitié)
-    const pool = projects.concat(publishedExtra()).filter(p=> !p.seed);
-    let hits = [], approximate = false;
+    let hits = [], approx = false;
     if(q){
       const tokens = searchTokens(q);
-      const scored = pool.map(p=> ({p, ...scoreProject(tokens, p)}));
+      const scored = projects.concat(publishedExtra()).filter(p=> !p.seed).map(p=> ({p, ...scoreProject(tokens, p)}));
       const best = scored.reduce((m, x)=> Math.max(m, x.matched), 0);
       const minMatched = best === tokens.length ? tokens.length : Math.max(1, Math.ceil(tokens.length / 2));
-      approximate = best < tokens.length;
+      approx = best < tokens.length;
       searchState = {tokens, minMatched};
       hits = scored.filter(x=> x.matched >= minMatched)
         .sort((a, b)=> b.matched - a.matched || b.score - a.score || (a.p.title || '').localeCompare(b.p.title || '', 'fr'))
@@ -2706,42 +3076,59 @@
     }else{
       searchState = null;
     }
+    trouves = {hits, approx, base: q && refVisible && base.n ? null : [], ferme: !q, valider: false};
     updateFilterIndicator();
     writeHash();
     rebuildMarkers();
     scheduleReferenceRebuild();
-    if(!q){ searchResults.classList.remove('show'); searchCount.textContent=''; return; }
-    searchCount.textContent = hits.length ? `${approximate ? '≈ ' : ''}${hits.length} résultat(s)` : 'aucun résultat';
-    if(!hits.length){
-      searchResults.innerHTML = `<div class="result-item" style="cursor:default;">
-        <div class="result-text"><div class="rt-title">Aucun projet ne correspond.</div>
-        <div class="rt-meta">Tu peux l’ajouter avec « Ajouter un projet ».</div></div>
-      </div>`;
-      searchResults.classList.add('show');
-      return;
+    afficherResultats();
+  }
+  // Réponse de la base : une réponse exacte l'emporte sur des projets seulement approchants
+  function completerResultats(rangs){
+    if(!searchState) return;
+    trouves.base = rangs.filter(i=> !base.releves.has(i)).slice(0, 6).map(oeuvreBase);
+    if(trouves.approx && trouves.base.length){
+      trouves.hits = []; trouves.approx = false;
+      searchState.minMatched = searchState.tokens.length;
+      rebuildMarkers();
     }
-    searchResults.innerHTML = (approximate ? '<div class="result-note">Résultats approchants</div>' : '') + hits.map(p=>`
-      <div class="result-item" data-id="${p.id}" tabindex="0" role="button" aria-label="${escapeHtml(p.title||'Sans titre')}">
-        <img class="result-thumb" src="${escapeHtml(thumbUrl(p.image))}" onerror="this.style.opacity=0" alt="" />
+    afficherResultats();
+    if(trouves.valider) validerRecherche();
+  }
+  function afficherResultats(){
+    const {hits, approx, base: autres, ferme} = trouves, n = hits.length;
+    searchCount.textContent = !searchState ? '' : n ? `${approx ? '≈ ' : ''}${n} résultat${n > 1 ? 's' : ''}` : autres && !autres.length ? 'aucun résultat' : '';
+    if(ferme || (!n && !autres)){ searchResults.classList.remove('show'); return; }
+    const rang = (o, k)=> `
+      <div class="result-item" data-k="${k}" tabindex="0" role="button">
+        <img class="result-thumb" src="${escapeHtml(thumbUrl(o.p.image))}" onerror="this.style.opacity=0" alt="" />
         <div class="result-text">
-          <div class="rt-title">${escapeHtml(p.title||'Sans titre')}</div>
-          <div class="rt-meta">${escapeHtml([p.architect,p.city].filter(Boolean).join(', '))}</div>
+          <div class="rt-title">${escapeHtml(majuscule(o.p.title))}</div>
+          <div class="rt-meta">${escapeHtml([o.p.architect, o.kind === 'ref' ? o.p.year : o.p.city].filter(Boolean).join(', '))}</div>
         </div>
-      </div>`).join('');
+      </div>`;
+    const l = [...hits.map(p=> ({p})), ...(autres || [])];
+    searchResults.innerHTML = l.length ? (approx ? '<div class="result-note">Résultats approchants</div>' : '') + l.map((o, k)=> (k === n ? '<div class="result-note">Base de référence</div>' : '') + rang(o, k)).join('')
+      : '<div class="result-note">Aucun bâtiment ne correspond.</div>';
     searchResults.classList.add('show');
-    searchResults.querySelectorAll('.result-item[data-id]').forEach(el=>{
-      const activate = ()=>{
-        const p = pool.find(x=>x.id===el.dataset.id);
-        if(p){
-          focusOn(p.lat, p.lng, 13, true);
-        }
-        searchResults.classList.remove('show');
-      };
-      el.onclick = activate;
-      el.onkeydown = (e)=>{
-        if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); activate(); }
-      };
+    searchResults.querySelectorAll('.result-item').forEach(el=>{
+      el.onclick = ()=>{ fermerResultats(); montrerResultat(l[+el.dataset.k]); };
+      el.onkeydown = (e)=>{ if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); el.onclick(); } };
     });
+  }
+  function fermerResultats(){ trouves.ferme = true; searchResults.classList.remove('show'); }
+  function montrerResultat({p, kind, i}){
+    if(ficheLocked()) return;
+    if(kind === 'ref') openFiche(oeuvreBase(i)); else openProjet(p.id);
+    focusOn(p.lat, p.lng, 13, true);
+  }
+  // Entrée : la carte se recadre sur les résultats ; s'il n'y en a qu'un, sa fiche s'ouvre
+  function validerRecherche(){
+    trouves.valider = trouves.base === null;
+    if(trouves.valider) return;
+    const miens = projects.concat(publishedExtra()).filter(p=> !p.seed && isProjectVisible(p)).map(p=> ({p})), l = [...miens, ...trouves.base];
+    if(l.length === 1) montrerResultat(l[0]);
+    else if(l.length) fitPoints((miens.length ? miens : l).map(({p})=> [p.lat, p.lng]), 0.15, 14);
   }
 
   searchInput.addEventListener('input', ()=> runSearch(searchInput.value));
@@ -2757,22 +3144,18 @@
       searchInput.value = '';
       runSearch('');
     }
-    // Entrée valide la recherche : liste fermée, carte recadrée sur les résultats, clavier refermé (iPad, iPhone)
+    // Entrée valide la recherche : liste fermée, clavier refermé (iPad, iPhone)
     if(e.key === 'Enter' && searchInput.value.trim()){
       e.preventDefault();
-      searchResults.classList.remove('show');
-      const pts = projects.concat(publishedExtra()).filter(p=> !p.seed && isProjectVisible(p)).map(p=> [p.lat, p.lng]);
-      if(pts.length === 1) focusOn(pts[0][0], pts[0][1], 14);
-      else if(pts.length > 1) fitPoints(pts, 0.15, 14);
+      fermerResultats();
+      validerRecherche();
       searchInput.blur();
     }
   });
   // Revenir dans le champ rouvre la liste des résultats
   searchInput.addEventListener('focus', ()=>{ if(searchInput.value.trim()) runSearch(searchInput.value); });
   document.addEventListener('click', (e)=>{
-    if(!searchResults.contains(e.target) && e.target!==searchInput && e.target!==searchClear){
-      searchResults.classList.remove('show');
-    }
+    if(!searchResults.contains(e.target) && e.target!==searchInput && e.target!==searchClear) fermerResultats();
   });
 
   // ---- Wikidata import ----
@@ -3510,7 +3893,15 @@
     let mots = null;
     onmessage = ({data: m})=>{
       if(m.t === 'mots') mots = m.textes.map(searchTokens);
-      else if(m.t === 'filtre') postMessage({t: 'filtre', n: m.n, filtre: Uint8Array.from(mots, w=> m.q.every(q=> tokenScore(q, w) > 0) ? 1 : 0)});
+      else if(m.t === 'filtre'){
+        const filtre = new Uint8Array(mots.length), notes = [];
+        mots.forEach((w, i)=>{
+          let note = -w.length / 100;                                 // à égalité, le nom le plus court
+          for(const q of m.q){ const v = tokenScore(q, w); if(!v) return; note += v; }
+          filtre[i] = 1; notes.push([i, note]);
+        });
+        postMessage({t: 'filtre', n: m.n, filtre, tete: notes.sort((a, b)=> b[1] - a[1]).slice(0, 40).map(x=> x[0])});
+      }
       else{
         const n = m.xy.length / 2; let avant = null;
         const poste = (T)=> postMessage({t: 'trame', ...T}, [T.cles.buffer, T.cel.buffer, T.fin.buffer]);
@@ -3548,7 +3939,7 @@
     const source = `const HT = ${HT}, SEARCH_STOP = new Set(${JSON.stringify([...SEARCH_STOP])}), sNorm = ${sNorm}; ${caseDe} ${searchTokens} ${withinDistance} ${tokenScore} (${ouvrierBase})(caseDe, searchTokens, tokenScore)`;
     ouvrier = new Worker(URL.createObjectURL(new Blob([source], {type: 'text/javascript'})));
     ouvrier.onmessage = ({data: m})=>{
-      if(m.t === 'filtre'){ if(m.n === rechercheN){ base.filtre = m.filtre; majBase(); redessiner(); } return; }
+      if(m.t === 'filtre'){ if(m.n === rechercheN){ base.filtre = m.filtre; majBase(); redessiner(); completerResultats(m.tete); } return; }
       const k = map ? cran().k : 0, deja = aLaBase(k);
       base.trames.set(m.l, m);
       if(!deja && aLaBase(k)){ naissance = performance.now(); redessiner(); }
@@ -3556,6 +3947,7 @@
     const xy = base.xy.slice();
     ouvrier.postMessage({t: 'trames', xy, N0, l0: -2, l1: NIVEAU_MAX}, [xy.buffer]);
     rebuildReferenceLayer();
+    actualiserFiche();                                               // les œuvres de la base complètent une fiche déjà ouverte
   }
   function rebuildReferenceLayer(){
     if(!base.n) return;
@@ -3573,39 +3965,6 @@
     clearTimeout(refRebuildTimer);
     refRebuildTimer = setTimeout(rebuildReferenceLayer, 120);
   }
-
-  function openReferenceItem(i){
-    const r = refRows[i];
-    if(placingNew) exitPlacingMode();
-    const qid = 'Q' + r[0];
-    const img = refImageUrl(r[6], 1280);
-    if(r.length > 8 && !extCache.has(qid)) extCache.set(qid, {pss: r[7] || '', ai: r[8] || ''}); // base récente : identifiants déjà présents
-    fiche.refIndex = i;
-    renderReadCard({id: 'ref:' + qid, title: r[1], architect: r[2], year: r[3] ? String(r[3]) : '', lat: r[4], lng: r[5],
-      image: img, images: img ? [img] : [], wikidataId: qid, source: 'https://www.wikidata.org/wiki/' + qid}, 'ref', 'read');
-  }
-  // « Ajouter à mon relevé » : le point gris devient rouge, la fiche passe en lecture du projet
-  document.getElementById('ficheAdd').onclick = async ()=>{
-    const r = fiche.kind === 'ref' && refRows ? refRows[fiche.refIndex] : null;
-    if(!r) return;
-    const btn = document.getElementById('ficheAdd');
-    btn.disabled = true; btn.textContent = 'Ajout…';
-    const address = await Promise.race([reverseGeocode(r[4], r[5]), new Promise(res=> setTimeout(()=> res(''), 4000))]);
-    btn.disabled = false; btn.textContent = 'Ajouter à mon relevé';
-    if(fiche.kind !== 'ref' || refRows[fiche.refIndex] !== r) return; // fiche changée entre-temps
-    const img = refImageUrl(r[6], 1280);
-    const p = {
-      id: uid(), title: r[1], architect: r[2], year: r[3] ? String(r[3]) : '', city: '', typology: '',
-      address, lat: r[4], lng: r[5], image: img, images: img ? [img] : [], plans: [], comments: [], collectionIds: [],
-      source: 'https://www.wikidata.org/wiki/Q' + r[0], notes: '', visited: false, wikidataId: 'Q' + r[0]
-    };
-    projects.push(p);
-    await persist();
-    rebuildMarkers();
-    rebuildReferenceLayer(); // le point gris devient rouge
-    showToast('Ajouté à ton relevé.');
-    openEditModal(p.id, 'read');
-  };
 
   function findReferenceByTitle(title){
     if(!refRows) return null;
@@ -3645,6 +4004,7 @@
     updateRefToggle();
     if(refVisible) naissance = performance.now();
     rebuildReferenceLayer();
+    actualiserFiche();
   };
 
   // ---- Doublons : même identifiant Wikidata, ou même nom à moins de DUP_RADIUS_M mètres ----
@@ -3907,12 +4267,12 @@
     document.body.classList.toggle('sheet-tall', clampH(side.h) > 60);
   }
   const isPhone = ()=> matchMedia('(max-width: 600px)').matches;
-  // La carte garde tout l'écran ; son centre utile tient compte de la barre, de la frise et, sur iPhone, de la feuille, sans bouger ce qu'on voit
+  // La carte garde tout l'écran ; son centre utile tient compte de la barre, de la frise ou de la fiche et, sur iPhone, de la feuille, sans bouger ce qu'on voit
   function updateSheetPadding(){
     if(!map) return;
     const toile = map.getCanvas(), h = carteEl.clientHeight;
     if(toile.clientHeight !== h || toile.clientWidth !== carteEl.clientWidth) map.resize(); // l'écran a tourné : la carte se remet à sa taille avant tout calcul
-    const top = isPhone() ? 64 : 68, bottom = isPhone() && side.open ? Math.round(window.innerHeight * clampH(side.h) / 100) : hauteurFrise();
+    const top = isPhone() ? 64 : 68, bottom = isPhone() && side.open ? Math.round(window.innerHeight * clampH(side.h) / 100) : fiche.open ? ficheEl.offsetHeight : hauteurFrise();
     if(marges.bottom === bottom && marges.top === top) return;
     const c = map.unproject([carteEl.clientWidth / 2, (top + h - bottom) / 2]);
     marges = {...marges, top, bottom};
@@ -3935,14 +4295,14 @@
   }
   function renderSide(){
     document.body.classList.toggle('panel-open', side.open);
-    sidePanel.classList.toggle('fiche-open', side.open && fiche.open);
-    const fp = document.getElementById('fichePanel');
-    fp.classList.toggle('open', side.open && fiche.open);
-    fp.setAttribute('aria-hidden', String(!(side.open && fiche.open)));
+    sidePanel.classList.toggle('saisie-open', side.open && saisie.open);
+    const fp = document.getElementById('saisiePanel');
+    fp.classList.toggle('open', side.open && saisie.open);
+    fp.setAttribute('aria-hidden', String(!(side.open && saisie.open)));
     sidePanel.setAttribute('aria-hidden', String(!side.open));
     panelBtn.setAttribute('aria-expanded', String(side.open));
     [['list', 'listPanel', 'tabList'], ['import', 'importPanel', 'tabImport'], ['sync', 'syncPanel', 'tabSync']].forEach(([t, paneId, tabId])=>{
-      const on = side.open && !fiche.open && side.tab === t;
+      const on = side.open && !saisie.open && side.tab === t;
       const pane = document.getElementById(paneId), tab = document.getElementById(tabId);
       pane.classList.toggle('open', on);
       pane.setAttribute('aria-hidden', String(!on));
@@ -3956,7 +4316,7 @@
     pinBtn.title = side.pinned ? 'Volet ancré : toucher pour le désancrer' : 'Volet non ancré : toucher pour l\'ancrer';
   }
   function openSide(tab){
-    dropFiche(); // un onglet demandé remplace la fiche
+    if(isPhone()) dropFiche(); // la feuille prend la place de la fiche ; ailleurs, elles sont côte à côte
     const wasOpen = side.open;
     if(tab) side.tab = tab;
     side.open = true;
@@ -3968,7 +4328,7 @@
     if(!wasOpen) refreshMapSize();
   }
   function closeSide(){
-    if(fiche.open){ fiche.back = null; closeFiche(); return; }
+    if(saisie.open){ saisie.retour = null; closeSaisie(); return; }
     if(!side.open) return;
     side.open = false;
     renderSide(); saveSide(); refreshMapSize();
@@ -3987,7 +4347,10 @@
   pinBtn.onclick = ()=>{ side.pinned = !side.pinned; renderSide(); saveSide(); showToast(side.pinned ? 'Volet ancré.' : 'Volet désancré : il se refermera après usage.'); };
   document.addEventListener('keydown', (e)=>{
     if(e.key !== 'Escape' || moving) return;
-    if(fiche.open) closeFiche();
+    if(visionneuse.open) return;                                     // la photo en grand se ferme d'elle-même
+    if(!fMenu.hidden){ fermerMenu(); fPlus.focus(); }
+    else if(saisie.open) closeSaisie();
+    else if(fiche.open) closeFiche();
     else if(side.open) closeSide();
   });
 
@@ -4116,9 +4479,9 @@
     body.querySelectorAll('.lp-item').forEach(btn=>{
       btn.onclick = ()=>{
         const x = shown[Number(btn.dataset.i)];
-        if(!side.pinned) closeSide(); // désancré : le volet s'efface après usage
+        if(!side.pinned && !isPhone()) closeSide(); // désancré : le volet s'efface après usage
+        openProjet(x.p.id);
         focusOn(x.p.lat, x.p.lng, 15);
-        if(x.pub) openPublishedItem(x.p); else openEditModal(x.p.id);
       };
     });
     const more = document.getElementById('listMore');
@@ -4146,17 +4509,16 @@
     if(an) setPeriode(+an[1] || null, +an[2] || null, false);
     const search = document.getElementById('search');
     if(q && search.value !== q){ search.value = q; runSearch(q); }
-    if(!projet || (isFicheOpen() && currentShareId === projet)) return;
+    if(!projet || currentShareId === projet) return;
     const own = projects.find(p=> p.id === projet);
     const pub = !own && published && Array.isArray(published.projects) ? published.projects.find(p=> p.id === projet) : null;
     const target = own || pub;
     if(!target) return; // peut-être dans la sélection publiée, pas encore chargée : rejoué à son arrivée
+    openProjet(target.id);
     focusOn(target.lat, target.lng, 15);
-    if(own) openEditModal(own.id); else openPublishedItem(pub);
   }
   window.addEventListener('hashchange', handleHash);
 
-  document.getElementById('shareBtn').onclick = ()=> shareProject(fiche.p && fiche.p.title || 'Atlas');
   async function shareProject(title){
     if(!currentShareId) return;
     const url = location.origin + location.pathname + '#projet=' + encodeURIComponent(currentShareId);
@@ -4178,7 +4540,7 @@
   function startMove(id){
     const p = projects.find(x=> x.id === id);
     if(!p || !map) return;
-    closeModal();
+    fiche.retour = null; closeSaisie(); closeFiche();
     const el = document.createElement('div');
     el.className = 'repere-mobile'; el.innerHTML = '<div class="repere"><i></i></div>';
     moving = {id, marker: new maplibregl.Marker({element: el, draggable: true}).setLngLat([p.lng, p.lat]).addTo(map)};
@@ -4559,7 +4921,8 @@
       loadReference(); // sans await : la carte personnelle s'affiche sans attendre la référence
       if(map) map.on('click', (e)=>{
         if(e.defaultPrevented || placingNew) return;
-        if(fiche.open){ if(!isEditOpen()) closeFiche(); return; } // toucher la carte referme la fiche consultée
+        if(saisie.open) return;
+        if(fiche.open){ closeFiche(); return; } // toucher la carte referme la fiche consultée
         if(side.open && !side.pinned) closeSide();
       });
       if(side.open && side.pinned) openSide(side.tab === 'sync' ? 'list' : side.tab); else { side.open = false; renderSide(); } // volet ancré : rouvert tel qu'on l'a laissé
