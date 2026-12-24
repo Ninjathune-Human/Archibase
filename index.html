@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#111214">
+<meta name="theme-color" content="#0B0B0B">
+<meta name="darkreader-lock">
 <title>Atlas — relevé de projets d'architecture</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Crect x='0' y='0' width='32' height='32' fill='%23111214'/%3E%3Cpath d='M4.5 27.5L27.5 4.5' fill='none' stroke='%238E8E8A' stroke-width='2.4' stroke-linecap='butt'/%3E %3Crect x='4.5' y='4.5' width='23' height='23' fill='none' stroke='%23FAFAF8' stroke-width='3'/%3E %3Crect x='9.79' y='15.21' width='7' height='7' fill='%23E1332B'/%3E%3C/svg%3E" />
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
@@ -17,7 +18,7 @@
 <style>
   :root{
     --ink:#0A0A0A;
-    --map-bg:#111214;   /* anthracite du fond de carte, aussi visible pendant le chargement des tuiles */
+    --map-bg:#0B0B0B;
     --ink-2:#161616;
     --grid:#282828;
     --blueprint:#EDEDEA;
@@ -63,12 +64,12 @@
   button, a, [role="button"], label, select, summary{touch-action:manipulation;}
   button, [role="button"], .ext-link, .filter-chip, .sp-seg, .wd-tab, .m-tab{-webkit-user-select:none; user-select:none; -webkit-touch-callout:none;}
   /* Appui : réponse immédiate. La propriété « scale » se compose avec les « transform » de positionnement existants. */
-  button:not(:disabled):not(.lp-item):not(.pj-toggle):not(.fs-toggle):not(#legendToggle):active, .ext-link:active{scale:0.96;}
-  .lp-item:active, .pj-toggle:active, .fs-toggle:active, #legendToggle:active{background:rgba(127,127,127,0.12);}
+  button:not(:disabled):not(.lp-item):not(.pj-toggle):not(.fs-toggle):active, .ext-link:active{scale:0.96;}
+  .lp-item:active, .pj-toggle:active, .fs-toggle:active{background:rgba(127,127,127,0.12);}
   /* Toucher : champs à 16 px au moins, sinon l'iPhone zoome sur le champ et ne dézoome pas */
   @media (pointer: coarse){ input, textarea, select{font-size:16px !important;} }
   /* Typographie : chiffres alignés sur les compteurs, titres équilibrés sur plusieurs lignes */
-  #searchCount, .sp-count, .fs-summary, .cr-count, .marker-cluster-custom, .ref-cluster, #refToggleLabel, .collection-row .cr-count, .dup-meta{font-variant-numeric:tabular-nums;}
+  #searchCount, .sp-count, .fs-summary, .cr-count, #refToggleLabel, .collection-row .cr-count, .dup-meta{font-variant-numeric:tabular-nums;}
   h1, h2, h3, .pv-title, .vp-title, .pub-title, #modalTitle{text-wrap:balance;}
   *{box-sizing:border-box;}
   html,body{height:100%;margin:0;}
@@ -86,109 +87,68 @@
     border-radius:var(--radius-xs);
   }
   /* Mouvement réduit : seuls les effets décoratifs de l'interface sont coupés.
-     La carte et le regroupement des épingles gardent leurs animations, qui aident à se repérer. */
+     La carte garde ses déplacements animés, qui aident à se repérer. */
   @media (prefers-reduced-motion: reduce){
-    #sidePanel, #map, #topbar, #legend, .lg-chevron, .fs-chevron, #addBtn, .btn-primary, .locate-btn .ico, .ln-dot, .ext-link, .mk-inner, #toast, .map-ctrls, .maplibregl-ctrl-bottom-right{
+    #sidePanel, #map, #topbar, #annees, .fs-chevron, .btn-primary, .locate-btn .ico, .ln-dot, .ext-link, #toast, .maplibregl-ctrl-bottom-right{
       transition:none !important; animation:none !important;
     }
-    #addBtn:hover, .btn-primary:hover{transform:none !important;}
+    .btn-primary:hover{transform:none !important;}
   }
-  #map{
-    position:absolute; inset:0;
-    background:var(--map-bg);
+  /* Carte et interface qui la recouvre : fond noir, commandes en relief, saisies en creux.
+     Commande : 36 px à la souris, 44 px au toucher, rayon 0,28 × hauteur, filet intérieur de 1,5 px. */
+  :root{
+    --cmd-h:36px; --cmd-r:10px; --cmd-pad:13.21px; --cmd-fond:#232323; --champ:#050505; --filet:#414141; --axe:#5C5C5A; --surface:#171717;
+    --clair:#F4F4F2; --clair-2:#B4B4B0; --rouge-carte:#FF4A3D;
+    --annees:132px; --bas:env(safe-area-inset-bottom, 0px);
   }
-  /* subtle blueprint grid overlay */
-  #grid-overlay{
-    position:absolute; inset:0; pointer-events:none; z-index:399;
-    background-image:
-      linear-gradient(var(--grid) 1px, transparent 1px),
-      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
-    background-size:80px 80px;
-    opacity:0.12;
-    mix-blend-mode:screen;
+  @media (pointer: coarse){ :root{--cmd-h:44px; --cmd-r:12px; --cmd-pad:13.48px;} }
+  @media (max-width: 600px), (max-height: 559px){ :root{--annees:104px;} }
+  #map{position:absolute; inset:0; background:var(--map-bg);}
+  #map canvas:focus-visible{outline:none;}
+  .cmd, #addBtn, #panelBtn{
+    position:relative; display:inline-flex; align-items:center; justify-content:center; gap:8px; flex-shrink:0;
+    height:var(--cmd-h); min-width:var(--cmd-h); padding:0 calc((var(--cmd-h) - 20px) / 2); border:0; border-radius:var(--cmd-r); cursor:pointer; pointer-events:auto;
+    background:var(--cmd-fond); color:var(--clair); box-shadow:inset 0 0 0 1.5px var(--filet);
+    font:600 15px/1 'IBM Plex Sans', sans-serif; white-space:nowrap; transition:background-color var(--duration-fast) var(--ease-standard);
   }
+  .cmd::before, #addBtn::before, #panelBtn::before{content:''; position:absolute; inset:min(0px, (var(--cmd-h) - 44px) / 2);}
+  .cmd.texte{padding:0 var(--cmd-pad);}
+  .cmd.plein{background:var(--clair); color:#0B0B0B; box-shadow:none;}
+  .cmd .ico, #addBtn .ico, #panelBtn .ico{width:20px; height:20px;}
+  .cmd:focus-visible, #addBtn:focus-visible, #panelBtn:focus-visible, .poignee:focus-visible{outline:2px solid var(--clair); outline-offset:2px; border-radius:var(--cmd-r);}
+  @media (hover: hover) and (pointer: fine){ .cmd:hover, #panelBtn:hover, #addBtn.active:hover{background:#343434;} #addBtn:not(.active):hover, .cmd.plein:hover{background:#E2E2E0;} }
 
-  /* Top bar */
+  /* Barre du haut */
   #topbar{
-    position:absolute; top:16px; left:16px; right:16px; z-index:1000;
-    display:flex; flex-wrap:wrap; gap:12px; align-items:center;
-    pointer-events:none;
-    padding-top:env(safe-area-inset-top, 0px);
+    position:absolute; top:calc(16px + env(safe-area-inset-top, 0px)); left:calc(16px + env(safe-area-inset-left, 0px)); right:calc(16px + env(safe-area-inset-right, 0px)); z-index:1000;
+    display:flex; flex-wrap:wrap; gap:12px; align-items:center; pointer-events:none;
   }
-  .panel{
-    background:var(--ink-2);
-    background:color-mix(in srgb, var(--ink) 78%, transparent);
-    border:1px solid var(--grid);
-    border:1px solid color-mix(in srgb, var(--blueprint) 20%, transparent);
-    border-radius:var(--radius-lg);
-    backdrop-filter:blur(20px) saturate(1.6);
-    -webkit-backdrop-filter:blur(20px) saturate(1.6);
-    box-shadow:var(--shadow-sm);
-    pointer-events:auto;
-  }
-  @media (prefers-reduced-transparency: reduce){
-    .panel{ background:var(--ink-2); backdrop-filter:none; -webkit-backdrop-filter:none; }
-  }
-  #brand{
-    padding:8px 20px 8px 12px;
-    display:flex; flex-direction:row; align-items:center; gap:12px;
-    overflow:hidden;
-  }
+  #brand{display:flex; align-items:center; gap:10px; height:var(--cmd-h); margin-right:12px;}
   #brandMark{flex-shrink:0; display:block;}
-  .brand-text{display:flex; flex-direction:column; gap:3px;}
-  /* Signature en capitales espacées, à la manière des agences d'architecture */
-  #brand .title{
-    font-family:'IBM Plex Sans', sans-serif;
-    font-weight:500; font-size:15px; letter-spacing:0.32em; text-transform:uppercase;
-    margin-right:-0.32em; /* compense l'espacement après la dernière lettre */
-    color:var(--paper);
-  }
+  #brand .title{font-size:18px; font-weight:600; color:var(--clair);}
   #searchwrap{
-    position:relative;
-    flex:1; min-width:160px; max-width:480px;
-    display:flex; align-items:center; gap:8px;
-    padding:0 18px;
-    border-radius:var(--radius-full) !important;
+    position:relative; flex:0 1 400px; min-width:0; margin-right:auto; display:flex; align-items:center; gap:8px; height:var(--cmd-h); pointer-events:auto;
+    padding:0 var(--cmd-pad) 0 calc((var(--cmd-h) - 20px) / 2); border-radius:var(--cmd-r); background:var(--champ); box-shadow:inset 0 0 0 1.5px var(--filet);
   }
-  #searchwrap svg{flex-shrink:0; opacity:0.6;}
-  #search{
-    flex:1; min-width:0; background:transparent; border:none; outline:none;
-    color:var(--paper); font-family:'IBM Plex Sans'; font-size:15px;
-    padding:12px 0;
-  }
-  #search::placeholder{color:var(--text-dim);}
-  #searchCount{
-    font-family:'IBM Plex Mono'; font-size:11px; color:var(--text-dim);
-    white-space:nowrap;
-  }
-  #searchClear{
-    display:none; flex-shrink:0;
-    width:28px; height:28px; padding:0; margin-right:-6px;
-    background:none; color:var(--text-dim);
-    border:none; border-radius:var(--radius-full);
-    cursor:pointer;
-    align-items:center; justify-content:center;
-    transition:color var(--duration-fast) var(--ease-standard);
-  }
-  #searchClear svg{width:15px; height:15px; display:block; opacity:1;}
+  #searchwrap:focus-within{box-shadow:inset 0 0 0 1.5px var(--clair);}
+  #searchwrap > svg{flex-shrink:0;}
+  #search{flex:1; min-width:0; height:100%; padding:0; background:none; border:none; outline:none; color:var(--clair); font:400 15px 'IBM Plex Sans', sans-serif;}
+  #search::placeholder{color:#A6A6A2; opacity:1;}
+  #searchCount{font-size:13px; color:var(--clair-2); white-space:nowrap;}
+  #searchClear{position:relative; display:none; flex-shrink:0; width:20px; height:20px; padding:0; margin-right:-5px; background:none; color:var(--clair-2); border:none; cursor:pointer; align-items:center; justify-content:center;}
+  #searchClear::before{content:''; position:absolute; inset:-12px;}
+  #searchClear svg{width:15px; height:15px; display:block;}
   #searchClear.show{display:flex;}
-  @media (hover: hover) and (pointer: fine){ #searchClear:hover{color:var(--paper);} }
-
-  #addBtn{
-    min-height:44px;
-    padding:0 20px;
-    background:var(--ink);
-    color:var(--red-light);
-    border:1.5px solid var(--copper); border-radius:var(--radius-full);
-    font-family:'IBM Plex Sans', sans-serif; font-weight:600; font-size:13px;
-    letter-spacing:0.03em;
-    cursor:pointer;
-    pointer-events:auto;
-    display:flex; align-items:center; gap:8px;
-    transition:background var(--duration-fast) var(--ease-standard), transform var(--duration-fast) var(--ease-standard);
+  @media (hover: hover) and (pointer: fine){ #searchClear:hover{color:var(--clair);} }
+  #addBtn{background:var(--clair); color:#0B0B0B; box-shadow:none; padding-right:var(--cmd-pad);}
+  #addBtn.active{background:var(--cmd-fond); color:var(--clair); box-shadow:inset 0 0 0 1.5px var(--filet);}
+  #panelBtn[aria-expanded="true"]{box-shadow:inset 0 0 0 1.5px var(--clair);}
+  /* Jusqu'à l'iPad en hauteur : « Ajouter » se réduit à son icône, la recherche prend la place libre */
+  @media (max-width: 900px){
+    #searchwrap{flex:1 1 0;}
+    #addBtn{padding:0 calc((var(--cmd-h) - 20px) / 2);}
+    .btn-label{position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap;}
   }
-  @media (hover: hover) and (pointer: fine){ #addBtn:hover{background:rgba(225,51,43,0.12); transform:translateY(-1px);} }
-  #addBtn.active{background:var(--danger); border-color:var(--danger); color:var(--paper);}
   /* Jeu d'icônes : trait fin, angles francs, extrémités carrées (même dessin que le logo) */
   .ico{width:18px; height:18px; display:block; flex-shrink:0; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:square; stroke-linejoin:miter;}
   .btn-icon{display:flex; align-items:center;}
@@ -198,115 +158,28 @@
   #autofillBtn{display:inline-flex; align-items:center; gap:8px;}
   #autofillBtn .ico{width:15px; height:15px;}
 
-  #panelBtn{position:relative; pointer-events:auto;} /* point d'indication et clics */
-  #panelBtn{
-    min-height:44px; min-width:44px; padding:0 14px;
-    background:var(--ink-2);
-    background:color-mix(in srgb, var(--ink-2) 88%, transparent); color:var(--blueprint);
-    border:1px solid var(--blueprint-dim); border-radius:var(--radius-full);
-    cursor:pointer; display:flex; align-items:center; justify-content:center;
-    transition:background var(--duration-fast) var(--ease-standard);
-  }
-  @media (hover: hover) and (pointer: fine){ #panelBtn:hover{background:var(--grid);} }
-  #panelBtn[aria-expanded="true"]{border-color:var(--copper); color:var(--paper);}
 
-  /* Compact topbar: stack search on its own row, buttons become icon-only 44x44.
-     900px covers iPad portrait (~768-834px), not just phones. */
-  @media (max-width: 900px){
-    #brand{padding:8px 12px;}
-    #searchwrap{max-width:none;} /* une seule ligne : la recherche occupe la place libre */
-    #addBtn{
-      width:44px; padding:0; justify-content:center; gap:0;
-    }
-    .btn-label{
-      position:absolute; width:1px; height:1px; overflow:hidden;
-      clip:rect(0,0,0,0); white-space:nowrap;
-    }
-  }
-
-  /* Search results dropdown */
+  /* Résultats de la recherche */
   #searchResults{
-    position:absolute; top:calc(100% + 8px); left:0; right:0; width:auto; max-width:none; max-height:60vh; max-height:60dvh;
-    overflow-y:auto; z-index:1000; display:none;
+    position:absolute; top:calc(100% + 8px); left:0; right:0; max-height:60vh; max-height:60dvh; overflow-y:auto; z-index:1000; display:none; padding:6px;
+    border-radius:16px; background:var(--surface); box-shadow:inset 0 0 0 1.5px var(--filet), var(--shadow-md);
   }
   #searchResults.show{display:block;}
-  .result-note{padding:8px 14px; font-family:'IBM Plex Mono', monospace; font-size:11px; text-transform:uppercase; letter-spacing:0.06em; color:var(--text-dim); border-bottom:1px solid var(--grid);}
-  .result-item{
-    display:flex; gap:10px; padding:10px 14px; cursor:pointer;
-    border-bottom:1px solid var(--grid);
-    align-items:center;
-    transition:background var(--duration-fast) var(--ease-standard);
-  }
-  .result-item:last-child{border-bottom:none;}
-  .result-item:focus-visible{background:rgba(255,255,255,0.06);}
-  @media (hover: hover) and (pointer: fine){ .result-item:hover{background:rgba(255,255,255,0.06);} }
-  .result-thumb{
-    width:44px; height:44px; border-radius:var(--radius-xs); object-fit:cover;
-    background:var(--grid); flex-shrink:0;
-    border:1px solid var(--blueprint-dim);
-  }
-  .result-text .rt-title{font-size:13px; font-weight:500; color:var(--paper);}
-  .result-text .rt-meta{font-family:'IBM Plex Mono'; font-size:11px; color:var(--text-dim); margin-top:2px;}
+  .result-note{padding:8px 10px; font-size:13px; color:var(--clair-2);}
+  .result-item{display:flex; gap:10px; align-items:center; min-height:56px; padding:6px 10px; border-radius:10px; cursor:pointer;}
+  .result-item:focus-visible{outline-offset:-2px; background:var(--filet);}
+  @media (hover: hover) and (pointer: fine){ .result-item[data-id]:hover{background:#2E2E2E;} }
+  .result-thumb{width:44px; height:44px; border-radius:6px; object-fit:cover; background:var(--cmd-fond); flex-shrink:0;}
+  .result-text{min-width:0;}
+  .result-text > *{overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .result-text .rt-title{font-size:15px; font-weight:500; color:var(--clair);}
+  .result-text .rt-meta{font-size:13px; color:var(--clair-2);}
 
-  /* Hover card for pins */
-  .archive-card{
-    background:var(--paper) !important;
-    color:var(--text-on-paper);
-    border-radius:var(--radius-md) !important;
-    border:1px solid var(--paper-dim) !important;
-    box-shadow:var(--shadow-md) !important;
-    padding:0 !important;
-    width:240px;
-    overflow:hidden;
-  }
-  .archive-card .leaflet-popup-content-wrapper{
-    background:transparent; box-shadow:none; padding:0; border-radius:0;
-  }
-  .archive-card .leaflet-popup-content{margin:0; width:240px !important;}
-  .archive-card .leaflet-popup-tip{background:var(--paper);}
-  .ac-img{
-    width:100%; height:120px; object-fit:cover; display:block;
-    border-bottom:2px solid var(--copper);
-    background:var(--paper-dim);
-  }
-  .ac-body{padding:10px 12px;}
-  .ac-title{font-family:'IBM Plex Sans', sans-serif; font-weight:600; font-size:13px; line-height:1.25; margin-bottom:3px;}
-  .ac-meta{font-family:'IBM Plex Mono'; font-size:11px; color:#4D4D4D; letter-spacing:0.02em;}
-  .ac-links{display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:6px;}
-  .ac-link{
-    font-size:11px; color:var(--red-ink);
-    text-decoration:none; font-weight:600; border-bottom:1px solid var(--red-ink);
-  }
-  .ac-link-secondary{color:#4D4D4D; border-bottom-color:var(--gray-label);}
-  .ac-gallery-badge{
-    font-family:'IBM Plex Mono'; font-size:11px; color:var(--gray-label);
-    background:var(--paper-dim); padding:2px 6px; border-radius:var(--radius-xs);
-  }
-  .ac-visited-badge{
-    font-family:'IBM Plex Mono'; font-size:11px; color:#fff;
-    background:var(--red-ink); padding:2px 6px; border-radius:var(--radius-xs);
-  }
-  .ac-visited-toggle{
-    display:block; width:100%; margin-top:8px; padding:10px 0; min-height:38px;
-    background:none; border:1px solid var(--paper-dim); border-radius:var(--radius-sm);
-    font-family:'IBM Plex Mono'; font-size:11px; color:var(--text-on-paper);
-    cursor:pointer;
-  }
-  @media (hover: hover) and (pointer: fine){ .ac-visited-toggle:hover{border-color:var(--red-ink); color:var(--red-ink);} }
   .field-checkbox{
     display:flex; align-items:center; gap:8px; min-height:44px; margin:-6px 0 8px; cursor:pointer;
     font-family:'IBM Plex Mono'; font-size:13px; color:var(--text-on-paper);
   }
   .field-checkbox input{width:20px; height:20px; accent-color:#E1332B; cursor:pointer;}
-
-  /* Custom pin marker */
-  .pin-icon{
-    width:26px; height:34px;
-    display:flex; align-items:center; justify-content:center;
-    filter:drop-shadow(0 2px 2px rgba(0,0,0,0.5));
-    cursor:grab;
-  }
-  .pin-icon.editing{cursor:grabbing;}
 
   /* Fiche unique : lecture ou modification, dans le volet (en bas sur iPhone) */
   #sidePanel.fiche-open .sp-head{display:none;}
@@ -438,11 +311,10 @@
 
   /* Empty state toast */
   #toast{
-    position:absolute; bottom:calc(20px + env(safe-area-inset-bottom, 0px)); left:50%; translate:-50% 12px;
+    position:absolute; bottom:calc(var(--annees) + var(--bas) + 16px); left:50%; translate:-50% 12px;
     display:flex; align-items:center; gap:14px; max-width:calc(100vw - 32px);
-    background:var(--ink-2); border:1px solid var(--copper); color:var(--paper);
-    padding:10px 18px; border-radius:var(--radius-md); font-size:13px; z-index:2500;
-    font-family:'IBM Plex Sans';
+    background:var(--surface); box-shadow:inset 0 0 0 1.5px var(--filet), var(--shadow-md); color:var(--clair);
+    padding:10px 16px; border-radius:16px; font-size:15px; line-height:1.35; z-index:2500;
     opacity:0; visibility:hidden; pointer-events:none;
     transition:opacity var(--duration-exit) var(--ease-out), translate var(--duration-exit) var(--ease-out), visibility 0s linear var(--duration-exit);
   }
@@ -452,84 +324,83 @@
   }
   #toast .t-act{
     margin:-6px -8px -6px 0; min-height:32px; padding:0 10px; border:none; border-radius:var(--radius-full);
-    background:none; color:var(--red-light); font:600 13px 'IBM Plex Sans', sans-serif; cursor:pointer;
+    background:none; color:var(--red-light); font:600 15px 'IBM Plex Sans', sans-serif; cursor:pointer;
   }
   #toast .t-act[hidden]{display:none;}
 
   #moveBar{
-    position:absolute; top:80px; left:50%; transform:translateX(-50%); z-index:1000;
-    display:none; align-items:center; gap:10px; padding:6px 6px 6px 16px;
-    background:var(--ink-2); border:1px solid var(--copper); border-radius:var(--radius-full);
-    box-shadow:var(--shadow-md); color:var(--paper);
-    font-family:'IBM Plex Mono'; font-size:11px; letter-spacing:0.03em; white-space:nowrap;
-    max-width:calc(100vw - 24px);
+    position:absolute; top:calc(16px + var(--cmd-h) + 16px + env(safe-area-inset-top, 0px)); left:50%; transform:translateX(-50%); z-index:1000;
+    display:none; align-items:center; gap:8px; padding:6px 6px 6px 16px; max-width:calc(100vw - 24px);
+    background:var(--surface); box-shadow:inset 0 0 0 1.5px var(--filet), var(--shadow-md); border-radius:16px; color:var(--clair); font-size:15px; white-space:nowrap;
   }
   #moveBar.show{display:flex;}
   #moveBar span{overflow:hidden; text-overflow:ellipsis;}
-  #moveBar button{
-    min-height:36px; padding:0 14px; border-radius:var(--radius-full); cursor:pointer; flex-shrink:0;
-    font-family:'IBM Plex Sans', sans-serif; font-weight:600; font-size:13px;
-  }
-  #moveCancel{background:none; color:var(--paper); border:1px solid var(--blueprint-dim);}
-  #moveConfirm{background:var(--red-ink); color:var(--paper); border:none;}
   /* iPhone : symbole seul, compteur masqué, pour garder une recherche utilisable sur la même ligne */
   @media (max-width: 600px){
-    #brand .brand-text{display:none;}
-    #brand{padding:8px 10px;}
-    #searchwrap{min-width:0; padding:0 12px;}
-    #searchCount{display:none;}
-    #topbar{gap:8px;}
+    #topbar{top:calc(12px + env(safe-area-inset-top, 0px)); left:12px; right:12px; gap:8px;}
+    #brand{margin-right:0;}
+    #brand .brand-text, #searchCount, .zoom-btn{display:none;}
+    #searchResults{left:-36px; right:calc(-2 * var(--cmd-h) - 16px);}
   }
   #crosshairHint{
-    position:absolute; top:80px; left:50%; transform:translateX(-50%);
-    background:var(--danger); color:var(--paper); padding:8px 16px; border-radius:var(--radius-md);
-    font-family:'IBM Plex Mono'; font-size:11px; z-index:1000; display:none;
-    letter-spacing:0.03em;
+    position:absolute; top:calc(16px + var(--cmd-h) + 16px + env(safe-area-inset-top, 0px)); left:50%; transform:translateX(-50%); z-index:1000; display:none;
+    padding:10px 16px; border-radius:16px; background:var(--surface); box-shadow:inset 0 0 0 1.5px var(--filet), var(--shadow-md); color:var(--clair); font-size:15px; white-space:nowrap;
   }
   #crosshairHint.show{display:block;}
 
-  /* Commandes de carte (bas gauche) : position, zoom */
-  .map-ctrls{position:absolute; left:calc(10px + env(safe-area-inset-left)); bottom:10px; z-index:400; display:flex; flex-direction:column; gap:10px;}
-  .map-ctrl{display:flex; flex-direction:column; border:1px solid var(--grid); border-radius:var(--radius-xs); overflow:hidden; box-shadow:0 1px 5px rgba(0,0,0,0.4);}
-  .map-ctrl button{
-    width:34px; height:34px; display:flex; align-items:center; justify-content:center; padding:0; border:none;
-    background:var(--ink-2); color:var(--blueprint); cursor:pointer; font:400 20px/1 'IBM Plex Sans', sans-serif;
-  }
-  .map-ctrl button + button{border-top:1px solid var(--grid);}
-  .locate-btn .ico{width:18px; height:18px;}
-  .locate-btn.locating .ico{color:var(--copper); animation:locatePulse 1s ease-in-out infinite;}
+  /* Commandes de carte : en haut à droite, sous la barre, à la même place dans toutes les vues */
+  .map-ctrls{position:absolute; z-index:400; top:calc(16px + var(--cmd-h) + 16px + env(safe-area-inset-top, 0px)); right:calc(16px + env(safe-area-inset-right, 0px)); display:flex; flex-direction:column; gap:8px;}
+  .locate-btn.locating .ico{animation:locatePulse 1s ease-in-out infinite;}
   @keyframes locatePulse{50%{opacity:0.35;}}
-  .maplibregl-ctrl-bottom-right{z-index:400;}
-  .maplibregl-ctrl-attrib{
-    background:rgba(10,10,10,0.7) !important; color:var(--text-dim);
-    font-family:'IBM Plex Mono'; font-size:11px;
-  }
-  .maplibregl-ctrl-attrib a{color:var(--blueprint) !important;}
+  .maplibregl-ctrl-bottom-right{z-index:400; bottom:calc(var(--annees) + var(--bas));}
+  .maplibregl-ctrl-attrib.maplibregl-compact{margin:0 16px 12px 0; background:var(--cmd-fond); color:var(--clair-2); font:13px/20px 'IBM Plex Sans', sans-serif;}
+  .maplibregl-ctrl-attrib a{color:var(--clair) !important;}
   .maplibregl-ctrl-attrib-button{filter:invert(1);}
   .map-unavailable{position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); max-width:320px; margin:0; text-align:center; color:var(--text-dim); font-size:13px;}
-  /* Épingles : au-dessus de la trame ; masquées derrière le globe */
-  .maplibregl-marker{z-index:400;}
-  .maplibregl-marker-covered{pointer-events:none;}
-  .mk-inner{transition:opacity var(--duration-medium) var(--ease-out), scale var(--duration-medium) var(--ease-out);}
-  .pin-icon{transform-origin:50% 100%;}
-  .pin-icon.is-selected{scale:1.3; filter:drop-shadow(0 3px 4px rgba(0,0,0,0.6));}
-  .maplibregl-marker.mk-selected{z-index:401;}
-  .marker-cluster-custom{cursor:pointer;}
 
-  .marker-cluster-custom{
-    background:var(--red-ink); color:var(--paper);
-    border-radius:50%; display:flex; align-items:center; justify-content:center;
-    font-family:'IBM Plex Sans', sans-serif; font-weight:700; font-size:13px;
-    border:2px solid var(--ink);
+  /* Repère de sélection : le carré du logo, en réticule */
+  .maplibregl-marker{z-index:400;}
+  .repere{width:0; height:0; pointer-events:none;}
+  .repere::before, .repere::after, .repere i{content:''; position:absolute; background:var(--clair);}
+  .repere::before{left:-26px; top:-.75px; width:52px; height:1.5px;}
+  .repere::after{top:-26px; left:-.75px; height:52px; width:1.5px;}
+  .repere i{z-index:1; left:-8px; top:-8px; width:16px; height:16px; background:var(--copper); box-shadow:0 0 0 2px var(--clair);}
+  .repere-mobile{width:44px; height:44px; display:flex; align-items:center; justify-content:center; cursor:grab;}
+  .plaque{
+    position:absolute; max-width:300px; padding:3px 8px; border-radius:8px; background:var(--surface); color:var(--clair); pointer-events:none;
+    font:500 14px/22px 'IBM Plex Sans', sans-serif; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
   }
-  /* Grappes de la base de référence : grises, en retrait par rapport au relevé personnel */
-  .ref-cluster{
-    width:34px; height:34px; border-radius:50%;
-    display:flex; align-items:center; justify-content:center;
-    background:var(--ink-2); color:var(--text-dim);
-    border:1.5px solid var(--blueprint-dim);
-    font-family:'IBM Plex Mono', monospace; font-size:11px;
+  .plaque[hidden]{display:none;}
+  .repere .plaque{left:18px; bottom:12px;}
+  .repere.gauche .plaque{left:auto; right:18px;}
+  #survol{z-index:399; left:0; top:0;}
+
+  /* Légende */
+  #legend{
+    position:absolute; z-index:399; left:calc(8px + env(safe-area-inset-left, 0px)); bottom:calc(var(--annees) + var(--bas) + 8px); display:flex; flex-direction:column; gap:6px;
+    padding:8px; border-radius:10px; background:#0B0B0B; font-size:14px; line-height:1.35; color:var(--clair-2); pointer-events:none;
   }
+  #legend > div{display:flex; align-items:center; gap:8px;}
+  #legend > [hidden]{display:none;}
+  #legend i{width:7px; height:7px; border-radius:50%; background:var(--clair-2);}
+  #legend .lg-releve i, #legend .lg-vu i{background:var(--rouge-carte);}
+  #legend .lg-vu i{box-shadow:0 0 0 2px #0B0B0B, 0 0 0 3.5px var(--clair);}
+
+  /* Frise des années. Fond opaque à 99,6 % : tout à fait opaque, Chromium ne peint plus la bande symétrique en haut de la carte */
+  #annees{position:absolute; z-index:401; left:0; right:0; bottom:0; height:calc(var(--annees) + var(--bas)); background:rgb(11 11 11 / .996); touch-action:none; -webkit-user-select:none; user-select:none;}
+  #anBarres{position:absolute; left:calc(16px + max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px))); top:8px; height:100px; overflow:visible; pointer-events:none;}
+  #anBarres path{fill:none;}
+  #anBarres text{fill:var(--clair-2); font:400 13px 'IBM Plex Sans', sans-serif; font-variant-numeric:tabular-nums;}
+  #anBarres text.borne{fill:var(--clair); font-weight:500;}
+  #anPlage{position:absolute; top:0; height:calc(100% - var(--bas) - 24px); cursor:grab;}
+  #anPlage.tenue{cursor:grabbing;}
+  .poignee{position:absolute; width:44px; height:64px; margin-left:-16px; padding:0; border:0; background:none; cursor:ew-resize; touch-action:none;}
+  .poignee::after{content:''; position:absolute; left:13.5px; top:21px; width:5px; height:33px; border-radius:2.5px; background:var(--clair);}
+  #anFin{margin-left:-28px;}
+  #anFin::after{left:25.5px;}                                        /* zones de toucher vers l'extérieur de la période, sans dépasser de l'écran */
+  .poignee:active{scale:none !important;}
+  #anToutes{position:absolute; right:calc(56px + env(safe-area-inset-right, 0px)); bottom:calc(100% + 12px);}
+  #anToutes[hidden]{display:none;}
 
   .m-head-actions{display:flex; align-items:center; gap:2px;}
   #shareBtn{margin-right:0;}
@@ -564,17 +435,13 @@
   #filterChips{flex-basis:100%; display:flex; flex-wrap:wrap; gap:6px; pointer-events:none;}
   #filterChips:empty{display:none;}
   .filter-chip{
-    pointer-events:auto; display:inline-flex; align-items:center; gap:6px;
-    min-height:32px; padding:0 10px 0 12px; border-radius:var(--radius-full);
-    background:var(--ink-2); background:color-mix(in srgb, var(--ink-2) 88%, transparent);
-    backdrop-filter:blur(20px) saturate(1.6); -webkit-backdrop-filter:blur(20px) saturate(1.6);
-    border:1px solid var(--copper); color:var(--paper); cursor:pointer;
-    font-family:'IBM Plex Sans', sans-serif; font-size:13px; max-width:100%;
+    pointer-events:auto; display:inline-flex; align-items:center; gap:4px; height:var(--cmd-h); padding:0 calc((var(--cmd-h) - 20px) / 2) 0 var(--cmd-pad); max-width:100%;
+    border:0; border-radius:var(--cmd-r); background:var(--cmd-fond); box-shadow:inset 0 0 0 1.5px var(--filet); color:var(--clair); cursor:pointer; font:500 14px 'IBM Plex Sans', sans-serif;
   }
   .filter-chip span{overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
-  .filter-chip .ico{width:12px; height:12px; color:var(--text-dim);}
+  .filter-chip .ico{width:20px; height:20px; padding:4px; color:var(--clair-2);}
   @media (hover: hover) and (pointer: fine){ .filter-chip:hover .ico{color:var(--paper);} }
-  .filter-chip.chip-all{border-color:var(--blueprint-dim); color:var(--text-dim); padding:0 12px;}
+  .filter-chip.chip-all{color:var(--clair-2); padding:0 var(--cmd-pad);}
 
   /* Bouton d'effacement des champs */
   .clearable{position:relative; display:flex; align-items:center; min-width:0;}
@@ -591,34 +458,12 @@
 
   /* Mention de chargement */
   #loadingNote{
-    position:absolute; left:50%; bottom:calc(30px + env(safe-area-inset-bottom, 0px)); transform:translateX(-50%); z-index:1000;
-    display:none; align-items:center; gap:8px; padding:8px 14px; border-radius:var(--radius-full);
-    background:var(--ink-2); border:1px solid var(--grid); color:var(--text-dim);
-    font-family:'IBM Plex Mono', monospace; font-size:11px; white-space:nowrap; box-shadow:var(--shadow-sm);
+    position:absolute; left:50%; bottom:calc(var(--annees) + var(--bas) + 16px); transform:translateX(-50%); z-index:1000;
+    display:none; align-items:center; gap:8px; padding:8px 14px; border-radius:16px;
+    background:var(--surface); box-shadow:inset 0 0 0 1.5px var(--filet); color:var(--clair-2); font-size:14px; white-space:nowrap;
   }
   #loadingNote.show{display:flex;}
   .ln-dot{width:6px; height:6px; background:var(--copper); animation:locatePulse 1s ease-in-out infinite;}
-
-  /* Légende de la carte */
-  #legend{
-    position:absolute; right:12px; bottom:calc(44px + env(safe-area-inset-bottom, 0px)); z-index:1000;
-    min-width:200px; padding:0; border-radius:var(--radius-md); overflow:hidden;
-  }
-  #legendToggle{
-    width:100%; min-height:44px; padding:0 14px; display:flex; align-items:center; justify-content:space-between; gap:12px;
-    background:none; border:none; cursor:pointer; color:var(--paper);
-    font-family:'IBM Plex Mono', monospace; font-size:11px; letter-spacing:0.06em; text-transform:uppercase;
-  }
-  .lg-chevron{width:16px; height:16px; color:var(--text-dim); transform:rotate(180deg); transition:transform var(--duration-medium) var(--ease-standard);}
-  #legend.collapsed .lg-chevron{transform:rotate(0deg);}
-  #legendBody{display:grid; gap:9px; padding:2px 14px 14px;}
-  #legend.collapsed #legendBody{display:none;}
-  .lg-row{display:flex; align-items:center; gap:12px; font-size:13px; color:var(--paper);}
-  .lg-sym{width:24px; display:flex; align-items:center; justify-content:center; flex-shrink:0;}
-  .lg-cluster{width:22px !important; height:22px !important; font-size:11px !important; border-width:1.5px !important;}
-  .lg-ref{display:none !important;}
-  #legend.show-ref .lg-ref{display:flex !important;}
-  .lg-hint{font-family:'IBM Plex Mono', monospace; font-size:11px; color:var(--text-dim); padding-top:2px; border-top:1px solid var(--grid); margin-top:2px; padding-top:8px;}
 
   /* Volet unique : partage l'écran avec la carte (à droite ; en bas sur iPhone) */
   :root{--panel-w:380px; --sheet-h:50vh; --sheet-h:50dvh;}
@@ -658,13 +503,12 @@
   @media (hover: hover) and (pointer: fine){ .sp-resize:hover::after{background:var(--copper);} }
   .sp-grab{display:none;}
   @media (min-width: 601px){
-    #map, #topbar, #legend{transition:right var(--duration-exit) var(--ease-drawer);}
-    body.panel-open #map, body.panel-open #topbar, body.panel-open #legend{transition-duration:var(--duration-enter);}
-    body.panel-open #map{right:var(--panel-w);}
+    #map, #topbar, #annees{transition:right var(--duration-exit) var(--ease-drawer);}
+    body.panel-open #map, body.panel-open #topbar, body.panel-open #annees{transition-duration:var(--duration-enter);}
+    body.panel-open #map, body.panel-open #annees{right:var(--panel-w);}
     body.panel-open #topbar{right:calc(var(--panel-w) + 16px);}
-    body.panel-open #legend{right:calc(var(--panel-w) + 12px);}
     body.panel-open #moveBar, body.panel-open #loadingNote, body.panel-open #crosshairHint, body.panel-open #toast{left:calc((100% - var(--panel-w)) / 2);}
-    body.resizing #map, body.resizing #topbar, body.resizing #legend, body.resizing #sidePanel{transition:none;}
+    body.resizing #map, body.resizing #topbar, body.resizing #annees, body.resizing #sidePanel{transition:none;}
   }
   @media (max-width: 600px){
     #sidePanel{top:auto; left:0; width:100%; height:var(--sheet-h); border-left:none; border-top:1px solid var(--paper-dim); border-radius:var(--radius-lg) var(--radius-lg) 0 0; padding-top:0; transform:translateY(100%); box-shadow:0 -8px 24px rgba(0,0,0,0.35);}
@@ -674,13 +518,16 @@
     .sp-grab{display:flex; justify-content:center; padding:8px 0 2px; cursor:grab; touch-action:none; flex-shrink:0;}
     .sp-grab span{width:36px; height:5px; border-radius:3px; background:var(--paper-dim);}
     .sp-head, .fc-head{touch-action:none;} /* glisser l'en-tête déplace la feuille */
-    .map-ctrls, .maplibregl-ctrl-bottom-right, #legend, #loadingNote{transition:bottom var(--duration-exit) var(--ease-drawer), opacity var(--duration-exit) var(--ease-out);}
-    body.panel-open .map-ctrls{bottom:calc(var(--sheet-h) + 10px);}
+    .map-ctrls{top:calc(12px + var(--cmd-h) + 8px + env(safe-area-inset-top, 0px)); right:12px;}
+    .maplibregl-ctrl-attrib.maplibregl-compact{max-width:calc(100vw - 218px);}
+    .maplibregl-ctrl-bottom-right, #loadingNote{transition:bottom var(--duration-exit) var(--ease-drawer), opacity var(--duration-exit) var(--ease-out);}
     body.panel-open .maplibregl-ctrl-bottom-right{bottom:var(--sheet-h);}
-    body.panel-open #legend, body.panel-open #loadingNote{bottom:calc(var(--sheet-h) + 44px);}
-    body.panel-open .map-ctrls, body.panel-open .maplibregl-ctrl-bottom-right, body.panel-open #legend, body.panel-open #loadingNote{transition-duration:var(--duration-sheet);}
+    body.panel-open #loadingNote{bottom:calc(var(--sheet-h) + 16px);}
+    body.panel-open #toast{bottom:calc(20px + env(safe-area-inset-bottom, 0px));}
+    body.panel-open .maplibregl-ctrl-bottom-right, body.panel-open #loadingNote{transition-duration:var(--duration-sheet);}
+    body.panel-open #legend{display:none;} /* la feuille recouvre le bas de la carte */
     /* Feuille haute : la carte ne garde que la barre du haut */
-    body.panel-open.sheet-tall .map-ctrls, body.panel-open.sheet-tall .maplibregl-ctrl-bottom-right, body.panel-open.sheet-tall #legend{opacity:0; pointer-events:none;}
+    body.panel-open.sheet-tall .map-ctrls, body.panel-open.sheet-tall .maplibregl-ctrl-bottom-right{opacity:0; pointer-events:none;}
   }
 
   .lp-sort{display:flex; align-items:center; gap:10px; padding:10px 20px; border-bottom:1px solid var(--paper-dim); flex-shrink:0;}
@@ -752,7 +599,7 @@
     border-radius:50%; background:var(--danger); border:1.5px solid var(--ink);
   }
 
-  /* Panneau des épingles superposées */
+  /* Projets superposés */
   .dup-group{border:1px solid var(--paper-dim); border-radius:var(--radius-sm); padding:10px 12px; margin-bottom:10px;}
   .dup-item{display:flex; flex-direction:column; padding:5px 0; border-bottom:1px dashed var(--paper-dim);}
   .dup-item:last-of-type{border-bottom:none;}
@@ -850,6 +697,7 @@
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-add" viewBox="0 0 24 24"><path d="M12 5V19M5 12H19"/></symbol>
+  <symbol id="i-moins" viewBox="0 0 24 24"><path d="M5 12H19"/></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6L18 18M18 6L6 18"/></symbol>
   <symbol id="i-layer" viewBox="0 0 24 24"><path d="M4 4H9V9H4ZM15 4H20V9H15ZM4 15H9V20H4ZM15 15H20V20H15Z"/></symbol>
   <symbol id="i-merge" viewBox="0 0 24 24"><path d="M3 3H15V15H3ZM9 9H21V21H9Z"/></symbol>
@@ -865,11 +713,10 @@
 
 
 <div id="map"></div>
-<div id="grid-overlay"></div>
 
 <div id="topbar">
-  <div id="brand" class="panel">
-    <svg id="brandMark" width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
+  <div id="brand">
+    <svg id="brandMark" width="28" height="28" viewBox="0 0 32 32" aria-hidden="true">
       <!-- Tracés régulateurs, dessin de taille moyenne : carré, diagonales, point rouge à leur croisement (sur l'horizontale du nombre d'or) -->
       <g fill="none" stroke-linecap="square">
         <path d="M3 29L29 3M3 3L19.069 29" stroke="#8E8E8A" stroke-width="1.1"/>
@@ -881,12 +728,12 @@
       <div class="title">Atlas</div>
     </div>
   </div>
-  <div id="searchwrap" class="panel">
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#EDEDEA" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.3-4.3"/></svg>
-    <input id="search" type="text" placeholder="Rechercher un bâtiment, un architecte, une ville…" aria-label="Rechercher un projet" />
+  <div id="searchwrap">
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#A6A6A2" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="9" r="5"/><path d="M12.8 12.8L16 16"/></svg>
+    <input id="search" type="text" placeholder="Bâtiment, architecte ou ville" aria-label="Rechercher un projet" />
     <span id="searchCount" aria-live="polite"></span>
     <button id="searchClear" type="button" aria-label="Effacer la recherche" title="Effacer la recherche"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 L18 18 M18 6 L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
-    <div id="searchResults" class="panel"></div>
+    <div id="searchResults"></div>
   </div>
   <button id="addBtn" aria-label="Ajouter un projet" title="Ajouter un projet">
     <span class="btn-icon"><svg class="ico" aria-hidden="true"><use href="#i-add"/></svg></span><span class="btn-label">Ajouter un projet</span>
@@ -897,32 +744,27 @@
   <div id="filterChips" aria-label="Filtres actifs"></div>
 </div>
 
-<div id="crosshairHint">Cliquez sur la carte pour placer l'épingle — Échap pour annuler</div>
+<div id="crosshairHint">Touche la carte pour placer le projet</div>
 <div id="moveBar" role="status">
-  <span>Fais glisser l'épingle à sa nouvelle position</span>
-  <button type="button" id="moveCancel">Annuler</button>
-  <button type="button" id="moveConfirm">Valider</button>
+  <span>Fais glisser le repère</span>
+  <button type="button" class="cmd texte" id="moveCancel">Annuler</button>
+  <button type="button" class="cmd texte plein" id="moveConfirm">Valider</button>
 </div>
 <div id="toast" role="status" aria-live="polite"><span class="t-msg"></span><button type="button" class="t-act" hidden></button></div>
 <div id="loadingNote" role="status" aria-live="polite"><span class="ln-dot" aria-hidden="true"></span>Chargement de la base de référence…</div>
-<div id="legend" class="panel" role="region" aria-label="Légende de la carte">
-  <button id="legendToggle" type="button" aria-expanded="true" aria-controls="legendBody">
-    <span>Légende</span><svg class="ico lg-chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
-  </button>
-  <div id="legendBody">
-    <div class="lg-row"><span class="lg-sym"><svg width="15" height="20" viewBox="0 0 26 34" aria-hidden="true"><path d="M13 0C5.8 0 0 5.8 0 13c0 9 13 21 13 21s13-12 13-21C26 5.8 20.2 0 13 0z" fill="#FAFAF8" stroke="#0A0A0A" stroke-width="1.5"/><circle cx="13" cy="13" r="5" fill="#0A0A0A"/></svg></span>Projet</div>
-    <div class="lg-row"><span class="lg-sym"><svg width="15" height="20" viewBox="0 0 26 34" aria-hidden="true"><path d="M13 0C5.8 0 0 5.8 0 13c0 9 13 21 13 21s13-12 13-21C26 5.8 20.2 0 13 0z" fill="#E1332B" stroke="#0A0A0A" stroke-width="1.5"/><path d="M8 13.5l3.2 3.2L18 10" fill="none" stroke="#FAFAF8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Projet visité</div>
-    <div class="lg-row"><span class="lg-sym"><span class="marker-cluster-custom lg-cluster">3</span></span>Groupe de projets</div>
-    <div class="lg-row lg-ref"><span class="lg-sym"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="4" fill="#9A9A9A" stroke="#0A0A0A" stroke-width="1"/></svg></span>Base de référence</div>
-    <div class="lg-row lg-ref"><span class="lg-sym"><span class="ref-cluster lg-cluster">12</span></span>Groupe de la base</div>
-    <div class="lg-hint">Touche un groupe pour zoomer dessus.</div>
-  </div>
+<div id="legend" role="region" aria-label="Légende de la carte">
+  <div class="lg-vu" id="legendVu" hidden><i></i>Visité</div>
+  <div class="lg-releve"><i></i><span id="legendReleve">Mon relevé</span></div>
+  <div class="lg-ref" id="legendRef" hidden><i></i>Base de référence</div>
 </div>
-
-
-
-
-
+<div id="survol" class="plaque" hidden></div>
+<section id="annees" aria-label="Projets par année">
+  <svg id="anBarres" aria-hidden="true"></svg>
+  <div id="anPlage"></div>
+  <button type="button" class="poignee" id="anDebut" role="slider" aria-label="Première année"></button>
+  <button type="button" class="poignee" id="anFin" role="slider" aria-label="Dernière année"></button>
+  <button type="button" class="cmd texte" id="anToutes" hidden>Toutes les années</button>
+</section>
 
 <aside id="sidePanel" aria-label="Volet : projets, import, données et fiche" aria-hidden="true">
   <div class="sp-resize" id="spResize" title="Faire glisser pour ajuster la largeur" aria-hidden="true"></div>
@@ -953,14 +795,6 @@
       <div class="filter-section">
         <div class="filter-section-title">Typologie</div>
         <div id="filterTypologyList" class="collections-list"></div>
-      </div>
-      <div class="filter-section fs-collapsible collapsed" id="decadeSection">
-        <button type="button" class="fs-toggle" id="decadeToggle" aria-expanded="false" aria-controls="filterDecadeList">
-          <span class="filter-section-title">Date de réalisation</span>
-          <span class="fs-summary" id="decadeSummary"></span>
-          <svg class="ico fs-chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
-        </button>
-        <div id="filterDecadeList" class="collections-list"></div>
       </div>
         </div>
       </section>
@@ -1098,7 +932,7 @@
       </div>
       <div class="pub-section">
         <div class="pub-title">Doublons</div>
-        <div class="hint" style="margin-top:0;">Fusionne les fiches en double sans perte d'information, puis présente ici les épingles superposées à vérifier.</div>
+        <div class="hint" style="margin-top:0;">Fusionne les fiches en double sans perte d'information, puis présente ici les projets superposés à vérifier.</div>
         <div class="sync-actions">
           <button class="wd-btn" id="dedupBtn" type="button"><svg class="ico" aria-hidden="true"><use href="#i-merge"/></svg><span>Fusionner les doublons</span></button>
         </div>
@@ -1172,10 +1006,10 @@
           <label>Adresse (pour géocodage)</label>
           <input id="f-address" type="text" placeholder="ex. 86 Quai Perrache, 69002 Lyon" />
           <button class="geocode-btn" id="geocodeBtn">Localiser cette adresse ↦</button>
-          <button class="geocode-btn" id="moveBtn" type="button" style="display:none; margin-left:18px;">Déplacer l'épingle ↦</button>
+          <button class="geocode-btn" id="moveBtn" type="button" style="display:none; margin-left:18px;">Déplacer sur la carte ↦</button>
           <div class="geocode-status" id="geocodeStatus"></div>
         </div>
-        <div class="hint" id="createHint">Ou cliquez directement sur la carte pour placer l'épingle. Vous pourrez enrichir ville, photos, plans et commentaires après coup, en recliquant sur l'épingle.</div>
+        <div class="hint" id="createHint">Ou touche directement la carte pour placer le projet. Ville, photos, plans et commentaires s'ajoutent ensuite, depuis sa fiche.</div>
 
         <div id="editOnlySections">
           <label class="field-checkbox">
@@ -1280,7 +1114,6 @@
 
 
 <script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
-<script src="https://unpkg.com/supercluster@8.0.1/dist/supercluster.min.js"></script>
 <script>
 (function(){
   document.addEventListener('touchstart', ()=>{}, {passive: true}); // iOS Safari n'applique :active qu'avec un écouteur tactile
@@ -1290,7 +1123,6 @@
   let collections = [];   // {id, name}
   let collectionFilter = null; // null = tout afficher ; sinon Set d'ids visibles ('__none__' = sans collection)
   let typologyFilter = null;   // null = tout afficher ; sinon Set de typologies visibles ('__none__' = non renseignée)
-  let decadeFilter = null;     // null = tout afficher ; sinon Set de décennies visibles, ex. '2010s' ('__none__' = année inconnue)
   let statusFilter = null;     // null = tout afficher ; sinon Set parmi 'visited' / 'notvisited'
   let searchQueryFilter = '';  // '' = tout afficher ; sinon sous-chaîne à trouver dans titre/architecte/ville
   let map, overlaysReady = false;  // carte MapLibre ; sources et calques ajoutés (référence, position)
@@ -1307,21 +1139,10 @@
   let projectSnapshot = new Map();    // id -> état enregistré, pour détecter les modifications
   let collectionSnapshot = new Map();
   let autofillQid = null;          // identifiant Wikidata trouvé par « Compléter automatiquement », conservé à l'enregistrement
-  let moving = null;               // {id, marker, from} pendant un déplacement d'épingle
+  let moving = null;               // {id, marker} pendant un déplacement de projet
   let published = null;            // sélection publiée (data/published.json du dépôt public)
 
   function uid(){ return 'p' + Date.now() + Math.random().toString(36).slice(2,7); }
-
-  function pinHTML(visited){
-    const fill = visited ? '#E1332B' : '#FAFAF8';
-    const mark = visited ? '#FAFAF8' : '#0A0A0A';
-    return `<div class="pin-icon mk-inner"><svg width="26" height="34" viewBox="0 0 26 34" xmlns="http://www.w3.org/2000/svg">
-        <path d="M13 0C5.8 0 0 5.8 0 13c0 9 13 21 13 21s13-12 13-21C26 5.8 20.2 0 13 0z" fill="${fill}" stroke="#0A0A0A" stroke-width="1.5"/>
-        ${visited
-          ? `<path d="M8 13.5l3.2 3.2L18 10" fill="none" stroke="${mark}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`
-          : `<circle cx="13" cy="13" r="5" fill="${mark}"/>`}
-      </div>`;
-  }
 
   // Contenu d'un élément sans sa date : sert à détecter une vraie modification
   function stateKey(o){ const {updatedAt, ...rest} = o; return JSON.stringify(rest); }
@@ -1392,13 +1213,7 @@
     scheduleSync();
   }
 
-  function decadeOf(year){
-    const m = String(year||'').match(/\d{4}/);
-    if(!m) return null;
-    return (Math.floor(parseInt(m[0],10)/10)*10) + 's';
-  }
-
-  function isProjectVisible(p){
+  function isProjectVisible(p, toutesAnnees){
     if(collectionFilter){
       const ids = (p.collectionIds && p.collectionIds.length) ? p.collectionIds : ['__none__'];
       if(!ids.some(id => collectionFilter.has(id))) return false;
@@ -1407,10 +1222,7 @@
       const typ = p.typology || '__none__';
       if(!typologyFilter.has(typ)) return false;
     }
-    if(decadeFilter){
-      const dec = decadeOf(p.year) || '__none__';
-      if(!decadeFilter.has(dec)) return false;
-    }
+    if(!toutesAnnees && !dansPeriode(p)) return false;
     if(statusFilter){
       const status = p.visited ? 'visited' : 'notvisited';
       if(!statusFilter.has(status)) return false;
@@ -1420,10 +1232,9 @@
   }
 
   function updateFilterIndicator(){
-    const active = !!(collectionFilter || typologyFilter || decadeFilter || statusFilter);
+    const active = !!(collectionFilter || typologyFilter || statusFilter);
     document.getElementById('panelBtn').classList.toggle('has-active-filter', active);
     renderFilterChips();
-    updateDecadeSummary();
     updateSectionSummaries();
   }
 
@@ -1437,11 +1248,8 @@
       return vals.length > 2 ? `${vals.slice(0,2).join(', ')} +${vals.length - 2}` : vals.join(', ');
     };
     const chips = [];
-    const q = (document.getElementById('search').value || '').trim();
-    if(q) chips.push({key: 'search', text: `« ${q} »`});
     if(collectionFilter) chips.push({key: 'collections', text: 'Collections : ' + summarize(collectionFilter, id=> id === '__none__' ? 'sans collection' : ((collections.find(c=> c.id === id) || {}).name || '?'))});
     if(typologyFilter) chips.push({key: 'typology', text: 'Typologie : ' + summarize(typologyFilter, t=> t === '__none__' ? 'non renseignée' : t)});
-    if(decadeFilter) chips.push({key: 'decade', text: 'Date : ' + summarize(decadeFilter, d=> d === '__none__' ? 'inconnue' : d)});
     if(statusFilter) chips.push({key: 'status', text: 'Statut : ' + summarize(statusFilter, v=> v === 'visited' ? 'visité' : 'non visité')});
     if(chips.length > 1) chips.push({key: 'all', text: 'Tout effacer', all: true});
     el.innerHTML = chips.map(c=> `<button type="button" class="filter-chip${c.all ? ' chip-all' : ''}" data-key="${c.key}">
@@ -1460,7 +1268,7 @@
     }
     if(key === 'collections' || key === 'all') collectionFilter = null;
     if(key === 'typology' || key === 'all') typologyFilter = null;
-    if(key === 'decade' || key === 'all') decadeFilter = null;
+    if(key === 'all') setPeriode(null, null);
     if(key === 'status' || key === 'all') statusFilter = null;
     renderFiltersPanel();
     renderCollectionsPanel();
@@ -1479,24 +1287,6 @@
     t.classList.add('show');
     clearTimeout(t._timer);
     t._timer = setTimeout(()=>t.classList.remove('show'), action ? Math.max(ms, 6000) : ms);
-  }
-
-  function popupHtml(p){
-    const img = p.image ? `<img class="ac-img" src="${escapeHtml(p.image)}" onerror="this.style.display='none'"/>` : '';
-    const meta = [p.architect, p.year, p.city].filter(Boolean).join(' · ');
-    const link = p.source ? `<a class="ac-link" href="${escapeHtml(p.source)}" target="_blank" rel="noopener">Voir l'article ↗</a>` : '';
-    const structuraeUrl = 'https://structurae.net/en/search?query=' + encodeURIComponent(p.title||'');
-    const structuraeLink = `<a class="ac-link ac-link-secondary" href="${structuraeUrl}" target="_blank" rel="noopener">Structurae ↗</a>`;
-    const galleryBadge = (p.images && p.images.length > 1) ? `<span class="ac-gallery-badge">+${p.images.length - 1} photo${p.images.length > 2 ? 's' : ''}</span>` : '';
-    const plansBadge = (p.plans && p.plans.length) ? `<span class="ac-gallery-badge">${p.plans.length} plan${p.plans.length > 1 ? 's' : ''}</span>` : '';
-    const commentsBadge = (p.comments && p.comments.length) ? `<span class="ac-gallery-badge">${p.comments.length} commentaire${p.comments.length > 1 ? 's' : ''}</span>` : '';
-    const visitedBadge = p.visited ? `<span class="ac-visited-badge">✓ Visité</span>` : '';
-    return `<div>${img}<div class="ac-body">
-      <div class="ac-title">${escapeHtml(p.title||'Sans titre')}</div>
-      ${meta ? `<div class="ac-meta">${escapeHtml(meta)}</div>` : ''}
-      <div class="ac-links">${link}${structuraeLink}${galleryBadge}${plansBadge}${commentsBadge}${visitedBadge}</div>
-      <button type="button" class="ac-visited-toggle" data-id="${escapeHtml(p.id)}">${p.visited ? 'Marquer non visité' : '✓ Marquer comme visité'}</button>
-    </div></div>`;
   }
 
   function escapeHtml(s){
@@ -1526,167 +1316,330 @@
     });
   }
 
-  // ---- Épingles du relevé : marqueurs HTML regroupés (supercluster) ----
-  // Quand on zoome, un groupe s'ouvre : ses épingles glissent hors de lui ; en dézoomant, elles s'y replient.
-  // Chaque mouvement repart de la position affichée : un zoom rapide reprend l'animation en cours, sans saut.
-  const PIN_MS = 250;
+  // ---- Semis : la carte dessinée par ses points ----
+  // Une trame triangulaire couvre le monde. Chaque point grossit avec le nombre de bâtiments de la base de référence qu'il
+  // réunit, et devient rouge s'il contient un projet du relevé. En zoomant, la trame se dédouble : les points présents restent
+  // en place, d'autres naissent entre eux, puis chaque bâtiment rejoint son adresse exacte.
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const pinData = new Map();   // clé de point -> {p, pub}
-  const pinItems = new Map();  // clé affichée -> {marker, inner, leaves, f, anim, leaving, removeT}
-  let pinIndex = null;
-  let pinLeafKey = new Map();  // clé de point -> clé affichée au dernier rendu
-  let pinShownZoom = null;
-  const pinAnims = new Set();
-  let pinRaf = 0;
+  const tactile = window.matchMedia('(pointer: coarse)');
+  const carteEl = document.getElementById('map');
+  const borne = (v, a, b)=> Math.min(b, Math.max(a, v));
+  const lisse = (a, b, x)=>{ const t = borne((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  const sortie = (t)=> 1 - (1 - t) ** 4;
+  const mx = (lng)=> (lng + 180) / 360;                              // coordonnées Mercator, de 0 à 1
+  const my = (lat)=> .5 - Math.log(Math.tan(Math.PI / 4 + borne(lat, -85, 85) * Math.PI / 360)) / (2 * Math.PI);
+  const latDe = (y)=> Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180 / Math.PI;
+  const HT = Math.sqrt(3) / 2;                                       // hauteur d'une rangée de la trame
+  const HAUT = my(80), BAS = my(-58);                                // latitudes utiles
+  const Z_EXACT = 9.6;                                               // au-delà, chaque bâtiment est à son adresse
+  // Au zoom ZB, un point tous les PAS pixels ; N0 colonnes font le tour du monde. Le niveau l compte N0 × 2^l colonnes.
+  let PAS = 5.6, N0 = 256, ZB = 1.5, NIVEAU_MAX = 11;
+  function reglerTrame(){
+    const l = innerWidth - (side.open && side.pinned && !isPhone() ? clampW(side.w) : 0), h = innerHeight - hauteurFrise();
+    PAS = isPhone() ? 4.7 : 5.6;                                     // téléphone : trame plus fine, le monde entier tient un niveau au-dessous
+    N0 = 8 * Math.round((isPhone() ? 2 * l : Math.max(l, 1.15 * h)) / PAS / 8);
+    ZB = Math.log2(N0 * PAS / 512);
+    NIVEAU_MAX = Math.ceil(Z_EXACT + .7 - ZB) + 1;
+  }
+  function cran(z = map.getZoom()){                                  // niveau en cours k, et part g du niveau suivant
+    const k = borne(Math.floor(z - ZB), -2, NIVEAU_MAX - 1);
+    return {z, k, g: lisse(.25, .85, z - ZB - k)};
+  }
 
+  // Projets montrés : le relevé, complété par la sélection publiée
+  let siens = [], version = 0;                                       // {p, pub, x, y, vu}
   function rebuildMarkers(){
-    pinData.clear();
-    const feats = [];
-    const add = (p, pub)=>{
-      if(!isProjectVisible(p)) return;
-      const k = (pub ? 'pub:' : '') + p.id;
-      pinData.set(k, {p, pub});
-      feats.push({type:'Feature', geometry:{type:'Point', coordinates:[p.lng, p.lat]}, properties:{k, v: !!p.visited}});
-    };
-    projects.forEach(p=> add(p, false));
-    publishedExtra().forEach(p=> add(p, true));
-    pinIndex = new Supercluster({radius: 50, maxZoom: 17}).load(feats);
-    renderPins();
+    siens = projects.map(p=> ({p, pub: false})).concat(publishedExtra().map(p=> ({p, pub: true})))
+      .filter(s=> Number.isFinite(parseFloat(s.p.lat)) && Number.isFinite(parseFloat(s.p.lng)));
+    siens.forEach(s=>{ s.x = mx(+s.p.lng); s.y = my(+s.p.lat); });
+    version++;
+    document.getElementById('legendReleve').textContent = siens.some(s=> !s.pub) || !siens.length ? 'Mon relevé' : 'Sélection publiée';
+    majBase();
+    majVisibles();
     if(isListOpen()) renderList();
   }
-
-  function pinZoom(){ return Math.min(Math.floor(map.getZoom() + 1e-6), 18); } // 4,9999… après une animation compte pour 5
-
-  function renderPins(){
-    if(!map || !pinIndex || moving) return;
-    const z = pinZoom();
-    pinShownZoom = z;
-    const next = new Map(), leafKey = new Map();
-    pinIndex.getClusters([-180, -85, 180, 85], z).forEach(f=>{
-      const pr = f.properties;
-      const leaves = pr.cluster ? pinIndex.getLeaves(pr.cluster_id, Infinity).map(l=> l.properties.k) : [pr.k];
-      // Clé stable d'un zoom à l'autre : même contenu = même groupe
-      const key = pr.cluster ? 'c:' + leaves.slice().sort()[0] + ':' + leaves.length : 'p:' + pr.k + (pr.v ? ':v' : '');
-      leaves.forEach(k=> leafKey.set(k, key));
-      next.set(key, {f, leaves});
-    });
-    // Sorties : ce qui disparaît glisse vers le groupe qui l'absorbe
-    pinItems.forEach((it, key)=>{
-      if(next.has(key)) return;
-      const into = next.get(leafKey.get(it.leaves[0]));
-      retirePin(key, it, into && into.leaves.length > it.leaves.length ? into.f.geometry.coordinates : null);
-    });
-    // Entrées : ce qui apparaît sort du groupe qui le contenait
-    next.forEach((n, key)=>{
-      const to = n.f.geometry.coordinates;
-      let it = pinItems.get(key);
-      if(it){ revivePin(it); it.f = n.f; it.leaves = n.leaves; moveTo(it, to); return; }
-      const from = pinItems.get(pinLeafKey.get(n.leaves[0]));
-      const start = from && from.leaves.length > n.leaves.length ? from.marker.getLngLat().toArray() : to;
-      it = createPin(key, n, start);
-      moveTo(it, to);
-    });
-    pinLeafKey = leafKey;
-    applySelected();
+  function majVisibles(){
+    siens.forEach(s=>{ s.vu = isProjectVisible(s.p); });
+    dessinerAnnees();
+    redessiner();
   }
 
-  // Sélection : épingle agrandie, ou point (base de référence, emplacement d'un nouveau projet)
-  let selectedPinKey = null, selectedLngLat = null;
-  function setSelected(sel){
-    selectedPinKey = sel && sel.pin || null;
-    selectedLngLat = sel && sel.lngLat || null;
-    applySelected();
-    if(map && overlaysReady) map.getSource('sel').setData({type: 'FeatureCollection', features: selectedLngLat
-      ? [{type: 'Feature', geometry: {type: 'Point', coordinates: selectedLngLat}, properties: {}}] : []});
+  // Base de référence, triée par année (sans date à la fin) : une période est une tranche
+  const base = {n: 0, ordre: null, xy: null, an: null, sansDate: 0, deQid: new Map(), trames: new Map(), filtre: null, cachee: null};
+  function majBase(){                                                // ce qu'elle ne montre pas : bâtiments déjà relevés, ou écartés par la recherche
+    if(!base.n) return;
+    const c = base.cachee;
+    if(base.filtre) for(let i = 0; i < base.n; i++) c[i] = base.filtre[i] ? 0 : 1; else c.fill(0);
+    siens.forEach(s=> wdIds(s.p).forEach(q=>{ const i = base.deQid.get(q); if(i !== undefined) c[i] = 1; }));
   }
-  function applySelected(){
-    pinItems.forEach(it=>{
-      const on = !it.leaving && !it.f.properties.cluster && it.f.properties.k === selectedPinKey;
-      it.inner.classList.toggle('is-selected', on);
-      it.marker.getElement().classList.toggle('mk-selected', on);
-    });
+  function trancheBase(){
+    if(!refVisible || !base.n) return [0, 0];
+    const rang = (v)=>{ let a = 0, b = base.sansDate; while(a < b){ const m = (a + b) >> 1; if(base.an[m] < v) a = m + 1; else b = m; } return a; };
+    return [periode.a ? rang(periode.a) : 0, periode.b ? rang(periode.b + 1) : periode.a ? base.sansDate : base.n];
   }
 
-  function createPin(key, n, start){
-    const pr = n.f.properties;
-    const el = document.createElement('div');
-    if(pr.cluster){
-      const size = 34 + Math.min(pr.point_count, 20);
-      el.innerHTML = `<div class="marker-cluster-custom mk-inner" style="width:${size}px;height:${size}px;">${pr.point_count}</div>`;
-    }else{
-      el.innerHTML = pinHTML(pr.v);
+  // Cases de la trame au niveau l : celles de la base (réparties par l'ouvrier), complétées par celles du relevé
+  const cacheCases = new Map();
+  const numeroCase = (cles, k)=>{ let a = 0, b = cles.length - 1; while(a <= b){ const m = (a + b) >> 1; if(cles[m] === k) return m; if(cles[m] < k) a = m + 1; else b = m - 1; } return -1; };
+  function caseDe(x, y, N){                                          // point de la trame le plus proche, numéroté rangée × N + colonne
+    const X = x * N, Y = y * N / HT, j0 = Math.floor(Y);
+    let bi = 0, bj = 0, min = 9;
+    for(let j = j0; j <= j0 + 1; j++){
+      const i = Math.round(X - j / 2), dx = X - j / 2 - i, dy = (Y - j) * HT, d = dx * dx + dy * dy;
+      if(d < min){ min = d; bi = i; bj = j; }
     }
-    const inner = el.firstElementChild;
-    el.addEventListener('click', (e)=>{ e.stopPropagation(); onPinClick(key); });
-    const marker = new maplibregl.Marker({element: el, anchor: pr.cluster ? 'center' : 'bottom', opacityWhenCovered: '0'})
-      .setLngLat(start).addTo(map);
-    const it = {marker, inner, leaves: n.leaves, f: n.f, anim: null, leaving: false, removeT: 0};
-    pinItems.set(key, it);
-    inner.style.opacity = '0';
-    void inner.offsetWidth; // fixe l'état de départ pour que le fondu ait lieu
-    inner.style.opacity = '';
-    return it;
+    return bj * N + ((bi % N) + N) % N;
   }
-
-  function retirePin(key, it, target){
-    if(!it.leaving){
-      it.leaving = true;
-      it.inner.style.opacity = '0';
-      it.marker.getElement().style.pointerEvents = 'none';
-    }
-    if(target) moveTo(it, target);
-    clearTimeout(it.removeT);
-    it.removeT = setTimeout(()=>{
-      if(!it.leaving) return;
-      it.marker.remove(); pinAnims.delete(it);
-      if(pinItems.get(key) === it) pinItems.delete(key);
-    }, reduceMotion.matches ? 0 : PIN_MS);
-  }
-
-  function revivePin(it){
-    if(!it.leaving) return;
-    it.leaving = false;
-    clearTimeout(it.removeT);
-    it.inner.style.opacity = '';
-    it.marker.getElement().style.pointerEvents = '';
-  }
-
-  function moveTo(it, to){
-    const cur = it.marker.getLngLat();
-    if(reduceMotion.matches || (Math.abs(cur.lng - to[0]) < 1e-9 && Math.abs(cur.lat - to[1]) < 1e-9)){
-      it.marker.setLngLat(to); it.anim = null; pinAnims.delete(it); return;
-    }
-    it.anim = {from: [cur.lng, cur.lat], to, t0: performance.now()};
-    pinAnims.add(it);
-    if(!pinRaf) pinRaf = requestAnimationFrame(stepPins);
-  }
-
-  function stepPins(now){
-    pinRaf = 0;
-    pinAnims.forEach(it=>{
-      const a = it.anim;
-      if(!a){ pinAnims.delete(it); return; }
-      const t = Math.min(1, Math.max(0, (now - a.t0) / PIN_MS));
-      const e = 1 - Math.pow(1 - t, 3); // décélération : départ vif, arrivée douce
-      it.marker.setLngLat([a.from[0] + (a.to[0] - a.from[0]) * e, a.from[1] + (a.to[1] - a.from[1]) * e]);
-      if(t >= 1){ it.anim = null; pinAnims.delete(it); }
+  function cases(l, avecBase){
+    const deja = cacheCases.get(l);
+    if(deja && deja.version === version && deja.avecBase === avecBase) return deja;
+    const N = N0 * 2 ** l, b = avecBase ? base.trames.get(l) : null, nb = b ? b.cles.length : 0, plus = new Map();
+    const cel = siens.map(s=>{
+      const k = caseDe(s.x, s.y, N); let c = b ? numeroCase(b.cles, k) : -1;
+      if(c < 0){ c = plus.get(k); if(c === undefined){ c = nb + plus.size; plus.set(k, c); } }
+      return c;
     });
-    if(pinAnims.size) pinRaf = requestAnimationFrame(stepPins);
+    const C = {version, avecBase, N, b, nb, n: nb + plus.size, plus, clesPlus: [...plus.keys()], cel};
+    C.cle = (c)=> c < nb ? b.cles[c] : C.clesPlus[c - nb];
+    cacheCases.set(l, C);
+    return C;
+  }
+  const aLaBase = (k)=> refVisible && base.trames.has(k) && base.trames.has(k + 1);
+
+  const LOG = Array.from({length: 262}, (_, n)=> Math.log(1 + n)), logDe = (n)=> n < 262 ? LOG[n] : Math.log(1 + n);
+  function compter(C){                                               // rayon et teinte de chaque case (teinte 2 : rouge)
+    const nb = new Uint32Array(C.n), nm = new Uint32Array(C.n), rc = new Float32Array(2 * C.n);
+    if(C.b){ const [a, z] = trancheBase(), {cel} = C.b, c = base.cachee; for(let i = a; i < z; i++) if(!c[i]) nb[cel[i]]++; }
+    siens.forEach((s, i)=>{ if(s.vu) nm[C.cel[i]]++; });
+    for(let c = 0; c < C.n; c++){
+      if(nm[c]){ rc[2 * c] = 2.1 + Math.min(1, logDe(nm[c]) / LOG[39]) * 1.05; rc[2 * c + 1] = 2; }
+      else if(nb[c]){ const v = Math.min(1.1, logDe(nb[c]) / LOG[260]); rc[2 * c] = 1.3 + 1.5 * v; rc[2 * c + 1] = .64 + .36 * v; }
+    }
+    return rc;
+  }
+  // Sommets du niveau k au niveau k + 1 : position (en cases du niveau k + 1), puis rayon et teinte au départ et à l'arrivée
+  function tracer(k){
+    const av = aLaBase(k), A = cases(k, av), B = cases(k + 1, av), ra = compter(A), rb = compter(B), s = new Float32Array(6 * (A.n + B.n));
+    let n = 0;
+    for(let c = 0; c < A.n; c++){
+      if(!ra[2 * c]) continue;
+      const q = A.cle(c), j = Math.floor(q / A.N), i = q - j * A.N;
+      let f = c < A.nb ? A.b.fin[c] : -1;
+      if(f < 0){ const kf = 2 * j * B.N + 2 * i; f = B.plus.get(kf) ?? (c >= A.nb && B.b ? numeroCase(B.b.cles, kf) : -1); }
+      const vit = f >= 0 && rb[2 * f];
+      s[n++] = 2 * i; s[n++] = 2 * j; s[n++] = ra[2 * c]; s[n++] = ra[2 * c + 1]; s[n++] = vit ? rb[2 * f] : 0; s[n++] = vit ? rb[2 * f + 1] : ra[2 * c + 1];
+    }
+    for(let c = 0; c < B.n; c++){
+      if(!rb[2 * c]) continue;
+      const q = B.cle(c), j = Math.floor(q / B.N), i = q - j * B.N;
+      if(i % 2 === 0 && j % 2 === 0) continue;                       // déjà présent au niveau k
+      s[n++] = i; s[n++] = j; s[n++] = 0; s[n++] = rb[2 * c + 1]; s[n++] = rb[2 * c]; s[n++] = rb[2 * c + 1];
+    }
+    return s.subarray(0, n);
+  }
+  function exacts(){                                                 // position (valeur et reste, pour rester juste de près), rayon, teinte, bord (2 : visité)
+    const [a, z] = trancheBase(), s = new Float32Array(7 * (z - a + siens.length));
+    let n = 0;
+    const un = (x, y, r, c, bord)=>{ const fx = Math.fround(x), fy = Math.fround(y); s[n++] = fx; s[n++] = fy; s[n++] = x - fx; s[n++] = y - fy; s[n++] = r; s[n++] = c; s[n++] = bord; };
+    for(let i = a; i < z; i++) if(!base.cachee[i]) un(base.xy[2 * i], base.xy[2 * i + 1], 3.5, .42, 1);
+    siens.forEach(o=>{ if(o.vu) un(o.x, o.y, 5.5, 2, o.p.visited ? 2 : 1); });
+    return s.subarray(0, n);
   }
 
-  function onPinClick(key){
-    const it = pinItems.get(key);
-    if(!it || it.leaving) return;
-    if(!it.f.properties.cluster && !moving && ficheLocked()) return;
-    const pr = it.f.properties;
-    if(pr.cluster){ // « Touche un groupe pour zoomer dessus »
-      map.easeTo({center: it.f.geometry.coordinates, zoom: Math.min(pinIndex.getClusterExpansionZoom(pr.cluster_id), 18)});
-      return;
+  const VS_COMMUN = `#version 300 es
+    precision highp float; precision highp int; precision highp sampler2D;
+    uniform vec2 u_ci, u_cf, u_vue, u_ctr; uniform float u_n, u_pas, u_g, u_dpr, u_alpha, u_ton; out vec4 v_c; out float v_r; out float v_bord;
+    vec3 teinte(float c, float e){ return c > 1.5 ? vec3(1., .29, .24) : vec3(min(.97, c + (e - 1.) * .3)); }
+    void poser(vec2 p, float r){
+      v_r = r * u_dpr; v_bord = 0.; gl_PointSize = 2. * v_r + 2.;
+      gl_Position = r < .05 || any(lessThan(p, vec2(-9.))) || any(greaterThan(p, u_vue + 9.)) ? vec4(2., 2., 2., 1.) : vec4(p.x / u_vue.x * 2. - 1., 1. - p.y / u_vue.y * 2., 0., 1.);
     }
-    const d = pinData.get(pr.k);
-    if(!d) return;
-    if(d.pub) openPublishedItem(d.p);
-    else if(!moving) openEditModal(d.p.id);
+    void placer(vec2 ij, float r){
+      float dx = ij.x + ij.y * .5 - u_ci.x; dx -= u_n * floor(dx / u_n + .5);
+      poser(u_ctr + vec2(dx - u_cf.x, (ij.y - u_ci.y - u_cf.y) * ${HT}) * u_pas, r);
+    }`;
+  const VS = {
+    terres: `uniform ivec4 u_grille; uniform sampler2D u_terres; uniform float u_lod, u_rayon;
+      void main(){
+        float j = float(u_grille.x + gl_VertexID / u_grille.y) + u_ci.y;
+        float i = floor(u_ci.x + float(u_grille.z) - j * .5) + float(gl_VertexID % u_grille.y);
+        vec2 m = vec2(fract((i + j * .5) / u_n), j * ${HT} / u_n);
+        float t = m.y < 0. || m.y > 1. ? 0. : textureLod(u_terres, m, u_lod).r;
+        float r = u_rayon * (mod(i, 2.) == 0. && mod(j, 2.) == 0. ? 1. : u_g) * smoothstep(.3, .6, t);
+        placer(vec2(i, j), r); v_c = vec4(vec3(u_ton), 1.) * u_alpha;
+      }`,
+    trame: `in vec2 a_pos; in vec4 a_rc; uniform float u_ech, u_nait;
+      void main(){
+        float r = mix(a_rc.x, a_rc.z, u_g) * u_ech;
+        if(max(a_rc.y, a_rc.w) <= 1.) r *= u_nait;
+        placer(a_pos, r); v_c = vec4(mix(teinte(a_rc.y, u_ech), teinte(a_rc.w, u_ech), u_g), 1.) * u_alpha;
+      }`,
+    exact: `in vec4 a_pos; in vec3 a_rc; uniform vec4 u_centre; uniform float u_monde, u_ech;
+      void main(){
+        vec2 d = a_pos.xy - u_centre.xy; d.x -= floor(d.x + .5); d += a_pos.zw - u_centre.zw;
+        poser(u_ctr + d * u_monde, a_rc.x * u_ech + 1.5); v_c = vec4(teinte(a_rc.y, 1.3), 1.) * u_alpha; v_bord = a_rc.z;
+      }`
+  };
+  const FS = `#version 300 es
+    precision highp float; in vec4 v_c; in float v_r; in float v_bord; uniform float u_dpr; out vec4 o;
+    void main(){
+      float d = length(gl_PointCoord - .5) * (2. * v_r + 2.), a = clamp(v_r + .5 - d, 0., 1.);
+      vec4 c = v_c;
+      if(v_bord > 0.){                                                // liseré sombre, et anneau clair si le projet est visité
+        float e = 1.5 * u_dpr;
+        c = mix(vec4(.043, .043, .043, 1.) * v_c.a, c, clamp(v_r - e + .5 - d, 0., 1.));
+        if(v_bord > 1.5) c = mix(c, vec4(.96, .96, .95, 1.) * v_c.a, clamp(v_r - e + .5 - d, 0., 1.) - clamp(v_r - 2.6 * e + .5 - d, 0., 1.));
+      }
+      o = c * a;
+    }`;
+
+  let terres = null, naissance = -1e9;                               // masque des terres ; instant d'arrivée de la base
+  function redessiner(){ semis.perime = semis.perimeExact = true; if(map) map.triggerRepaint(); }
+  const semis = {id: 'semis', type: 'custom', renderingMode: '2d',
+    onAdd(m, gl){ this.gl = gl; this.prog = {}; this.tex = this.tampons = null; this.k = undefined; this.perime = this.perimeExact = true; },
+    programme(nom){
+      if(this.prog[nom]) return this.prog[nom];
+      const gl = this.gl, p = gl.createProgram();
+      [[gl.VERTEX_SHADER, VS_COMMUN + VS[nom]], [gl.FRAGMENT_SHADER, FS]].forEach(([t, src])=>{
+        const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s);
+        if(!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(nom + ' : ' + gl.getShaderInfoLog(s));
+        gl.attachShader(p, s);
+      });
+      gl.bindAttribLocation(p, 0, 'a_pos'); gl.bindAttribLocation(p, 1, 'a_rc'); gl.linkProgram(p);
+      const lieux = {}; return this.prog[nom] = {p, u: (n)=> n in lieux ? lieux[n] : lieux[n] = gl.getUniformLocation(p, n)};
+    },
+    tampon(a, b){                                                     // tableau de sommets : a puis b composantes
+      const gl = this.gl, t = {vao: gl.createVertexArray(), buf: gl.createBuffer(), n: 0, pas: a + b};
+      gl.bindVertexArray(t.vao); gl.bindBuffer(gl.ARRAY_BUFFER, t.buf);
+      gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, a, gl.FLOAT, false, 4 * t.pas, 0);
+      gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, b, gl.FLOAT, false, 4 * t.pas, 4 * a);
+      return t;
+    },
+    remplir(t, donnees){ const gl = this.gl; gl.bindVertexArray(t.vao); gl.bindBuffer(gl.ARRAY_BUFFER, t.buf); gl.bufferData(gl.ARRAY_BUFFER, donnees, gl.DYNAMIC_DRAW); t.n = donnees.length / t.pas; },
+    render(gl){
+      const T = this.tampons ||= {trame: this.tampon(2, 4), exact: this.tampon(4, 3), vide: gl.createVertexArray()};
+      const centre = map.getCenter(), ctr = map.project(centre), {z, k, g} = cran(), x = mx(centre.lng), y = my(centre.lat), monde = 512 * 2 ** z;
+      if(terres && !this.tex){
+        this.tex = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, terres); gl.generateMipmap(gl.TEXTURE_2D);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      }
+      if(this.perime || this.k !== k){ this.remplir(T.trame, tracer(k)); this.k = k; this.perime = false; }
+      if(this.perimeExact && z > Z_EXACT - .6){ this.remplir(T.exact, exacts()); this.perimeExact = false; }
+
+      // Unités du niveau k + 1 ; le centre est coupé en entier et reste, pour rester juste de près
+      const N = N0 * 2 ** (k + 1), pas = monde / N, X = x * N, Y = y * N / HT, w = map.getCanvas().clientWidth, h = map.getCanvas().clientHeight;
+      const poser = (nom, vao, n, alpha, plus)=>{
+        const {p, u} = this.programme(nom); gl.useProgram(p); gl.bindVertexArray(vao);
+        gl.uniform2f(u('u_ci'), Math.floor(X), Math.floor(Y)); gl.uniform2f(u('u_cf'), X % 1, Y % 1); gl.uniform2f(u('u_vue'), w, h); gl.uniform2f(u('u_ctr'), ctr.x, ctr.y);
+        gl.uniform1f(u('u_n'), N); gl.uniform1f(u('u_pas'), pas); gl.uniform1f(u('u_g'), g); gl.uniform1f(u('u_dpr'), map.getPixelRatio()); gl.uniform1f(u('u_alpha'), alpha);
+        plus(u); gl.drawArrays(gl.POINTS, 0, n);
+      };
+      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.DEPTH_TEST);
+      const aTerres = 1 - lisse(4.8, 6.2, z), aTrame = 1 - lisse(Z_EXACT, Z_EXACT + .7, z), aExact = lisse(Z_EXACT - .1, Z_EXACT + .6, z);
+      const nait = reduceMotion.matches ? 1 : sortie(borne((performance.now() - naissance) / 700, 0, 1));
+      if(this.tex && aTerres > 0){
+        const ni = Math.ceil(w / pas) + 4, nj = 2 * Math.ceil(Math.max(ctr.y, h - ctr.y) / pas / HT) + 4;
+        poser('terres', T.vide, ni * nj, aTerres, (u)=>{
+          gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex); gl.uniform1i(u('u_terres'), 0); gl.uniform1f(u('u_lod'), Math.max(0, Math.log2(2048 / N) - 1));
+          gl.uniform4i(u('u_grille'), -nj / 2, ni, -Math.ceil(ni / 2), 0); gl.uniform1f(u('u_ton'), .44 - .14 * lisse(2, 4.2, z)); gl.uniform1f(u('u_rayon'), PAS < 5 ? .92 : 1);
+        });
+      }
+      if(aTrame > 0 && T.trame.n) poser('trame', T.trame.vao, T.trame.n, aTrame, (u)=>{
+        gl.uniform1f(u('u_ech'), PAS / 5.6 + (1.45 - PAS / 5.6) * lisse(4, 9.5, z)); gl.uniform1f(u('u_nait'), nait);
+      });
+      if(aExact > 0 && T.exact.n) poser('exact', T.exact.vao, T.exact.n, aExact, (u)=>{
+        const fx = Math.fround(x), fy = Math.fround(y);
+        gl.uniform4f(u('u_centre'), fx, fy, x - fx, y - fy); gl.uniform1f(u('u_monde'), monde); gl.uniform1f(u('u_ech'), 1 + .5 * lisse(10, 16, z));
+      });
+      gl.bindVertexArray(null);
+      if(nait < 1) map.triggerRepaint();
+    }
+  };
+
+  // Bâtiments du point visé : le relevé passe avant la base. Un élément : {p, pub, x, y} (projet) ou {i, x, y} (base)
+  function viser(pt, portee = tactile.matches ? 22 : 11){
+    const {z, k, g} = cran(), centre = map.getCenter(), ctr = map.project(centre), cx = mx(centre.lng), cy = my(centre.lat), W = 512 * 2 ** z;
+    const loin = (x, y)=>{ let dx = x - cx; dx -= Math.round(dx); return Math.hypot(ctr.x + dx * W - pt.x, ctr.y + (y - cy) * W - pt.y); };
+    const vus = siens.filter(s=> s.vu), [a, b] = trancheBase();
+    if(z < Z_EXACT + .35){
+      const l = g < .5 ? k : k + 1, C = cases(l, aLaBase(k)), rang = new Uint8Array(C.n);
+      if(C.b) for(let i = a; i < b; i++) if(!base.cachee[i]) rang[C.b.cel[i]] = 1;
+      siens.forEach((s, i)=>{ if(s.vu) rang[C.cel[i]] = 2; });
+      const ecart = (c)=>{ const q = C.cle(c), j = Math.floor(q / C.N); return loin((q - j * C.N + j / 2) / C.N, j * HT / C.N); };
+      let but = -1, mieux = portee;
+      for(let c = 0; c < C.n; c++) if(rang[c]){ const d = ecart(c), v = d - (rang[c] === 2 ? 6 : 0); if(d <= portee && v < mieux){ mieux = v; but = c; } }
+      if(but < 0) return null;
+      // Le doigt couvre plusieurs points voisins : ils comptent ensemble, et la carte s'approchera
+      const touches = new Set([but]);
+      if(tactile.matches) for(let c = 0; c < C.n; c++) if(rang[c] === rang[but] && ecart(c) <= 13) touches.add(c);
+      if(rang[but] === 2) return siens.filter((s, i)=> s.vu && touches.has(C.cel[i]));
+      const l1 = []; for(let i = a; i < b; i++) if(!base.cachee[i] && touches.has(C.b.cel[i])) l1.push({i, x: base.xy[2 * i], y: base.xy[2 * i + 1]});
+      return l1;
+    }
+    let but = null, mieux = portee;
+    for(let i = a; i < b; i++) if(!base.cachee[i]){ const x = base.xy[2 * i], y = base.xy[2 * i + 1], d = loin(x, y); if(d < mieux){ mieux = d; but = {i, x, y}; } }
+    vus.forEach(s=>{ const d = loin(s.x, s.y); if(d <= portee && d - 5 < mieux){ mieux = d - 5; but = s; } });
+    if(!but) return null;
+    // Projets exactement superposés : un nouveau toucher passe au suivant
+    const pile = but.p ? vus.filter(s=> Math.hypot(s.x - but.x, s.y - but.y) * W < 1.5) : [but];
+    return [pile[(pile.findIndex(s=> s.p && s.p === fiche.p) + 1) % pile.length]];
+  }
+  function toucher(l){
+    const xs = l.map(o=> o.x), ys = l.map(o=> o.y), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), etendue = Math.max(x1 - x0, y1 - y0);
+    if(l.length === 1 || etendue * 512 * 2 ** 17 < 8) return ouvrirPoint(l[0]);
+    // Plusieurs bâtiments sous le même point : on s'approche jusqu'à les séparer
+    const z = map.getZoom(), h = carteEl.clientHeight - marges.top - marges.bottom;
+    const zoom = borne(Math.log2(Math.min(carteEl.clientWidth, h) * .5 / 512 / etendue), z + 1.5, Math.min(z + 4.5, 17));
+    map.easeTo({center: [(x0 + x1) * 180 - 180, latDe((y0 + y1) / 2)], zoom, duration: reduceMotion.matches ? 0 : 900, easing: sortie});
+  }
+  function ouvrirPoint(o){
+    if(ficheLocked()) return;
+    if(!o.p) openReferenceItem(base.ordre[o.i]);
+    else if(o.pub) openPublishedItem(o.p);
+    else openEditModal(o.p.id);
+  }
+
+  // Sélection : le carré du logo, en réticule, et le nom du bâtiment
+  let repere = null, choisi = null;
+  function setSelected(o){
+    choisi = o || null;
+    if(!map) return;
+    if(!repere){
+      const el = document.createElement('div');
+      el.className = 'repere'; el.innerHTML = '<i></i><span class="plaque"></span>';
+      repere = new maplibregl.Marker({element: el});
+    }
+    if(!choisi){ repere.remove(); return; }
+    repere.setLngLat([choisi.lng, choisi.lat]).addTo(map);
+    const nom = repere.getElement().lastChild;
+    nom.textContent = choisi.title || ''; nom.hidden = !choisi.title || isPhone();
+    orienterRepere();
+    setTimeout(montrerChoisi, isPhone() ? 0 : 360);                  // une fois le volet en place
+  }
+  function montrerChoisi(){                                          // la carte ne bouge que si le bâtiment choisi n'est plus visible
+    if(!choisi || map.isMoving()) return;
+    const q = map.project([choisi.lng, choisi.lat]), m = 40;
+    if(q.x > m && q.x < carteEl.clientWidth - m && q.y > marges.top + 12 && q.y < carteEl.clientHeight - marges.bottom - m) return;
+    map.easeTo({center: [choisi.lng, choisi.lat], duration: reduceMotion.matches ? 0 : 500, easing: sortie});
+  }
+  function orienterRepere(){ if(choisi) repere.getElement().classList.toggle('gauche', map.project([choisi.lng, choisi.lat]).x > carteEl.clientWidth * .6); }
+
+  // Nom au survol, à la souris
+  let survolE = 0;
+  const survolEl = document.getElementById('survol');
+  function survoler(e){
+    if(tactile.matches || survolE) return;
+    survolE = requestAnimationFrame(()=>{
+      survolE = 0;
+      const l = map.isMoving() || placingNew || moving ? null : viser(e.point);
+      if(!placingNew) map.getCanvas().style.cursor = l ? 'pointer' : '';
+      survolEl.hidden = !l;
+      if(!l) return;
+      survolEl.textContent = l.length > 1 ? `${l.length.toLocaleString('fr-FR')} ${l[0].p ? 'projets' : 'bâtiments'}` : (l[0].p ? l[0].p.title : refRows[base.ordre[l[0].i]][1]) || 'Sans titre';
+      survolEl.style.transform = `translate(${Math.min(e.point.x + 14, carteEl.clientWidth - survolEl.offsetWidth - 8)}px, ${e.point.y - 38}px)`;
+    });
   }
 
   // Recadrages (zooms MapLibre)
@@ -1694,198 +1647,120 @@
     if(!map) return;
     map.flyTo({center: [lng, lat], zoom: exact ? minZoom : Math.max(map.getZoom(), minZoom), maxDuration: 1600});
   }
-  function fitPoints(pts, pad, maxZoom, instant){
+  function fitPoints(pts, pad, maxZoom){
     if(!map || !pts.length) return;
     let s = 90, n = -90, w = 180, e = -180;
     pts.forEach(([la, ln])=>{ s = Math.min(s, la); n = Math.max(n, la); w = Math.min(w, ln); e = Math.max(e, ln); });
     const dy = (n - s) * pad, dx = (e - w) * pad;
     map.fitBounds([[Math.max(-180, w - dx), Math.max(-85, s - dy)], [Math.min(180, e + dx), Math.min(85, n + dy)]],
-      Object.assign({padding: 20, maxZoom: maxZoom == null ? 18 : maxZoom, maxDuration: 1600}, instant ? {duration: 0} : {}));
+      {padding: 20, maxZoom, maxDuration: 1600});
   }
 
-  // Allège les étiquettes du fond vectoriel :
-  // - noms de régions/provinces masqués en dessous du zoom 5
-  // - un seul nom par lieu (français si disponible, sinon forme latine), au lieu des doubles écritures
-  function tuneBasemapLabels(ml){
-    if(!ml) return;
+  // Fond de carte : gris neutres, chargé seulement en s'approchant (à l'échelle du monde, les points suffisent)
+  const parZoom = (...p)=> ['interpolate', ['linear'], ['zoom'], ...p];
+  const NOM = ['coalesce', ['get', 'name:fr'], ['get', 'name:latin'], ['get', 'name']];
+  const parmi = (cle, valeurs)=> ['match', ['get', cle], valeurs, true, false];
+  const tuile = (id, type, couche, min, plus)=> ({id, type, source: 'omt', 'source-layer': couche, minzoom: min, ...plus});
+  const voie = (id, classes, min, couleur, ...largeurs)=> tuile(id, 'line', 'transportation', min, {
+    filter: ['all', parmi('class', classes), ['!=', ['get', 'brunnel'], 'tunnel']], layout: {'line-cap': 'round', 'line-join': 'round'},
+    paint: {'line-color': couleur, 'line-width': ['interpolate', ['exponential', 1.5], ['zoom'], ...largeurs]}});
+  const nomLieu = (id, classes, min, max, couleur, ...tailles)=> tuile(id, 'symbol', 'place', min, {maxzoom: max, filter: parmi('class', classes),
+    layout: {'text-field': NOM, 'text-font': ['IBM Plex Sans'], 'text-size': parZoom(...tailles), 'text-max-width': 8, 'symbol-sort-key': ['coalesce', ['get', 'rank'], 99]},
+    paint: {'text-color': couleur, 'text-halo-color': '#0B0B0B', 'text-halo-width': 1.4}});
+  const FOND = {version: 8, sources: {omt: {type: 'vector', url: 'https://tiles.openfreemap.org/planet'}}, layers: [
+    {id: 'fond', type: 'background', paint: {'background-color': parZoom(4.6, '#0B0B0B', 6.2, '#181818')}},
+    tuile('vert', 'fill', 'landcover', 9, {filter: parmi('class', ['wood', 'grass']), paint: {'fill-color': '#1B1C1A', 'fill-antialias': false}}),
+    tuile('eau', 'fill', 'water', 4.5, {paint: {'fill-color': '#0B0B0B', 'fill-opacity': parZoom(4.5, 0, 5.3, 1)}}),
+    tuile('rivieres', 'line', 'waterway', 8, {paint: {'line-color': '#0B0B0B', 'line-width': parZoom(8, .6, 14, 3)}}),
+    tuile('bati', 'fill', 'building', 13, {paint: {'fill-color': '#262626', 'fill-outline-color': '#333333'}}),
+    tuile('frontieres', 'line', 'boundary', 4.5, {filter: ['all', ['==', ['get', 'admin_level'], 2], ['!=', ['get', 'maritime'], 1]],
+      paint: {'line-color': '#4A4A48', 'line-width': 1, 'line-opacity': parZoom(4.5, 0, 5.5, 1)}}),
+    voie('chemins', ['path', 'track'], 14, '#262626', 14, .6, 18, 3),
+    voie('rues', ['minor', 'service'], 12, '#2A2A2A', 12, .5, 18, 14),
+    voie('fer', ['rail', 'transit'], 11, '#303030', 11, .5, 18, 2),
+    voie('routes', ['primary', 'secondary', 'tertiary'], 8.5, '#2E2E2E', 8.5, .5, 18, 20),
+    voie('autoroutes', ['motorway', 'trunk'], 6, '#363636', 6, .6, 10, 1.6, 18, 26)
+  ]};
+  const NOMS = [
+    tuile('n-rues', 'symbol', 'transportation_name', 13.5, {layout: {'text-field': NOM, 'text-font': ['IBM Plex Sans'], 'text-size': 12, 'symbol-placement': 'line'},
+      paint: {'text-color': '#8C8C88', 'text-halo-color': '#181818', 'text-halo-width': 1.4}}),
+    nomLieu('n-quartiers', ['suburb', 'quarter', 'neighbourhood'], 12, 16, '#9A9A96', 12, 12, 16, 14),
+    nomLieu('n-villages', ['village', 'hamlet'], 10.5, 15, '#A8A8A4', 10, 12, 15, 15),
+    nomLieu('n-villes', ['town'], 8, 14, '#B4B4B0', 8, 12, 14, 17),
+    nomLieu('n-grandes', ['city'], 5, 13, '#D8D8D4', 5, 13, 12, 20),
+    nomLieu('n-pays', ['country'], 4.5, 7, '#A8A8A4', 4.5, 13, 7, 17)
+  ];
 
-    // Seuils (zoom MapLibre) :
-    const CITY_MINZOOM = 5;    // villes non capitales
-    const TOWN_MINZOOM = 7;    // repli pour une couche de lieux non prévue ci-dessous
-    // Seuils par importance
-    const PLACE_MINZOOM = {'place_town': 8, 'place_village': 10, 'place_suburb': 12, 'place_other': 14};
-    const STATE_MINZOOM = 5;   // régions, provinces
-
-    // Ajoute une condition à un filtre existant, en respectant sa syntaxe (expression ou ancienne syntaxe)
-    function withCondition(filter, isCapital){
-      const isExpr = JSON.stringify(filter || '').includes('["get"');
-      const cond = isExpr
-        ? (isCapital ? ['==', ['get','capital'], 2] : ['!=', ['get','capital'], 2])
-        : (isCapital ? ['==', 'capital', 2] : ['!=', 'capital', 2]);
-      return filter ? ['all', filter, cond] : cond;
-    }
-
-    function styleLabels(id){
-      ml.setLayoutProperty(id, 'text-field',
-        ['coalesce', ['get','name:fr'], ['get','name:latin'], ['get','name']]);
-      ml.setPaintProperty(id, 'text-color',
-        ['match', ['get','class'],
-          ['country','city'], '#F2F2EE',
-          ['town'], '#C4C4BE',
-          '#8E8E8A']);
-      ml.setPaintProperty(id, 'text-halo-color', '#0A0A0A');
-      ml.setPaintProperty(id, 'text-halo-width', 1.4);
-    }
-
-    // Contraste du fond : gradation fond < quartiers < parcs < bâtiments < rues < grands axes.
-    // Le style d'origine rendait les bâtiments plus sombres que le fond, donc invisibles.
-    const BG = '#111214';
-    const BASEMAP_PAINT = {
-      'background':               {'background-color': BG},
-      'landuse_residential':      {'fill-color': '#15161A'},
-      'landcover_wood':           {'fill-color': '#1A1D1C'},
-      'landuse_park':             {'fill-color': '#1A1D1C'},
-      'landcover_ice_shelf':      {'fill-color': BG},
-      'landcover_glacier':        {'fill-color': BG},   /* Groenland, Antarctique : même teinte que les terres (le style d'origine les rendait plus sombres) */
-      'water':                    {'fill-color': '#1D2A37'},
-      'waterway':                 {'line-color': '#1D2A37'},
-      'building':                 {'fill-color': '#1F2126', 'fill-outline-color': '#34373E'},
-      'aeroway-area':             {'fill-color': '#16171B'},
-      'aeroway-runway':           {'line-color': '#2A2C31'},
-      'aeroway-taxiway':          {'line-color': '#24262B'},
-      'road_area_pier':           {'fill-color': BG},
-      'road_pier':                {'line-color': BG},
-      'highway_path':             {'line-color': '#222428'},
-      'highway_minor':            {'line-color': '#27292E'},
-      'highway_major_casing':     {'line-color': 'rgba(0,0,0,0)'},   /* un seul trait : pas de bordure */
-      'highway_major_inner':      {'line-color': '#3A3D44'},
-      'highway_major_subtle':     {'line-color': '#34373D'},
-      'highway_motorway_casing':  {'line-color': 'rgba(0,0,0,0)'},
-      'highway_motorway_inner':   {'line-color': '#4A4E57'},        /* le style d'origine les dessinait en noir */
-      'highway_motorway_subtle':  {'line-color': '#34373D'},
-      'railway':                  {'line-color': '#3E4047'},
-      'railway_transit':          {'line-color': '#3E4047'},
-      'railway_minor':            {'line-color': '#3E4047'},
-      'railway_dashline':         {'line-color': BG},
-      'railway_transit_dashline': {'line-color': BG},
-      'railway_minor_dashline':   {'line-color': BG},
-      'boundary_state':           {'line-color': '#45484F'},
-      'boundary_country_z0-4':    {'line-color': '#5A5D65'},
-      'boundary_country_z5-':     {'line-color': '#5A5D65'},
-    };
-    // Zoom d'apparition : pas de routes aux petites échelles
-    const BASEMAP_MINZOOM = {
-      'highway_motorway_subtle': 7, 'highway_motorway_casing': 7, 'highway_motorway_inner': 7,
-      'highway_major_subtle': 7, 'highway_major_casing': 11, 'highway_major_inner': 11,
-      'highway_minor': 10, 'highway_path': 13,
-      'highway_name_motorway': 9, 'highway_name_other': 13,
-      'boundary_state': 6,
-    };
-    const applyColors = ()=>{
-      Object.entries(BASEMAP_PAINT).forEach(([id, paint])=>{
-        if(!ml.getLayer(id)) return; // couche absente d'une future version du style : ignorée
-        Object.entries(paint).forEach(([prop, val])=>{ try{ ml.setPaintProperty(id, prop, val); }catch(e){} });
-      });
-      Object.entries(BASEMAP_MINZOOM).forEach(([id, min])=>{
-        const l = ml.getLayer(id);
-        if(!l) return;
-        try{ ml.setLayerZoomRange(id, Math.max(min, l.minzoom || 0), l.maxzoom || 24); }catch(e){}
-      });
-      // Limites de pays : sans les limites maritimes (eaux territoriales), qui doublent les côtes au large
-      ['boundary_country_z0-4', 'boundary_country_z5-', 'boundary_state'].forEach(id=>{
-        if(!ml.getLayer(id)) return;
-        const f = ml.getFilter(id);
-        if(JSON.stringify(f || '').includes('maritime')) return; // déjà filtrée
-        const noSea = ['!=', ['get', 'maritime'], 1];
-        try{ ml.setFilter(id, f ? ['all', f, noSea] : noSea); }catch(e){}
-      });
-    };
-    const apply = ()=>{
-      applyColors();
-      const style = ml.getStyle();
-      if(!style || !style.layers) return;
-      const layers = style.layers;
-      layers.forEach((l, idx)=>{
-        if(l.type !== 'symbol' || l['source-layer'] !== 'place') return;
-        const desc = (l.id + ' ' + JSON.stringify(l.filter || '')).toLowerCase();
-        try{
-          if(/country|continent/.test(desc)){
-            styleLabels(l.id);
-          }else if(/state|province|region/.test(desc)){
-            ml.setLayerZoomRange(l.id, Math.max(STATE_MINZOOM, l.minzoom || 0), l.maxzoom || 24);
-            styleLabels(l.id);
-          }else if(/city|capital/.test(desc)){
-            // Les capitales restent visibles à tous les zooms via une couche dédiée ;
-            // les autres villes n'apparaissent qu'à partir d'un zoom régional.
-            const capId = l.id + '-capitals';
-            if(!ml.getLayer(capId)){
-              const clone = JSON.parse(JSON.stringify(l));
-              clone.id = capId;
-              clone.filter = withCondition(l.filter, true);
-              delete clone.minzoom;
-              const next = layers[idx + 1];
-              ml.addLayer(clone, next ? next.id : undefined);
-              styleLabels(capId);
-            }
-            ml.setFilter(l.id, withCondition(l.filter, false));
-            ml.setLayerZoomRange(l.id, Math.max(CITY_MINZOOM, l.minzoom || 0), l.maxzoom || 24);
-            styleLabels(l.id);
-          }else{
-            ml.setLayerZoomRange(l.id, Math.max(PLACE_MINZOOM[l.id] || TOWN_MINZOOM, l.minzoom || 0), l.maxzoom || 24);
-            styleLabels(l.id);
-          }
-        }catch(e){ /* couche non modifiable : on l'ignore */ }
-      });
-    };
-    if(ml.isStyleLoaded && ml.isStyleLoaded()) apply();
-    else ml.once('load', apply);
+  // Cadrage : jamais plus petit que le monde, jamais au-delà des latitudes utiles. Les marges sont ce que l'interface recouvre.
+  let marges = {top: 0, bottom: 0, left: 0, right: 0}, sansCadre = false;
+  const hauteurFrise = ()=> document.getElementById('annees').offsetHeight;
+  function contraindre(c, z){
+    z = Math.max(z, Math.log2((carteEl.clientWidth || 1) / 512));
+    if(sansCadre) return {center: c, zoom: z};
+    const demi = Math.max(0, carteEl.clientHeight - marges.top - marges.bottom) / 2 / (512 * 2 ** z), a = HAUT + demi, b = BAS - demi;
+    return {center: new maplibregl.LngLat(c.lng, latDe(a > b ? (HAUT + BAS) / 2 : borne(my(c.lat), a, b))), zoom: z};
   }
 
   function initMap(){
+    reglerTrame();
+    marges = {...marges, top: isPhone() ? 64 : 68, bottom: hauteurFrise()};
     try{
       map = new maplibregl.Map({
-        container: 'map', style: 'https://tiles.openfreemap.org/styles/dark',
-        center: [2.4, 46.6], zoom: 4, minZoom: 0, maxZoom: 18,
-        dragRotate: false, pitchWithRotate: false, touchPitch: false, maxPitch: 0 // plan nord en haut, sans rotation ni inclinaison
+        container: 'map', style: FOND, transformConstrain: contraindre, center: [isPhone() ? 12 : 8, 25], zoom: ZB, minZoom: -2, maxZoom: 18,
+        pixelRatio: Math.min(devicePixelRatio, 3), fadeDuration: 200, attributionControl: {compact: true},
+        dragRotate: false, pitchWithRotate: false, touchPitch: false, maxPitch: 0, // plan nord en haut, sans rotation ni inclinaison
+        locale: {'AttributionControl.ToggleAttribution': 'Sources de la carte'}
       });
     }catch(e){
       map = null;
-      document.getElementById('map').innerHTML = '<p class="map-unavailable">La carte nécessite WebGL, indisponible sur ce navigateur. Les projets restent accessibles depuis le volet.</p>';
+      carteEl.innerHTML = '<p class="map-unavailable">La carte nécessite WebGL, indisponible sur ce navigateur. Les projets restent accessibles depuis le volet.</p>';
       return;
     }
+    map.jumpTo({padding: marges});
     map.touchZoomRotate.disableRotation();
     map.keyboard.disableRotation();
-    // Globe aux petites échelles, carte plane en se rapprochant
-    map.on('style.load', ()=>{
-      try{ map.setProjection({type: 'globe'}); }catch(e){}
-      try{ map.setSky({'sky-color': '#0D1117', 'horizon-color': '#1D2A37', 'fog-color': '#111214',
-        'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 0.9, 5, 0.6, 7, 0]}); }catch(e){}
+    // Calques : fond, points, noms (dessinés dans la police de l'interface), position. Rejoué après une perte de contexte graphique (iPad en arrière-plan).
+    const police = Promise.race([Promise.all(['Aé', 'ōū'].map(t=> document.fonts.load('400 48px "IBM Plex Sans"', t))), new Promise(f=> setTimeout(f, 2500))]).catch(()=>{});
+    map.on('style.load', async ()=>{
+      map.addLayer(semis, map.getLayer('n-rues') ? 'n-rues' : map.getLayer('me-acc') ? 'me-acc' : undefined);
+      if(!map.getSource('me')) ajouterPosition();
+      overlaysReady = true;
+      showMe();
+      await police;
+      if(!map.getLayer('n-pays')) NOMS.forEach(n=> map.addLayer(n, 'me-acc'));
     });
-    tuneBasemapLabels(map);
-    map.on('load', addOverlayLayers);
+    fetch('data/terres.png').then(r=> r.blob()).then(b=> createImageBitmap(b, {colorSpaceConversion: 'none'})).then(b=>{ terres = b; map.triggerRepaint(); }).catch(()=>{});
+    map.on('sourcedata', function plier(){                            // les sources de la carte se replient après cinq secondes
+      const a = document.querySelector('.maplibregl-ctrl-attrib.maplibregl-compact');
+      if(a){ map.off('sourcedata', plier); setTimeout(()=> a.classList.remove('maplibregl-compact-show'), 5000); }
+    });
 
     // Commandes : « Autour de moi » au-dessus du zoom
     const ctrls = document.createElement('div');
     ctrls.className = 'map-ctrls';
-    ctrls.innerHTML = (navigator.geolocation
-        ? '<div class="map-ctrl"><button type="button" class="locate-btn" aria-label="Centrer la carte sur ma position" title="Autour de moi"><svg class="ico" aria-hidden="true"><use href="#i-locate"/></svg></button></div>'
-        : '')
-      + '<div class="map-ctrl"><button type="button" data-z="1" aria-label="Zoomer" title="Zoomer">+</button><button type="button" data-z="-1" aria-label="Dézoomer" title="Dézoomer">−</button></div>';
-    map.getContainer().appendChild(ctrls);
+    ctrls.innerHTML = (navigator.geolocation ? '<button type="button" class="cmd locate-btn" aria-label="Autour de moi" title="Autour de moi"><svg class="ico" aria-hidden="true"><use href="#i-locate"/></svg></button>' : '')
+      + '<button type="button" class="cmd zoom-btn" data-z="1" aria-label="Zoomer" title="Zoomer"><svg class="ico" aria-hidden="true"><use href="#i-add"/></svg></button>'
+      + '<button type="button" class="cmd zoom-btn" data-z="-1" aria-label="Dézoomer" title="Dézoomer"><svg class="ico" aria-hidden="true"><use href="#i-moins"/></svg></button>';
+    carteEl.appendChild(ctrls);
     const loc = ctrls.querySelector('.locate-btn');
     if(loc) loc.onclick = ()=> locateMe(loc);
     ctrls.querySelectorAll('[data-z]').forEach(b=>{ b.onclick = ()=> Number(b.dataset.z) > 0 ? map.zoomIn() : map.zoomOut(); });
 
-    map.on('zoom', ()=>{ if(pinZoom() !== pinShownZoom) renderPins(); });
-
+    map.on('mousemove', survoler);
+    ['mouseout', 'movestart'].forEach(t=> map.on(t, ()=>{ survolEl.hidden = true; }));
+    map.on('moveend', ()=>{ orienterRepere(); document.getElementById('legendVu').hidden = map.getZoom() < Z_EXACT + .3; });
     map.on('click', (e)=>{
-      const hit = refHitAt(e.point);
-      if(hit){ e.preventDefault(); onRefHit(hit); return; }
+      if(moving) return;
       if(placingNew){
+        const deja = map.getZoom() > Z_EXACT + .35 && viser(e.point, 8);
+        if(deja){ e.preventDefault(); exitPlacingMode(); ouvrirPoint(deja[0]); return; } // de près, toucher un bâtiment déjà présent l'ouvre
         pendingLatLng = {lat: e.lngLat.lat, lng: e.lngLat.lng};
         exitPlacingMode();
         openCreateModal(pendingLatLng);
+        return;
       }
+      const l = viser(e.point);
+      if(l){ e.preventDefault(); toucher(l); }
     });
 
     document.addEventListener('keydown', (e)=>{
@@ -1893,55 +1768,85 @@
     });
   }
 
-  // Calques de données sur le fond : position (sous) et base de référence (dessus) ; les épingles HTML restent au-dessus
-  const REF_LAYERS = ['ref-clusters', 'ref-count', 'ref-points'];
-  function addOverlayLayers(){
-    const font = ((map.getStyle().layers || []).find(l=> l.layout && l.layout['text-font']) || {layout: {'text-font': ['Noto Sans Regular']}}).layout['text-font'];
-    const empty = {type: 'FeatureCollection', features: []};
-    map.addSource('me', {type: 'geojson', data: empty});
-    map.addLayer({id: 'me-acc', type: 'fill', source: 'me', filter: ['==', ['geometry-type'], 'Polygon'],
-      paint: {'fill-color': '#E1332B', 'fill-opacity': 0.08}});
-    map.addLayer({id: 'me-acc-line', type: 'line', source: 'me', filter: ['==', ['geometry-type'], 'Polygon'],
-      paint: {'line-color': '#E1332B', 'line-width': 1, 'line-opacity': 0.5}});
+  function ajouterPosition(){
+    map.addSource('me', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
+    map.addLayer({id: 'me-acc', type: 'fill', source: 'me', filter: ['==', ['geometry-type'], 'Polygon'], paint: {'fill-color': '#F4F4F2', 'fill-opacity': 0.08}});
     map.addLayer({id: 'me-dot', type: 'circle', source: 'me', filter: ['==', ['geometry-type'], 'Point'],
-      paint: {'circle-radius': 7, 'circle-color': '#E1332B', 'circle-stroke-color': '#FAFAF8', 'circle-stroke-width': 2.5}});
-    map.addSource('ref', {type: 'geojson', data: empty, cluster: true, clusterRadius: 60, clusterMaxZoom: 17});
-    map.addLayer({id: 'ref-clusters', type: 'circle', source: 'ref', filter: ['has', 'point_count'], layout: {visibility: 'none'},
-      paint: {'circle-radius': 17, 'circle-color': '#161616', 'circle-stroke-color': '#707070', 'circle-stroke-width': 1.5}});
-    map.addLayer({id: 'ref-count', type: 'symbol', source: 'ref', filter: ['has', 'point_count'],
-      layout: {visibility: 'none', 'text-field': ['get', 'point_count_abbreviated'], 'text-font': font, 'text-size': 11,
-        'text-allow-overlap': true, 'text-ignore-placement': true},
-      paint: {'text-color': '#9A9A9A'}});
-    map.addLayer({id: 'ref-points', type: 'circle', source: 'ref', filter: ['!', ['has', 'point_count']], layout: {visibility: 'none'},
-      paint: {'circle-radius': 4, 'circle-color': '#9A9A9A', 'circle-stroke-color': '#0A0A0A', 'circle-stroke-width': 1}});
-    map.addSource('sel', {type: 'geojson', data: empty});
-    map.addLayer({id: 'sel-point', type: 'circle', source: 'sel',
-      paint: {'circle-radius': 7, 'circle-color': '#9A9A9A', 'circle-stroke-color': '#E1332B', 'circle-stroke-width': 3}});
-    overlaysReady = true;
-    rebuildReferenceLayer();
-    showMe();
-    setSelected(selectedPinKey ? {pin: selectedPinKey} : selectedLngLat ? {lngLat: selectedLngLat} : null);
+      paint: {'circle-radius': 5, 'circle-color': '#0B0B0B', 'circle-stroke-color': '#F4F4F2', 'circle-stroke-width': 3}});
   }
 
-  // Point gris ou groupe de la base sous le doigt (cible tactile élargie à 8 px)
-  function refHitAt(pt){
-    if(!overlaysReady || !refVisible) return null;
-    const t = 8;
-    const fs = map.queryRenderedFeatures([[pt.x - t, pt.y - t], [pt.x + t, pt.y + t]], {layers: ['ref-points', 'ref-clusters']});
-    let best = null, bd = Infinity;
-    fs.forEach(f=>{
-      const p = map.project(f.geometry.coordinates);
-      const d = (p.x - pt.x) ** 2 + (p.y - pt.y) ** 2;
-      if(d < bd){ bd = d; best = f; }
+  // ---- Frise des années : une barre par année ; à gauche, à l'écart, tout ce qui précède 1880 ----
+  // Les deux poignées limitent la carte, la liste et la base de référence à une période (null : sans limite).
+  const AN0 = 1880, AN1 = Math.max(2026, new Date().getFullYear());
+  const periode = {a: null, b: null};
+  const frise = document.getElementById('annees'), poigneeA = document.getElementById('anDebut'), poigneeB = document.getElementById('anFin'), plage = document.getElementById('anPlage');
+  let pasAn = 8;
+  const xAn = (a)=> (a < AN0 ? 0 : a - AN0 + 3) * pasAn;
+  const bornesAn = ()=> [periode.a ?? AN0 - 1, periode.b ?? AN1];
+  function dansPeriode(p){
+    if(!periode.a && !periode.b) return true;
+    const y = yearNum(p);
+    return y !== null && (!periode.a || y >= periode.a) && (!periode.b || y <= periode.b);
+  }
+  function dessinerAnnees(){
+    const svg = document.getElementById('anBarres'), g = parseFloat(getComputedStyle(svg).left) || 16, L = Math.max(60, frise.clientWidth - 2 * g), parAn = new Map();
+    siens.forEach(s=>{ const y = !s.p.seed && yearNum(s.p); if(y && isProjectVisible(s.p, true)){ const a = y < AN0 ? 0 : Math.min(y, AN1); parAn.set(a, (parAn.get(a) || 0) + 1); } });
+    pasAn = L / (AN1 - AN0 + 4);
+    const hB = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--annees')) - 64, y0 = hB + 6.5, max = Math.max(1, ...parAn.values()), barres = ['', ''];
+    parAn.forEach((n, a)=>{
+      const dans = a ? (!periode.a || a >= periode.a) && (!periode.b || a <= periode.b) : !periode.a;
+      barres[+dans] += `M${(xAn(a) + pasAn / 2).toFixed(2)} ${hB + 4}v${-Math.max(2, n / max * hB).toFixed(1)}`;
     });
-    return best;
+    // Étiquettes : les bornes choisies d'abord, puis les repères qui tiennent
+    const places = []; let textes = '';
+    const poser = (t, x, classe)=>{
+      const w = t.length * 7.4, x0 = borne(x - w / 2, 0, L - w);
+      if(places.some(([a, b])=> x0 < b + 10 && x0 + w > a - 10)) return;
+      places.push([x0, x0 + w]); textes += `<text x="${(x0 + w / 2).toFixed(1)}" y="${y0 + 19}" text-anchor="middle"${classe || ''}>${t}</text>`;
+    };
+    if(periode.a) poser(String(periode.a), xAn(periode.a), ' class="borne"');
+    if(periode.b) poser(String(periode.b), xAn(periode.b) + pasAn, ' class="borne"');
+    poser('Avant ' + AN0, 0); poser(String(AN1), L); [2000, 1960, 1920, 1980, 1940, 1900].forEach(a=> poser(String(a), xAn(a) + pasAn / 2));
+    const e = (pasAn > 6 ? Math.round(pasAn * .55) : Math.max(1, pasAn * .62));
+    svg.setAttribute('width', L);
+    svg.innerHTML = `<path d="${barres[0]}" stroke="#5C5C5A" stroke-width="${e}"/><path d="${barres[1]}" stroke="#FF4A3D" stroke-width="${e}"/><path d="M0 ${y0}H${L}" stroke="#5C5C5A"/>${textes}`;
+    const [a, b] = bornesAn(), xa = g + (periode.a ? xAn(a) : 0), xb = g + xAn(b) + pasAn;
+    poigneeA.style.left = xa + 'px'; poigneeB.style.left = xb + 'px'; plage.style.left = xa + 'px'; plage.style.width = Math.max(0, xb - xa) + 'px';
+    [[poigneeA, a, periode.a ? String(a) : 'avant ' + AN0], [poigneeB, b, String(b)]].forEach(([el, v, t])=>{
+      el.style.top = y0 - 46 + 'px'; el.setAttribute('aria-valuemin', AN0 - 1); el.setAttribute('aria-valuemax', AN1); el.setAttribute('aria-valuenow', v); el.setAttribute('aria-valuetext', t);
+    });
+    document.getElementById('anToutes').hidden = !(periode.a || periode.b);
   }
-  function onRefHit(f){
-    if(f.properties.cluster){
-      map.getSource('ref').getClusterExpansionZoom(f.properties.cluster_id)
-        .then(z=> map.easeTo({center: f.geometry.coordinates, zoom: Math.min(z, 18)})).catch(()=>{});
-    }else if(!ficheLocked()) openReferenceItem(f.properties.i);
+  let listeT = 0;
+  function setPeriode(a, b, adresse = true){                         // aux extrémités, plus de limite
+    a = a === null || a < AN0 ? null : a; b = b === null || b >= AN1 ? null : b;
+    if(a === periode.a && b === periode.b) return;
+    periode.a = a; periode.b = b;
+    majVisibles(); if(adresse) writeHash();
+    clearTimeout(listeT); listeT = setTimeout(()=>{ if(isListOpen()) renderList(); }, 150);
   }
+  const debutA = (a)=>{ const b = bornesAn()[1]; setPeriode(Math.min(a, b), b); }, finA = (b)=>{ const a = bornesAn()[0]; setPeriode(a, borne(b, Math.max(a, AN0), AN1)); };
+  function glisserAnnees(el, bouger){
+    el.addEventListener('pointerdown', (e)=>{
+      if(e.button) return;
+      e.preventDefault(); el.setPointerCapture(e.pointerId); if(el.tabIndex >= 0) el.focus({preventScroll: true}); el.classList.add('tenue');
+      const x0 = e.clientX, g = frise.getBoundingClientRect().left + parseFloat(getComputedStyle(document.getElementById('anBarres')).left), depart = bornesAn();
+      const suivre = (m)=> bouger(m.clientX - x0, m.clientX - g, depart);
+      const fin = ()=>{ el.classList.remove('tenue'); el.removeEventListener('pointermove', suivre); el.removeEventListener('pointerup', fin); el.removeEventListener('pointercancel', fin); };
+      el.addEventListener('pointermove', suivre); el.addEventListener('pointerup', fin); el.addEventListener('pointercancel', fin);
+    });
+  }
+  const anneeEn = (x)=> Math.round(x / pasAn - 3 + AN0);
+  glisserAnnees(poigneeA, (d, x, [a])=> debutA(x < 1.5 * pasAn ? AN0 - 1 : Math.max(AN0, anneeEn((a < AN0 ? 0 : xAn(a)) + d))));
+  glisserAnnees(poigneeB, (d, x, [, b])=> finA(anneeEn(xAn(b) + pasAn + d) - 1));
+  glisserAnnees(plage, (d, x, [a, b])=>{ if(a < AN0) return; const n = borne(Math.round(d / pasAn), AN0 - a, AN1 - b); setPeriode(a + n, b + n); });
+  [[poigneeA, 0, debutA], [poigneeB, 1, finA]].forEach(([el, i, f])=> el.addEventListener('keydown', (e)=>{
+    const d = {ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageDown: -10, PageUp: 10}[e.key], v = bornesAn()[i];
+    if(d) f(v + d); else if(e.key === 'Home') f(AN0 - 1); else if(e.key === 'End') f(AN1); else return;
+    e.preventDefault();
+  }));
+  document.getElementById('anToutes').onclick = ()=> setPeriode(null, null);
+  new ResizeObserver(()=> dessinerAnnees()).observe(frise);          // le volet s'ouvre, l'écran tourne
 
   function enterPlacingMode(){
     placingNew = true;
@@ -1951,6 +1856,7 @@
     btn.querySelector('.btn-icon use').setAttribute('href', '#i-close');
     btn.querySelector('.btn-label').textContent = 'Annuler';
     btn.setAttribute('aria-label', "Annuler l'ajout d'un projet");
+    survolEl.hidden = true;
     if(map) map.getCanvas().style.cursor = 'crosshair';
   }
   function exitPlacingMode(){
@@ -2271,7 +2177,7 @@
           if(addr && !fAddress.value.trim()){ fAddress.value = addr; filled.push('adresse (via la position)'); }
           else notFound.push('adresse');
         }else{
-          notFound.push('adresse (aucune épingle placée)');
+          notFound.push('adresse (projet non placé)');
         }
       }
       let msg = filled.length
@@ -2319,7 +2225,7 @@
     fiche.p = null;
     showFiche('new', 'edit');
     pendingLatLng = latlng || null;
-    setSelected(latlng ? {lngLat: [latlng.lng, latlng.lat]} : null);
+    setSelected(latlng);
     fTitle.focus();
     if(latlng){
       geocodeStatus.textContent = "Recherche de l'adresse…";
@@ -2542,7 +2448,9 @@
   }
 
   // ---- Fiche de lecture : projet du relevé, de la sélection publiée ou de la base de référence ----
-  function largeImg(u){ return /commons\.wikimedia\.org\/wiki\/Special:FilePath\//.test(u) && !/[?&]width=/.test(u) ? u + (u.includes('?') ? '&' : '?') + 'width=1280' : u; }
+  // Image Commons à la largeur voulue (Wikimedia sert des tailles fixes : 250, 500, 960, 1280…) ; les autres adresses restent telles quelles
+  function commons(u, w){ return /commons\.wikimedia\.org\/wiki\/Special:FilePath\//.test(u || '') ? u.split('?')[0].replace(/^http:/, 'https:') + '?width=' + w : u || ''; }
+  function largeImg(u){ return commons(u, 1280); }
   function mapsUrl(p){
     const apple = /iPhone|iPad|Macintosh/.test(navigator.userAgent);
     return apple ? `https://maps.apple.com/?q=${encodeURIComponent(p.title || '')}&ll=${p.lat},${p.lng}`
@@ -2589,7 +2497,7 @@
     fiche.p = p;
     currentShareId = p.id; writeHash();
     showFiche(kind, mode);
-    setSelected(kind === 'ref' ? {lngLat: [p.lng, p.lat]} : {pin: (kind === 'pub' ? 'pub:' : '') + p.id});
+    setSelected(p);
     showExtLinks(p, document.getElementById('pvPss'), document.getElementById('pvAi'), null);
     showArchweb(p, document.getElementById('pvArchweb'));
   }
@@ -2629,12 +2537,12 @@
       const data = await fetchJson(url, {headers:{'Accept':'application/json'}}, 25000);
       if(data && data.length){
         pendingLatLng = {lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon)};
-        geocodeStatus.textContent = `Trouvé — ${data[0].lat}, ${data[0].lon}. L'épingle sera placée ici à l'enregistrement.`;
+        geocodeStatus.textContent = `Trouvé — ${data[0].lat}, ${data[0].lon}. Le projet sera placé ici à l'enregistrement.`;
       }else{
-        geocodeStatus.textContent = "Adresse introuvable. Vous pourrez placer l'épingle manuellement sur la carte.";
+        geocodeStatus.textContent = "Adresse introuvable. Place le projet en touchant la carte.";
       }
     }catch(e){
-      geocodeStatus.textContent = "Échec du géocodage (réseau ou délai dépassé). Placez l'épingle manuellement.";
+      geocodeStatus.textContent = "Échec du géocodage (réseau ou délai dépassé). Place le projet en touchant la carte.";
     }finally{
       btn.disabled = false;
     }
@@ -2668,7 +2576,7 @@
       return;
     }else{
       if(!pendingLatLng){
-        showToast('Cliquez sur la carte ou géocodez une adresse pour placer l\'épingle.');
+        showToast('Touche la carte ou localise une adresse pour placer le projet.');
         return;
       }
       if(!pendingWikidataId && autofillQid && !projects.some(x=> x.wikidataId === autofillQid)) pendingWikidataId = autofillQid;
@@ -2683,7 +2591,7 @@
       projects.push(p);
       await persist();
       rebuildMarkers();
-      if(pendingWikidataId) rebuildReferenceLayer(); // le point gris devient une épingle personnelle
+      if(pendingWikidataId) rebuildReferenceLayer(); // le point gris devient rouge
       focusOn(p.lat, p.lng, 11);
       showToast('Projet ajouté.');
       openEditModal(p.id, 'read');
@@ -2807,17 +2715,17 @@
     if(!hits.length){
       searchResults.innerHTML = `<div class="result-item" style="cursor:default;">
         <div class="result-text"><div class="rt-title">Aucun projet ne correspond.</div>
-        <div class="rt-meta">Ajoutez-le avec le bouton "+ Ajouter un projet".</div></div>
+        <div class="rt-meta">Tu peux l’ajouter avec « Ajouter un projet ».</div></div>
       </div>`;
       searchResults.classList.add('show');
       return;
     }
     searchResults.innerHTML = (approximate ? '<div class="result-note">Résultats approchants</div>' : '') + hits.map(p=>`
       <div class="result-item" data-id="${p.id}" tabindex="0" role="button" aria-label="${escapeHtml(p.title||'Sans titre')}">
-        <img class="result-thumb" src="${escapeHtml(p.image||'')}" onerror="this.style.opacity=0" alt="" />
+        <img class="result-thumb" src="${escapeHtml(thumbUrl(p.image))}" onerror="this.style.opacity=0" alt="" />
         <div class="result-text">
           <div class="rt-title">${escapeHtml(p.title||'Sans titre')}</div>
-          <div class="rt-meta">${escapeHtml([p.architect,p.city].filter(Boolean).join(' · '))}</div>
+          <div class="rt-meta">${escapeHtml([p.architect,p.city].filter(Boolean).join(', '))}</div>
         </div>
       </div>`).join('');
     searchResults.classList.add('show');
@@ -3034,7 +2942,7 @@
         newlyAdded.push(project);
       }
       await persist();
-      // Ajout incrémental : seules les nouvelles épingles sont créées,
+      // Ajout incrémental : seules les nouvelles fiches sont créées,
       // pas de reconstruction complète de la carte (peut devenir lent
       // à mesure que le nombre de projets déjà sur la carte augmente).
       if(filedExisting) rebuildMarkers(); // l'appartenance a changé : utile si un filtre de collection est actif
@@ -3427,17 +3335,6 @@
     if(typoCounts['__none__']) typoOptions.push({id:'__none__', label:'Non renseignée', count: typoCounts['__none__']});
     renderFilterGroup('filterTypologyList', typoOptions, typologyFilter, (v)=>{ typologyFilter = v; });
 
-    // Décennie
-    const decCounts = {};
-    all.forEach(p=>{ const d = decadeOf(p.year) || '__none__'; decCounts[d] = (decCounts[d]||0)+1; });
-    const decOptions = Object.keys(decCounts)
-      .filter(d=>d!=='__none__')
-      .sort()
-      .map(d=>({id:d, label:d, count:decCounts[d]}));
-    if(decCounts['__none__']) decOptions.push({id:'__none__', label:'Année inconnue', count: decCounts['__none__']});
-    renderFilterGroup('filterDecadeList', decOptions, decadeFilter, (v)=>{ decadeFilter = v; });
-    updateDecadeSummary();
-
     // Statut
     const visitedCount = all.filter(p=>p.visited).length;
     const notVisitedCount = all.length - visitedCount;
@@ -3466,34 +3363,15 @@
   function updateSectionSummaries(){
     const fs = document.getElementById('filtersSummary'), cs = document.getElementById('collectionsSummary');
     if(fs){
-      const n = [statusFilter, typologyFilter, decadeFilter].filter(Boolean).length;
+      const n = [statusFilter, typologyFilter].filter(Boolean).length;
       fs.textContent = n ? `${n} actif${n > 1 ? 's' : ''}` : 'aucun actif';
     }
     if(cs) cs.textContent = collections.length ? `${collections.length}${collectionFilter ? ' · filtre actif' : ''}` : 'aucune';
   }
 
-  // Section « Date de réalisation » repliable (repliée par défaut, choix mémorisé)
-  const DECADE_OPEN_KEY = 'wa-atlas-decade-open';
-  const decadeSection = document.getElementById('decadeSection');
-  const decadeToggle = document.getElementById('decadeToggle');
-  function setDecadeOpen(open, remember){
-    decadeSection.classList.toggle('collapsed', !open);
-    decadeToggle.setAttribute('aria-expanded', String(open));
-    if(remember){ try{ localStorage.setItem(DECADE_OPEN_KEY, open ? '1' : '0'); }catch(e){} }
-  }
-  try{ setDecadeOpen(localStorage.getItem(DECADE_OPEN_KEY) === '1', false); }catch(e){ setDecadeOpen(false, false); }
-  decadeToggle.onclick = ()=> setDecadeOpen(decadeSection.classList.contains('collapsed'), true);
-  function updateDecadeSummary(){
-    const el = document.getElementById('decadeSummary');
-    if(!el) return;
-    const total = document.querySelectorAll('#filterDecadeList input[data-fid]').length;
-    el.textContent = !decadeFilter ? 'toutes' : decadeFilter.size === 0 ? 'aucune' : `${decadeFilter.size} sur ${total}`;
-  }
-
   // Sélection groupée : null = tout afficher ; ensemble vide = rien afficher (on recoche ensuite ce qu'on veut)
   function setAllFilters(all){
     typologyFilter = all ? null : new Set();
-    decadeFilter   = all ? null : new Set();
     statusFilter   = all ? null : new Set();
     renderFiltersPanel();
     updateFilterIndicator();
@@ -3593,12 +3471,12 @@
 
   // ---- Base de référence (data/reference.json, reconstruite chaque semaine par GitHub Actions) ----
   // Format compact : rows = [[qid, titre, architecte(s), année, lat, lng, fichier Commons], …]
-  const REF_VISIBLE_KEY = 'wa-atlas-ref-visible';
+  const REF_VISIBLE_KEY = 'wa-atlas-base';   // affichée par défaut : c'est elle qui dessine la carte
   let refRows = null;
   let refIndex = null;
-  let refSearchTokens = null; // mots de la base de référence, préparés au premier usage de la recherche     // texte normalisé (titre + architecte) pour la recherche
   let refBuiltAt = '';
-  let refVisible = false;
+  let refVisible = true;
+  try{ refVisible = localStorage.getItem(REF_VISIBLE_KEY) !== '0'; }catch(e){}
   let refRebuildTimer = null;
 
   const norm = (s)=> (s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
@@ -3627,29 +3505,73 @@
     btn.title = refBuiltAt ? `Mise à jour du ${refBuiltAt}` : '';
   }
 
+  // Ouvrier : répartit la base sur la trame et y cherche les mots saisis, sans bloquer la carte
+  function ouvrierBase(caseDe, searchTokens, tokenScore){
+    let mots = null;
+    onmessage = ({data: m})=>{
+      if(m.t === 'mots') mots = m.textes.map(searchTokens);
+      else if(m.t === 'filtre') postMessage({t: 'filtre', n: m.n, filtre: Uint8Array.from(mots, w=> m.q.every(q=> tokenScore(q, w) > 0) ? 1 : 0)});
+      else{
+        const n = m.xy.length / 2; let avant = null;
+        const poste = (T)=> postMessage({t: 'trame', ...T}, [T.cles.buffer, T.cel.buffer, T.fin.buffer]);
+        for(let l = m.l0; l <= m.l1; l++){
+          const N = m.N0 * 2 ** l, P = new Map(), cel = new Uint32Array(n);
+          for(let p = 0; p < n; p++){
+            const k = caseDe(m.xy[2 * p], m.xy[2 * p + 1], N); let c = P.get(k);
+            if(c === undefined){ c = P.size; P.set(k, c); }
+            cel[p] = c;
+          }
+          const cles = Float64Array.from(P.keys()).sort(), rang = new Uint32Array(cles.length);
+          cles.forEach((k, r)=>{ rang[P.get(k)] = r; P.set(k, -1 - r); });
+          for(let p = 0; p < n; p++) cel[p] = rang[cel[p]];
+          if(avant){                                                  // la même place, un niveau plus bas
+            for(let c = 0; c < avant.cles.length; c++){ const q = avant.cles[c], j = Math.floor(q / avant.N), i = q - j * avant.N, f = P.get(2 * j * N + 2 * i); if(f !== undefined) avant.fin[c] = -1 - f; }
+            poste(avant);
+          }
+          avant = {l, N, cles, cel, fin: new Int32Array(cles.length).fill(-1)};
+        }
+        poste(avant);
+      }
+    };
+  }
+  let ouvrier = null, motsEnvoyes = false, rechercheN = 0;
+  function preparerBase(){
+    const n = refRows.length, an = Int32Array.from(refRows, r=> r[3] || 9999), ordre = Uint32Array.from(an.keys()).sort((a, b)=> an[a] - an[b]);
+    Object.assign(base, {n, ordre, xy: new Float64Array(2 * n), an: new Int32Array(n), cachee: new Uint8Array(n)});
+    base.sansDate = n;
+    ordre.forEach((o, i)=>{
+      const r = refRows[o];
+      base.xy[2 * i] = mx(r[5]); base.xy[2 * i + 1] = my(r[4]); base.an[i] = r[3]; base.deQid.set('Q' + r[0], i);
+      if(!r[3] && i < base.sansDate) base.sansDate = i;
+    });
+    majBase();
+    const source = `const HT = ${HT}, SEARCH_STOP = new Set(${JSON.stringify([...SEARCH_STOP])}), sNorm = ${sNorm}; ${caseDe} ${searchTokens} ${withinDistance} ${tokenScore} (${ouvrierBase})(caseDe, searchTokens, tokenScore)`;
+    ouvrier = new Worker(URL.createObjectURL(new Blob([source], {type: 'text/javascript'})));
+    ouvrier.onmessage = ({data: m})=>{
+      if(m.t === 'filtre'){ if(m.n === rechercheN){ base.filtre = m.filtre; majBase(); redessiner(); } return; }
+      const k = map ? cran().k : 0, deja = aLaBase(k);
+      base.trames.set(m.l, m);
+      if(!deja && aLaBase(k)){ naissance = performance.now(); redessiner(); }
+    };
+    const xy = base.xy.slice();
+    ouvrier.postMessage({t: 'trames', xy, N0, l0: -2, l1: NIVEAU_MAX}, [xy.buffer]);
+    rebuildReferenceLayer();
+  }
   function rebuildReferenceLayer(){
-    if(!refRows || !map || !overlaysReady) return;
-    if(!refVisible){
-      REF_LAYERS.forEach(id=> map.setLayoutProperty(id, 'visibility', 'none'));
+    if(!base.n) return;
+    rechercheN++;
+    if(searchState && refVisible){                                   // même recherche tolérante que le relevé
+      if(!motsEnvoyes){ motsEnvoyes = true; ouvrier.postMessage({t: 'mots', textes: Array.from(base.ordre, o=> refRows[o][1] + ' ' + refRows[o][2])}); }
+      ouvrier.postMessage({t: 'filtre', n: rechercheN, q: searchState.tokens});
       return;
     }
-    const owned = new Set(projects.flatMap(p=> [p.wikidataId, ...(p.altWikidataIds||[])]).filter(Boolean));
-    const refTok = searchState ? searchState.tokens : null;
-    if(refTok && !refSearchTokens) refSearchTokens = refRows.map(r=> searchTokens(r[1] + ' ' + r[2])); // calculé une seule fois
-    const features = [];
-    refRows.forEach((r, i)=>{
-      if(owned.has('Q' + r[0])) return;            // déjà dans ton relevé : pas de doublon
-      if(refTok && !refTok.every(t=> tokenScore(t, refSearchTokens[i]) > 0)) return; // même recherche tolérante
-      features.push({type: 'Feature', geometry: {type: 'Point', coordinates: [r[5], r[4]]}, properties: {i}});
-    });
-    map.getSource('ref').setData({type: 'FeatureCollection', features});
-    REF_LAYERS.forEach(id=> map.setLayoutProperty(id, 'visibility', 'visible'));
+    base.filtre = null; majBase(); redessiner();
   }
 
   function scheduleReferenceRebuild(){
-    if(!refRows || !refVisible) return;
+    if(!refRows) return;
     clearTimeout(refRebuildTimer);
-    refRebuildTimer = setTimeout(rebuildReferenceLayer, 250); // évite de tout recalculer à chaque frappe
+    refRebuildTimer = setTimeout(rebuildReferenceLayer, 120);
   }
 
   function openReferenceItem(i){
@@ -3662,7 +3584,7 @@
     renderReadCard({id: 'ref:' + qid, title: r[1], architect: r[2], year: r[3] ? String(r[3]) : '', lat: r[4], lng: r[5],
       image: img, images: img ? [img] : [], wikidataId: qid, source: 'https://www.wikidata.org/wiki/' + qid}, 'ref', 'read');
   }
-  // « Ajouter à mon relevé » : le point gris devient une épingle, la fiche passe en lecture du projet
+  // « Ajouter à mon relevé » : le point gris devient rouge, la fiche passe en lecture du projet
   document.getElementById('ficheAdd').onclick = async ()=>{
     const r = fiche.kind === 'ref' && refRows ? refRows[fiche.refIndex] : null;
     if(!r) return;
@@ -3680,7 +3602,7 @@
     projects.push(p);
     await persist();
     rebuildMarkers();
-    rebuildReferenceLayer(); // le point gris devient une épingle personnelle
+    rebuildReferenceLayer(); // le point gris devient rouge
     showToast('Ajouté à ton relevé.');
     openEditModal(p.id, 'read');
   };
@@ -3696,9 +3618,7 @@
     const btn = document.getElementById('refToggleBtn');
     const label = document.getElementById('refToggleLabel');
     const note = document.getElementById('loadingNote');
-    let wanted = false;
-    try{ wanted = localStorage.getItem(REF_VISIBLE_KEY) === '1'; }catch(e){}
-    if(wanted) note.classList.add('show'); // la couche était affichée : on prévient que la carte se complète
+    if(refVisible) note.classList.add('show'); // on prévient que la carte se complète
     try{
       const data = await fetchJson('data/reference.json', {cache: 'no-cache'}, 25000);
       if(!data || !Array.isArray(data.rows)) throw new Error('format');
@@ -3706,10 +3626,9 @@
       refIndex = refRows.map(r=> norm(r[1] + ' ' + r[2]));
       refRows.forEach(r=>{ if(r.length > 8) extCache.set('Q' + r[0], {pss: r[7] || '', ai: r[8] || ''}); }); // base construite avec P1838 et P5383
       refBuiltAt = data.builtAt || '';
-      try{ refVisible = localStorage.getItem(REF_VISIBLE_KEY) === '1'; }catch(e){ refVisible = false; }
       btn.disabled = false;
       updateRefToggle();
-      if(refVisible) rebuildReferenceLayer();
+      preparerBase();
     }catch(e){
       // Fichier absent (premier déploiement, ouverture en local…) : l'app fonctionne comme avant,
       // la recherche d'import repasse par Wikidata en direct.
@@ -3724,6 +3643,7 @@
     refVisible = !refVisible;
     try{ localStorage.setItem(REF_VISIBLE_KEY, refVisible ? '1' : '0'); }catch(e){}
     updateRefToggle();
+    if(refVisible) naissance = performance.now();
     rebuildReferenceLayer();
   };
 
@@ -3842,7 +3762,7 @@
     const el = document.getElementById('dupList');
     const countEl = document.getElementById('dupCount');
     if(!groups.length){
-      if(el.innerHTML) showToast('Plus aucune épingle superposée à vérifier.');
+      if(el.innerHTML) showToast('Plus aucun projet superposé à vérifier.');
       el.innerHTML = '';
       countEl.style.display = 'none';
       return;
@@ -3897,7 +3817,7 @@
         showToast(`${removed.size} doublon(s) fusionné(s).`);
       }
     }
-    // 2. Épingles superposées restantes : à vérifier une par une
+    // 2. Projets superposés restants : à vérifier une par une
     if(findSuspectGroups().length){ renderSuspects(); return; }
     if(!groups.length) showToast('Aucun doublon trouvé.');
   };
@@ -3987,18 +3907,23 @@
     document.body.classList.toggle('sheet-tall', clampH(side.h) > 60);
   }
   const isPhone = ()=> matchMedia('(max-width: 600px)').matches;
-  // iPhone : la carte garde toute la hauteur ; son centre utile remonte au-dessus de la feuille, sans bouger ce qu'on voit
+  // La carte garde tout l'écran ; son centre utile tient compte de la barre, de la frise et, sur iPhone, de la feuille, sans bouger ce qu'on voit
   function updateSheetPadding(){
     if(!map) return;
-    const bottom = isPhone() && side.open ? Math.round(window.innerHeight * clampH(side.h) / 100) : 0;
-    const p = map.getPadding();
-    if(p.bottom === bottom) return;
-    const c = map.getContainer();
-    try{
-      const ll = map.unproject([(p.left + c.clientWidth - p.right) / 2, (p.top + c.clientHeight - bottom) / 2]);
-      if(isFinite(ll.lng) && isFinite(ll.lat)) map.jumpTo({center: ll, padding: {...p, bottom}});
-      else map.jumpTo({padding: {...p, bottom}});
-    }catch(e){}
+    const toile = map.getCanvas(), h = carteEl.clientHeight;
+    if(toile.clientHeight !== h || toile.clientWidth !== carteEl.clientWidth) map.resize(); // l'écran a tourné : la carte se remet à sa taille avant tout calcul
+    const top = isPhone() ? 64 : 68, bottom = isPhone() && side.open ? Math.round(window.innerHeight * clampH(side.h) / 100) : hauteurFrise();
+    if(marges.bottom === bottom && marges.top === top) return;
+    const c = map.unproject([carteEl.clientWidth / 2, (top + h - bottom) / 2]);
+    marges = {...marges, top, bottom};
+    sansCadre = true;
+    map.jumpTo({center: c, padding: marges});
+    sansCadre = false;
+    const but = contraindre(c, map.getZoom()).center;                // la place rendue par la feuille peut montrer trop de vide : retour en douceur
+    if(Math.abs(but.lat - c.lat) < 1e-6) return;
+    sansCadre = true;
+    map.easeTo({center: but, duration: reduceMotion.matches ? 0 : 360, easing: sortie});
+    map.once('moveend', ()=>{ sansCadre = false; });
   }
   function saveSide(){ try{ localStorage.setItem(PANEL_KEY, JSON.stringify(side)); }catch(e){} }
   // La carte change de taille : MapLibre doit se recadrer, pendant et après l'animation
@@ -4158,14 +4083,12 @@
   const spGrab = document.getElementById('spGrab');
   [spGrab, sidePanel.querySelector('.sp-head'), sidePanel.querySelector('.fc-head')].forEach(sheetDrag);
   window.addEventListener('resize', ()=>{ applySideSize(); updateSheetPadding(); });
+  document.body.classList.add('resizing'); // au chargement, le volet ancré est déjà en place : rien ne glisse
   applySideSize();
   renderSide();
+  requestAnimationFrame(()=> document.body.classList.remove('resizing'));
 
-  // Miniature : les images Commons sont demandées en petite taille
-  function thumbUrl(u){
-    if(!u) return '';
-    return /commons\.wikimedia\.org\/wiki\/Special:FilePath\//.test(u) && !/[?&]width=/.test(u) ? u + (u.includes('?') ? '&' : '?') + 'width=160' : u;
-  }
+  function thumbUrl(u){ return commons(u, 250); }
   function yearNum(p){ const m = String(p.year||'').match(/\d{4}/); return m ? Number(m[0]) : null; }
 
   function renderList(){
@@ -4202,11 +4125,11 @@
     if(more) more.onclick = ()=>{ listShown += LIST_PAGE; renderList(); };
   }
 
-  // ---- Liens partageables : #projet=<identifiant> et #q=<recherche> ----
+  // ---- Liens partageables : #projet=<identifiant>, #q=<recherche> et #annees=<début>-<fin> ----
   let currentShareId = null;
   function readHash(){
     const h = new URLSearchParams(location.hash.slice(1));
-    return {projet: h.get('projet'), q: h.get('q')};
+    return {projet: h.get('projet'), q: h.get('q'), annees: h.get('annees')};
   }
   // Met l'adresse à jour sans créer d'entrée dans l'historique (le bouton Retour reste utile)
   function writeHash(){
@@ -4214,10 +4137,13 @@
     if(currentShareId && !currentShareId.startsWith('ref:')) parts.push('projet=' + encodeURIComponent(currentShareId));
     const q = (document.getElementById('search').value || '').trim();
     if(q) parts.push('q=' + encodeURIComponent(q));
+    if(periode.a || periode.b) parts.push(`annees=${periode.a || ''}-${periode.b || ''}`);
     try{ history.replaceState(null, '', location.pathname + location.search + (parts.length ? '#' + parts.join('&') : '')); }catch(e){}
   }
   function handleHash(){
-    const {projet, q} = readHash();
+    const {projet, q, annees} = readHash();
+    const an = /^(\d{4})?-(\d{4})?$/.exec(annees || '');
+    if(an) setPeriode(+an[1] || null, +an[2] || null, false);
     const search = document.getElementById('search');
     if(q && search.value !== q){ search.value = q; runSearch(q); }
     if(!projet || (isFicheOpen() && currentShareId === projet)) return;
@@ -4245,67 +4171,31 @@
   }
 
 
-  // ---- Légende ----
-  const LEGEND_KEY = 'wa-atlas-legend-open';
-  const legendEl = document.getElementById('legend');
-  const legendToggle = document.getElementById('legendToggle');
-  function setLegendOpen(open, remember){
-    legendEl.classList.toggle('collapsed', !open);
-    legendToggle.setAttribute('aria-expanded', String(open));
-    if(remember){ try{ localStorage.setItem(LEGEND_KEY, open ? '1' : '0'); }catch(e){} }
-  }
-  (function initLegend(){
-    let saved = null;
-    try{ saved = localStorage.getItem(LEGEND_KEY); }catch(e){}
-    setLegendOpen(saved === null ? window.innerWidth > 900 : saved === '1', false);
-  })();
-  legendToggle.onclick = ()=> setLegendOpen(legendEl.classList.contains('collapsed'), true);
-  // Entrées de la base de référence : seulement quand la couche est affichée
-  function updateLegend(){ legendEl.classList.toggle('show-ref', !!(refRows && refVisible)); }
+  function updateLegend(){ document.getElementById('legendRef').hidden = !(refRows && refVisible); }
 
-  // ---- Déplacement d'une épingle : mode explicite, validé ou annulé ----
+  // ---- Déplacement d'un projet : mode explicite, validé ou annulé ----
   const moveBar = document.getElementById('moveBar');
   function startMove(id){
-    const d = pinData.get(id);
-    if(!d || !map) return;
+    const p = projects.find(x=> x.id === id);
+    if(!p || !map) return;
     closeModal();
-    const begin = ()=>{
-      const it = pinItems.get(pinLeafKey.get(id));
-      if(!it || it.f.properties.cluster) return;
-      if(it.anim){ it.marker.setLngLat(it.anim.to); it.anim = null; pinAnims.delete(it); }
-      moving = {id, marker: it.marker, from: [d.p.lng, d.p.lat]};
-      it.marker.setDraggable(true);
-      moveBar.classList.add('show');
-    };
-    // Si l'épingle est regroupée, on zoome jusqu'à ce qu'elle soit visible seule
-    const z = pinAloneZoom(id);
-    if(z > pinZoom()){
-      map.once('moveend', ()=> requestAnimationFrame(begin));
-      map.easeTo({center: [d.p.lng, d.p.lat], zoom: z});
-    }else begin();
-  }
-  function pinAloneZoom(k){
-    for(let z = pinZoom(); z <= 18; z++){
-      if(pinIndex.getClusters([-180, -85, 180, 85], z).some(f=> !f.properties.cluster && f.properties.k === k)) return z;
-    }
-    return 18;
+    const el = document.createElement('div');
+    el.className = 'repere-mobile'; el.innerHTML = '<div class="repere"><i></i></div>';
+    moving = {id, marker: new maplibregl.Marker({element: el, draggable: true}).setLngLat([p.lng, p.lat]).addTo(map)};
+    moveBar.classList.add('show');
+    if(map.getZoom() < 15) focusOn(p.lat, p.lng, 15);
   }
   function endMove(save){
     if(!moving) return;
-    const {id, marker, from} = moving;
-    marker.setDraggable(false);
+    const {id, marker} = moving, ll = marker.getLngLat(), proj = projects.find(x=> x.id === id);
+    marker.remove();
     moving = null;
     moveBar.classList.remove('show');
-    const proj = projects.find(x=> x.id === id);
-    if(save && proj){
-      const ll = marker.getLngLat();
-      proj.lat = ll.lat; proj.lng = ll.lng;
-      persist();
-      showToast('Position mise à jour.');
-    }else{
-      marker.setLngLat(from);
-    }
-    rebuildMarkers(); // recalcule les regroupements avec la position finale
+    if(!save || !proj) return;
+    proj.lat = ll.lat; proj.lng = ll.lng;
+    persist();
+    showToast('Position mise à jour.');
+    rebuildMarkers();
   }
   document.getElementById('moveBtn').onclick = ()=>{ if(editingId) startMove(editingId); };
   document.getElementById('moveConfirm').onclick = ()=> endMove(true);
@@ -4327,10 +4217,6 @@
         try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(projects)); }catch(e){}
       }
       rebuildMarkers();
-      if(visitor){
-        const pts = data.projects.map(p=> [p.lat, p.lng]);
-        fitPoints(pts, 0.4, null, true);
-      }
       // Recherche saisie (ou ouverte par un lien) pendant le chargement : résultats mis à jour
       const sv = document.getElementById('search').value;
       if(sv) runSearch(sv);
@@ -4663,15 +4549,13 @@
   // ---- Init ----
   (async function(){
     try{
+      if(isPhone()) searchInput.placeholder = 'Rechercher';
       initMap();
       await initStorage();
       await initCollections();
       seedIfEmpty();
       await persist();
       rebuildMarkers();
-      if(projects.length){
-        fitPoints(projects.map(p=> [p.lat, p.lng]), 0.4, null, true);
-      }
       loadReference(); // sans await : la carte personnelle s'affiche sans attendre la référence
       if(map) map.on('click', (e)=>{
         if(e.defaultPrevented || placingNew) return;

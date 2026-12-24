@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.20.0
+### Ajouté
+- Carte « Semis » : le planisphère est dessiné par ses points. Chaque point grossit avec le nombre de bâtiments de la base de référence qu'il réunit et devient rouge s'il contient un projet du relevé. En zoomant, la trame se précise sans rupture jusqu'à l'adresse exacte de chaque bâtiment ; un anneau clair marque les projets visités.
+- Frise des années sous la carte : une barre par année, deux poignées pour limiter la carte, la liste et la base de référence à une période. La période se garde dans l'adresse (`#annees=1952-1980`).
+- Nom du bâtiment au survol, à la souris, et près du projet choisi.
+
+### Changé
+- À l'échelle du monde, aucune tuile n'est chargée ; le fond de carte n'arrive qu'en s'approchant.
+- La base de référence est affichée par défaut et se calcule en arrière-plan ; la recherche la filtre sans bloquer la carte.
+- Barre du haut, commandes et légende : même dessin (36 px à la souris, 44 px au toucher), commandes de carte en haut à droite dans toutes les vues.
+- Au doigt, un toucher qui couvre plusieurs points rapproche la carte ; deux projets superposés s'ouvrent l'un après l'autre.
+- Le projet choisi reste visible quand le volet ou la feuille s'ouvre.
+- Vignettes de la liste et de la recherche demandées en 250 px au lieu de 1 280.
+
+### Retiré
+- Globe, épingles et groupes numérotés, remplacés par les points.
+- Filtre par décennie, remplacé par la frise.
+- Pastille de filtre répétant le texte de la recherche.
+
+### Corrigé
+- En tournant l'iPhone, la carte garde sa position.
+- Le mode nuit de certains navigateurs ne change plus les couleurs de l'app.
+
 ## 1.19.0
 ### Ajouté
 - Icône d'écran d'accueil (PNG 180, 192 et 512 px) et manifeste : Atlas s'ajoute à l'écran d'accueil de l'iPhone et de l'iPad (Partager, puis « Sur l'écran d'accueil ») et s'installe depuis Chrome ou Edge sur PC ; il s'ouvre alors en plein écran, sous le nom « Atlas ».

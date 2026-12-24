@@ -13,6 +13,7 @@
 Une carte pour relever, documenter et partager les bâtiments d'architecture que l'on visite ou que l'on veut voir. Plus de 90 000 bâtiments de référence, des fiches qui se remplissent seules, une recherche qui tolère les fautes, et un relevé qui suit sur PC, iPad et iPhone, sans compte ni installation.
 
 **Principes**
+- **Carte** : un planisphère en points. Plus un point est gros, plus il réunit de bâtiments ; rouge, il contient un projet du relevé. En zoomant, il se divise jusqu'à l'adresse exacte. Une frise des années limite la carte à une période.
 - **Un seul fichier** : `index.html`, publié tel quel sur GitHub Pages ; un manifeste et des icônes permettent de l'ajouter à l'écran d'accueil.
 - **Base de référence** : chaque semaine, une GitHub Action extrait de Wikidata les bâtiments ayant un architecte, une position et une photo, dans `data/reference.json`.
 - **Fiches** : complétées depuis Wikidata, Wikipédia et Wikimedia Commons, avec liens vers PSS-archi, archINFORM et Archweb.
@@ -24,6 +25,7 @@ Une carte pour relever, documenter et partager les bâtiments d'architecture que
 A map to record, document and share the architecture you visit or want to see. Over 90,000 reference buildings, entries that fill themselves in, typo-tolerant search, and a record that follows you across PC, iPad and iPhone, with no account or install.
 
 **How it works**
+- **Map**: a world map made of dots. The larger the dot, the more buildings it holds; red means it contains one of your projects. Zooming in splits it down to the exact address. A timeline narrows the map to a period.
 - **One file**: `index.html`, served as is on GitHub Pages; a manifest and icons let you add it to the home screen.
 - **Reference base**: every week, a GitHub Action pulls from Wikidata the buildings that have an architect, a location and a photo, into `data/reference.json`.
 - **Entries**: filled in from Wikidata, Wikipedia and Wikimedia Commons, with links to PSS-archi, archINFORM and Archweb.
@@ -35,8 +37,9 @@ A map to record, document and share the architecture you visit or want to see. O
 | | |
 |---|---|
 | Code d'Atlas / Atlas code | MIT, voir / see [LICENSE](LICENSE) |
-| MapLibre GL JS · Supercluster | BSD-3-Clause · ISC |
+| MapLibre GL JS | BSD-3-Clause |
 | Fond de carte / Basemap | © OpenFreeMap · © contributeurs OpenStreetMap / contributors (ODbL) |
+| Contour des terres / Land outline | Natural Earth, domaine public / public domain |
 | Géocodage / Geocoding | Nominatim, données OpenStreetMap / data (ODbL) |
 | Base de référence / Reference base | Wikidata (CC0) |
 | Photos | Wikimedia Commons, licence propre à chaque auteur / each author's own license |

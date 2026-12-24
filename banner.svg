@@ -30,7 +30,7 @@
   <text x="272" y="148" font-family="IBM Plex Sans, Helvetica Neue, Arial, sans-serif" font-size="60" fill="#FAFAF8" font-weight="500" letter-spacing="20">ATLAS</text>
   <text x="272" y="190" font-family="IBM Plex Mono, Consolas, 'Courier New', monospace" font-size="17" fill="#9A9A9A" letter-spacing="3">RELEVÉ DE PROJETS D'ARCHITECTURE</text>
   <line x1="272" y1="208" x2="720" y2="208" stroke="#E1332B" stroke-width="2"/>
-  <text x="272" y="238" font-family="IBM Plex Sans, Helvetica Neue, Arial, sans-serif" font-size="16" fill="#C8C8C4">Carte en globe, fiches, collections et filtres · base de référence Wikidata</text>
+  <text x="272" y="238" font-family="IBM Plex Sans, Helvetica Neue, Arial, sans-serif" font-size="16" fill="#C8C8C4">Carte en points, frise des années, fiches et collections · base de référence Wikidata</text>
   <text x="272" y="261" font-family="IBM Plex Sans, Helvetica Neue, Arial, sans-serif" font-size="16" fill="#C8C8C4">Synchronisation entre appareils · publication · mono-fichier HTML/JS</text>
 
   <!-- stylized elevation, right side -->
