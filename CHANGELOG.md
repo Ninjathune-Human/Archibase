@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.21.1
+### Changé
+- Fiche : la photo d'un projet visité porte la mention « Visité », avec le même signe que sur la carte. Les autres œuvres visitées de l'architecte se repèrent aussi.
+
 ## 1.21.0
 ### Ajouté
 - Fiche en frise : un bandeau au bas de la carte montre l'œuvre choisie parmi toutes celles de son architecte, dans mon relevé et dans la base de référence, chacune reliée à son année. Sur iPhone, un carrousel : la photo arrêtée au milieu est l'œuvre choisie.

@@ -439,7 +439,6 @@
   #fVisite i::after{content:''; position:absolute; left:2px; top:2px; width:16px; height:16px; border-radius:8px; background:#fff; transition:translate 200ms var(--ease-out-strong);}
   #fVisite[aria-checked="true"] i{background:var(--copper);}
   #fVisite[aria-checked="true"] i::after{translate:16px 0;}
-  #fVu{margin-left:auto; font-weight:500;}
   #fAjouter{margin-left:auto;}
   #ficheClose{margin-top:16px;}
   body.avec-fiche #addBtn{background:var(--cmd-fond); color:var(--clair); box-shadow:inset 0 0 0 1.5px var(--filet);} /* un seul bouton plein à la fois */
@@ -466,7 +465,13 @@
   .vue:active{scale:none !important;}
   .vue img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0; transition:opacity var(--duration-medium);}
   .vue img.la{opacity:1;}
-  .vue .nb{display:none; position:absolute; right:8px; bottom:8px;}
+  .vue .plaque{z-index:1;}
+  .vue .nb{display:none; right:8px; bottom:8px;}
+  .vue .vu:not([hidden]){display:flex; align-items:center; gap:9px; left:8px; top:8px; padding-left:11px; transform-origin:0 0;} /* même signe que sur la carte */
+  .vue .vu i{width:7px; height:7px; border-radius:50%; background:var(--rouge-carte); box-shadow:0 0 0 2px #0B0B0B, 0 0 0 3.5px var(--clair);}
+  #fiche:not([data-forme="carrousel"]) .vue:not([aria-current="true"]) .vu{padding:9px;} /* petites photos : le signe seul */
+  #fiche:not([data-forme="carrousel"]) .vue:not([aria-current="true"]) .vu b{display:none;}
+  .vue .vu b{font-weight:500;}
   .vue[aria-current="true"] .nb, [data-forme="carrousel"] .vue .nb{display:block;}
   #fiche .vue:focus-visible{outline-offset:-3px;}
   #fLiens{display:block; height:50px; width:100%; overflow:visible;}
@@ -866,7 +871,6 @@
       <a class="cmd plein" id="fItineraire" target="_blank" rel="noopener"><svg class="ico" aria-hidden="true"><use href="#i-lieu"/></svg><span>Itinéraire</span></a>
       <button type="button" class="cmd" id="fPlus" aria-expanded="false" aria-controls="fMenu"><span>Plus</span><svg class="ico fs-chevron" aria-hidden="true"><use href="#i-chevron"/></svg></button>
       <button type="button" id="fVisite" role="switch" aria-checked="false" hidden><span>Visité</span><i></i></button>
-      <span id="fVu" hidden>Visité</span>
       <button type="button" class="cmd" id="fAjouter" aria-label="Ajouter à mon relevé" title="Ajouter à mon relevé" hidden><svg class="ico" aria-hidden="true"><use href="#i-add"/></svg><span>Ajouter</span></button>
     </div>
   </div>
@@ -2532,9 +2536,13 @@
     ecrire('fNote', p.notes || (p.comments || []).map(c=> c.text).pop() || '');
     document.getElementById('fItineraire').href = mapsUrl(p);
     fVisite.hidden = kind !== 'own'; fVisite.setAttribute('aria-checked', String(!!p.visited));
-    document.getElementById('fVu').hidden = !(kind === 'pub' && p.visited);
     document.getElementById('fAjouter').hidden = kind !== 'ref';
-    vues.forEach((v, k)=> v.setAttribute('aria-current', String(k === i)));
+    vues.forEach((v, k)=>{
+      const q = fiche.oeuvres[k].p;
+      v.setAttribute('aria-current', String(k === i));
+      v.setAttribute('aria-label', [majuscule(q.title), q.year, q.visited && 'visité'].filter(Boolean).join(', '));
+      v.lastElementChild.hidden = !q.visited;
+    });
     currentShareId = p.id; writeHash();
     setSelected(p, mode !== 'suit');
     if(mode !== 'suit' || !places.length) disposer(!mode);
@@ -2615,8 +2623,8 @@
     places = [];
     vues = fiche.oeuvres.map(({p}, i)=>{
       const b = document.createElement('button'), n = photosDe(p).length;
-      b.type = 'button'; b.className = 'vue'; b.setAttribute('aria-label', majuscule(p.title) + (p.year ? ', ' + p.year : ''));
-      if(n > 1) b.innerHTML = `<span class="nb plaque">${n} photos</span>`;
+      b.type = 'button'; b.className = 'vue';
+      b.innerHTML = (n > 1 ? `<span class="nb plaque">${n} photos</span>` : '') + '<span class="vu plaque" hidden><i></i><b>Visité</b></span>';
       b.onclick = ()=> i === fiche.sel ? agrandir() : choisirOeuvre(i);
       return b;
     });
@@ -2628,7 +2636,7 @@
     v.dataset.w = w;
     const im = new Image(); im.alt = ''; im.decoding = 'async';
     im.onload = ()=> requestAnimationFrame(()=> im.classList.add('la')); im.onerror = ()=> im.remove();
-    im.src = u; v.append(im); if(v.firstChild.className === 'nb plaque') v.append(v.firstChild);
+    im.src = u; v.lastElementChild.before(im);
   }
   function disposer(anime){                                          // place de chaque photo ; la choisie est ramenée au milieu
     const gl = hVue * 1.5, carr = enCarrousel(), L = vuesEl.clientWidth, depart = places, s0 = vuesEl.scrollLeft; let x = carr ? (L - gl) / 2 : 0;
@@ -2637,7 +2645,7 @@
     railEl.style.width = total + 'px'; cancelAnimationFrame(animF);
     if(carr){
       places = buts;
-      vues.forEach((v, i)=>{ v.style.left = buts[i].x + 'px'; v.style.transform = v.style.borderRadius = ''; });
+      vues.forEach((v, i)=>{ v.style.left = buts[i].x + 'px'; v.style.transform = v.style.borderRadius = v.lastElementChild.style.scale = ''; });
       if(Math.abs(vuesEl.scrollLeft - but) > 2){ prevu = fiche.sel; vuesEl.scrollTo({left: but, behavior: anime && !reduceMotion.matches ? 'smooth' : 'instant'}); }
       return voir();
     }
@@ -2647,7 +2655,7 @@
     const pas = (t)=>{
       const k = duree ? sortie(borne((t - t0) / duree, 0, 1)) : 1;
       places = buts.map((b, i)=> k < 1 ? {x: depart[i].x + (b.x - depart[i].x) * k, e: depart[i].e + (b.e - depart[i].e) * k} : b);
-      vues.forEach((v, i)=>{ const {x, e} = places[i]; v.style.left = '0'; v.style.transform = `translateX(${x.toFixed(2)}px) scale(${e.toFixed(4)})`; v.style.borderRadius = (6 / e).toFixed(1) + 'px'; });
+      vues.forEach((v, i)=>{ const {x, e} = places[i]; v.style.left = '0'; v.style.transform = `translateX(${x.toFixed(2)}px) scale(${e.toFixed(4)})`; v.style.borderRadius = (6 / e).toFixed(1) + 'px'; v.lastElementChild.style.scale = 1 / e; });
       if(!libre) vuesEl.scrollLeft = s0 + (but - s0) * k;
       voir();
       if(k < 1) animF = requestAnimationFrame(pas);
