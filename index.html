@@ -3333,11 +3333,7 @@
         newlyAdded.push(project);
       }
       await persist();
-      // Ajout incrémental : seules les nouvelles fiches sont créées,
-      // pas de reconstruction complète de la carte (peut devenir lent
-      // à mesure que le nombre de projets déjà sur la carte augmente).
-      if(filedExisting) rebuildMarkers(); // l'appartenance a changé : utile si un filtre de collection est actif
-      else newlyAdded.forEach(p=> addMarkerToMap(p, false));
+      rebuildMarkers();
       rebuildReferenceLayer();
       renderWdCollectionSelect(cid); // garder la collection choisie pour l'import suivant
       if(!side.pinned) closeSide(); // ancré : le volet reste ouvert pour enchaîner les recherches
@@ -3852,7 +3848,7 @@
         if(newCollections) await persistCollections();
       }
       await persist();
-      newlyAdded.forEach(p=> addMarkerToMap(p, false));
+      rebuildMarkers();
       rebuildReferenceLayer();
       showToast(newlyAdded.length ? `${newlyAdded.length} projet(s) importé(s) depuis le fichier.` : 'Aucun nouveau projet dans ce fichier (déjà présents).');
     }catch(err){

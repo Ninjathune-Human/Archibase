@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.21.2
+### Corrigé
+- Import par architecte, lieu ou année, et import d'un fichier `.json` : les projets étaient enregistrés, mais l'app annonçait un échec et la carte ne les montrait qu'au rechargement (depuis la 1.20.0).
+
 ## 1.21.1
 ### Changé
 - Fiche : la photo d'un projet visité porte la mention « Visité », avec le même signe que sur la carte. Les autres œuvres visitées de l'architecte se repèrent aussi.
