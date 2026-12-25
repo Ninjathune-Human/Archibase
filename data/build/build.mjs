@@ -238,6 +238,16 @@ function reunirDoubles(rows, paires) {
   return rows.filter((r) => !retirees.has(r));
 }
 
+// Une valeur relue pour le relevé vaut aussi pour la base
+function reporter(rows, champs) {
+  for (const r of rows) {
+    const { title, architect, year } = champs['Q' + r[0]] || {};
+    if (title) r[1] = title[1];
+    if (architect) r[2] = architect[1];
+    if (year) r[3] = Number(year[1]) || 0;
+  }
+}
+
 async function main() {
   const { edifices, notices } = await lireMinistere(USER_AGENT); // en premier : si une liste a changé de forme, on le sait avant de lire Wikidata
   const ids = [...new Set(await listIds())].sort();
@@ -247,11 +257,12 @@ async function main() {
   let rows = [];
   await parLots(ids, true, (r) => { const l = ligne(r); if (l) rows.push(l); });
   const annuaire = await nommer(rows, gens, lireMetiers);
-  const { masquer, reunir } = JSON.parse(await readFile(join(here, '..', 'corrections.json'), 'utf8')); // doublons du relevé
+  const { masquer, reunir, champs } = JSON.parse(await readFile(join(here, '..', 'corrections.json'), 'utf8')); // le relevé relu : doublons, puis valeurs
   const paires = [...DOUBLES, ...[...masquer, ...reunir].map((p) => p.map((q) => Number(q.slice(1))))];
   rows = reunirDoubles(rows, paires); // avant : les années de Wikidata passent devant celles du ministère
   await ajouterMinistere(rows, edifices);
   rows = reunirDoubles(rows, paires); // après : le ministère a pu amener l'un des deux
+  reporter(rows, champs);
 
   rows.sort((a, b) => a[0] - b[0]); // ordre stable : pas de faux changements d'un build à l'autre
 

@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.30.0
+### Corrigé
+- Les 481 textes de la 1.29.0 qui n'avaient pas été relus sont vérifiés contre leur source : 89 sont corrigés.
+- Relevé : années manquantes ou fausses, noms d'architectes, villes. L'année est celle de l'achèvement ou de l'ouverture du bâtiment dessiné par l'architecte cité, pas celle de la commande ni de la fondation de l'institution.
+- Relevé : quatre bâtiments présents deux fois sont réunis (Pampulha, Whitney Museum, Shibuya Scramble Square, hôtel de ville de Säynätsalo).
+- Relevé : un architecte porte un seul nom (Kengo Kuma, David Chipperfield, Tadao Andō, Dominique Perrault), et les maîtres d'ouvrage ne comptent plus parmi les auteurs.
+
+### Changé
+- Base de référence : les valeurs relues pour le relevé y sont reportées, et la mise à jour de chaque semaine les garde.
+
 ## 1.29.0
 ### Ajouté
 - Fiche : 585 bâtiments de plus ont un texte en français, rédigé avec Claude à partir d'une source lue (article de Wikipédia dans une autre langue, site de l'architecte, fondation, inventaire, revue). 683 au total dans `data/textes.json`.
