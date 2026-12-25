@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.32.0
+### Ajouté
+- Fiche, menu « Plus » : le relevé HABS du bâtiment à la Bibliothèque du Congrès (États-Unis, libre de droits), pour 153 bâtiments de la base de référence.
+
 ## 1.31.0
 ### Ajouté
 - Fiche, menu « Plus » : liens vers les archives, trois au plus. D'abord la page du bâtiment à la Fondation Le Corbusier, Renzo Piano ou Alvar Aalto, et l'œuvre du MoMA qui le représente (303 bâtiments, dont 145 du relevé). Puis les fonds et les musées qui conservent l'œuvre de l'architecte : Nieuwe Instituut, Cité de l'architecture, Archives nationales, CCA, MoMA, Art Institute, FranceArchives, DigitaltMuseum et une vingtaine d'autres (5 063 architectes). Données dans `data/fonds.json`.
