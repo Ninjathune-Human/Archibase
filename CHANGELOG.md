@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.24.0
+### Ajouté
+- Base de référence : 670 monuments historiques du 20e siècle dont l'architecte est nommé (Guimard, Le Corbusier, Perret, Sauvage). La notice du ministère de la Culture s'ouvre depuis « Plus » pour 4 813 bâtiments.
+
+### Changé
+- Un bâtiment n'a plus qu'un point : quand il a deux fiches Wikidata, leurs informations sont réunies (54 cas relus, dont Valley, la Cité radieuse, la maison Dick et la Fondation Jérôme-Seydoux-Pathé). L'import le reconnaît aussi.
+- 217 bâtiments déjà présents gagnent les architectes que seul le ministère nomme, 358 leur année. Trente dates d'un état antérieur sont corrigées (gare de Brest : 1932, et non 1865).
+
+### Corrigé
+- 587 bâtiments d'auteur inconnu affichaient une adresse web à la place de l'architecte.
+
 ## 1.23.0
 ### Ajouté
 - Base de référence : 111 695 bâtiments au lieu de 94 562. Les œuvres sans photo y entrent (villa Savoye, La Tourette, maison du Brésil), ainsi que 1 075 édifices du label « Architecture contemporaine remarquable » du ministère de la Culture. Leur notice s'ouvre depuis « Plus ».

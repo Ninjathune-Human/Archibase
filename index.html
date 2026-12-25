@@ -2076,7 +2076,7 @@
     fMenu.innerHTML = [
       p.notes ? propos(p.notes) : '', ...(p.comments || []).map(c=> propos(c.text, c.date)),
       ...(p.plans || []).map(x=> lien(x.url, x.label || 'Document')),
-      lien('', 'Label du ministère de la Culture', 'fAcr'), lien('', 'PSS-archi', 'fPss'), lien('', 'archINFORM', 'fAi'), // montrés si le bâtiment y a une page
+      lien('', 'Notice du ministère de la Culture', 'fMerimee'), lien('', 'PSS-archi', 'fPss'), lien('', 'archINFORM', 'fAi'), // montrés si le bâtiment y a une page
       lien(archwebUrl(p.title || ''), 'Plans sur Archweb', 'fArchweb'),
       lien('https://structurae.net/en/search?query=' + encodeURIComponent(p.title || ''), 'Structurae'),
       p.source && !(wd && /wikidata\.org/.test(p.source)) ? lien(p.source, sourceLabel(p.source)) : '', wd ? lien(wd, 'Wikidata') : '',
@@ -2236,19 +2236,19 @@
   visionneuse.addEventListener('keydown', (e)=>{ const d = {ArrowLeft: -1, ArrowRight: 1}[e.key]; if(d){ e.preventDefault(); passerPhoto(d); } });
   document.getElementById('vnFermer').onclick = ()=> visionneuse.close();
 
-  // ---- Liens externes : label du ministère de la Culture, PSS-archi (Wikidata P1838), archINFORM (P5383), recherche de plans sur Archweb ----
+  // ---- Liens externes : notice du ministère de la Culture (P380), PSS-archi (Wikidata P1838), archINFORM (P5383), recherche de plans sur Archweb ----
   // Identifiants lus dans la base de référence, sinon demandés à Wikidata une seule fois par bâtiment.
   // Rien n'est enregistré dans les fiches : pas de modification, donc pas de synchronisation déclenchée.
-  const extCache = new Map(); // identifiant Wikidata → {pss, ai, acr} (vide = aucun)
+  const extCache = new Map(); // identifiant Wikidata → {pss, ai, merimee} (vide = aucun)
   const EXT = {
     pss: ['fPss', (id)=> 'https://www.pss-archi.eu/immeubles/' + encodeURIComponent(id) + '.html'],
     ai: ['fAi', (id)=> 'https://fra.archinform.net/projekte/' + encodeURIComponent(id) + '.htm'],
-    acr: ['fAcr', (id)=> 'https://pop.culture.gouv.fr/notice/merimee/' + encodeURIComponent(id)],
+    merimee: ['fMerimee', (id)=> 'https://pop.culture.gouv.fr/notice/merimee/' + encodeURIComponent(id)],
   };
   const archwebUrl = (title)=> 'https://www.archweb.com/fr/?s=' + encodeURIComponent(title);
-  async function extIdsFor(p){
-    const qids = [p.wikidataId, ...(p.altWikidataIds || [])].filter(q=> /^Q\d+$/.test(q || ''));
-    for(const q of qids){
+  async function extIdsFor(p){                                       // un bâtiment à deux fiches Wikidata réunit ce que chacune sait
+    const ids = {};
+    for(const q of wdIds(p).filter(q=> /^Q\d+$/.test(q))){
       if(!extCache.has(q)){
         try{
           const rows = await sparqlQuery(`SELECT ?pss ?ai WHERE { OPTIONAL { wd:${q} wdt:P1838 ?pss . } OPTIONAL { wd:${q} wdt:P5383 ?ai . } } LIMIT 1`, 15000);
@@ -2256,10 +2256,9 @@
           extCache.set(q, {pss: b.pss ? b.pss.value : '', ai: b.ai ? b.ai.value : ''});
         }catch(e){ continue; } // réseau indisponible : on réessaiera à la prochaine ouverture
       }
-      const v = extCache.get(q);
-      if(v.pss || v.ai || v.acr) return v;
+      Object.entries(extCache.get(q)).forEach(([k, v])=>{ ids[k] = ids[k] || v; });
     }
-    return {};
+    return ids;
   }
   async function showExtLinks(p){
     const ids = await extIdsFor(p);
@@ -2958,7 +2957,7 @@
   };
 
   // ---- Base de référence (data/reference.json, reconstruite chaque semaine par GitHub Actions) ----
-  // Format compact : rows = [[qid, titre, architecte(s), année, lat, lng, fichier Commons, PSS, archINFORM, label], …]
+  // Format compact : rows = [[qid, titre, architecte(s), année, lat, lng, fichier Commons, PSS, archINFORM, notice du ministère, [autres identifiants]], …]
   const REF_VISIBLE_KEY = 'wa-atlas-base';   // affichée par défaut : c'est elle qui dessine la carte
   let refRows = null;
   let refIndex = null;
@@ -3031,7 +3030,7 @@
     base.sansDate = n;
     ordre.forEach((o, i)=>{
       const r = refRows[o];
-      base.xy[2 * i] = mx(r[5]); base.xy[2 * i + 1] = my(r[4]); base.an[i] = r[3]; base.deQid.set('Q' + r[0], i);
+      base.xy[2 * i] = mx(r[5]); base.xy[2 * i + 1] = my(r[4]); base.an[i] = r[3]; [r[0], ...(r[10] || [])].forEach(q=> base.deQid.set('Q' + q, i));
       if(!r[3] && i < base.sansDate) base.sansDate = i;
     });
     majBase();
@@ -3082,7 +3081,7 @@
       if(!data || !Array.isArray(data.rows)) throw new Error('format');
       refRows = data.rows;
       refIndex = refRows.map(r=> norm(r[1] + ' ' + r[2]));
-      refRows.forEach(r=>{ if(r.length > 8) extCache.set('Q' + r[0], {pss: r[7], ai: r[8], acr: r[9]}); });
+      refRows.forEach(r=>{ if(r.length > 8) [r[0], ...(r[10] || [])].forEach(q=> extCache.set('Q' + q, {pss: r[7], ai: r[8], merimee: r[9]})); });
       btn.disabled = false;
       updateRefToggle();
       preparerBase();
@@ -3130,7 +3129,8 @@
   }
   // Fiche du relevé correspondant à un résultat d'import (identifiant, sinon nom + proximité)
   function findExistingFor(qid, label, coord){
-    return projects.find(p=> !p.seed && (p.wikidataId === qid || (p.altWikidataIds||[]).includes(qid)))
+    const i = base.deQid.get(qid); // la base réunit parfois deux identifiants sur un même bâtiment
+    return projects.find(p=> !p.seed && wdIds(p).some(q=> q === qid || (i !== undefined && base.deQid.get(q) === i)))
         || projects.find(p=> !p.seed && sameBuilding(p, {wikidataId: qid, title: label, lat: coord.lat, lng: coord.lng}));
   }
 

@@ -23,7 +23,7 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Construire la base depuis Wikidata et la liste du label
+      - name: Construire la base depuis Wikidata et les listes du ministère
         run: node data/build/build.mjs
 
       - name: Committer si les données ont changé

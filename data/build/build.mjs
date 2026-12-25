@@ -1,17 +1,19 @@
 // Construit data/reference.json : bâtiments Wikidata ayant un architecte (P84) et des coordonnées (P625),
 // avec leur photo (P18) et leurs identifiants PSS-archi (P1838) et archINFORM (P5383) s'ils existent,
-// complétés par les édifices du label « Architecture contemporaine remarquable » (voir acr.mjs).
+// complétés par les listes du ministère de la Culture (voir ministere.mjs). Un bâtiment n'a jamais qu'une ligne.
 // Exécuté chaque semaine par .github/workflows/build-reference.yml (Node 20+, fetch natif).
 //
-// Trois étapes, pour rester sous la limite de 60 s par requête de Wikidata :
+// Quatre étapes, pour rester sous la limite de 60 s par requête de Wikidata :
 //   1. liste des identifiants (requête légère, sans libellés) ;
 //   2. détails par lots de BATCH identifiants (libellé, architectes, dates, coordonnées, photo) ;
-//   3. édifices labellisés dont la fiche Wikidata n'a pas d'architecte : il vient de la liste du ministère.
+//   3. édifices du ministère dont la fiche Wikidata n'a pas d'architecte : il vient de la liste ;
+//   4. doublons relus à la main : leurs informations sont réunies.
 
 import { writeFile, readFile, mkdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { architectesAcr, cle, lireAcr, trouverVoisin } from './acr.mjs';
+import { architectesDe, cle, lireMinistere, trouverVoisin } from './ministere.mjs';
+import { DOUBLES } from './doubles.mjs';
 
 const ENDPOINT = 'https://query.wikidata.org/sparql';
 // La politique Wikimedia exige un User-Agent identifiant le projet.
@@ -111,28 +113,37 @@ async function details(ids, avecArchitecte = true) {
     GROUP BY ?item ?itemLabel`);
 }
 
-// Une ligne de la base ; a : ce que dit la liste du label, pour ce que Wikidata n'a pas
+// Une ligne de la base ; a : ce que dit la liste du ministère, pour ce que Wikidata n'a pas
 function ligne(r, a) {
   const pt = parsePoint(r.c && r.c.value) || (a && a.pt);
   if (!pt) return null;
   // Un libellé égal au QID signifie « aucun nom dans les langues demandées » : inutile à afficher.
   const nom = r.itemLabel ? r.itemLabel.value : '', title = nom && !/^Q\d+$/.test(nom) ? nom : a ? a.titre : '';
-  const architects = r.a ? r.a.value.split('|').filter((s) => !/^Q\d+$/.test(s)).join(', ') : a ? a.architectes : '';
+  const architects = r.a ? r.a.value.split('|').filter((s) => !/^(Q\d+$|http)/.test(s)).join(', ') : a ? a.architectes : '';
   if (!title || (a && !architects)) return null;
   const file = r.i ? decodeURIComponent(r.i.value.split('/Special:FilePath/').pop()) : '';
-  return [Number(idDe(r).slice(1)), title, architects, anneeDe(r) || (a ? a.annee : 0), round(pt[0]), round(pt[1]), file, r.pss ? r.pss.value : '', r.ai ? r.ai.value : ''];
+  return [Number(idDe(r).slice(1)), title, architects, anneeDe(r), round(pt[0]), round(pt[1]), file, r.pss ? r.pss.value : '', r.ai ? r.ai.value : ''];
 }
 
 async function parLots(ids, avecArchitecte, faire) {
   for (let i = 0; i < ids.length; i += BATCH) {
-    for (const r of await details(ids.slice(i, i + BATCH), avecArchitecte)) faire(r);
+    for (const r of (await details(ids.slice(i, i + BATCH), avecArchitecte)).sort((a, b) => (idDe(a) < idDe(b) ? -1 : 1))) faire(r); // ordre stable
     console.log(`Détails : ${Math.min(i + BATCH, ids.length)}/${ids.length}`);
     await sleep(PAUSE_MS);
   }
 }
 
-// Édifices labellisés : la référence ACR s'ajoute au bâtiment déjà présent, sinon le bâtiment entre dans la base
-async function ajouterLabel(rows, edifices) {
+// Ce que la liste dit mieux que Wikidata. Elle ne contient que des œuvres du 20e siècle : une année plus ancienne est celle
+// d'un état antérieur (la gare de Brest de 1865, celle d'Urbain Cassan est de 1932). « Kléber » seul ne dit pas une station de métro.
+function preciser(r, e) {
+  r[9] = e.ref;
+  r[2] = reunirNoms(r[2], e.architectes);
+  if (r[3] < 1890) r[3] = e.annee;
+  if (e.titre.startsWith('Métropolitain')) r[1] = e.titre;
+}
+
+// Édifices du ministère : la référence de la notice s'ajoute au bâtiment déjà présent, sinon le bâtiment entre dans la base
+async function ajouterMinistere(rows, edifices) {
   const connus = new Map(), premiers = new Map();
   for (const r of rows) for (const nom of r[2].split(', ')) {
     const k = cle(nom), [prenom, suite] = k.split(' ');
@@ -140,33 +151,69 @@ async function ajouterLabel(rows, edifices) {
     if (suite) premiers.set(prenom, (premiers.get(prenom) || 0) + 1);
   }
   const prenoms = new Set([...premiers].filter(([, n]) => n >= 5).map(([p]) => p));
-  const parId = new Map(rows.map((r) => [r[0], r])), qids = new Map();
-  for (const { item, ref } of await sparql('SELECT ?item ?ref WHERE { ?item wdt:P380 ?ref . FILTER(STRSTARTS(?ref, "ACR")) }')) {
-    qids.set(ref.value, [...(qids.get(ref.value) || []), Number(item.value.split('/Q').pop())]);
-  }
+  const parId = new Map(rows.flatMap((r) => [r[0], ...(r[10] || [])].map((id) => [id, r]))), qids = new Map();
+  const fiches = (await sparql('SELECT ?item ?ref WHERE { ?item wdt:P380 ?ref . FILTER(STRSTARTS(?ref, "ACR") || STRSTARTS(?ref, "PA")) }'))
+    .map(({ item, ref }) => [ref.value, Number(item.value.split('/Q').pop())]).sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] - b[1]));
+  for (const [ref, id] of fiches) qids.set(ref, [...(qids.get(ref) || []), id]);
+
   const absents = new Map();
   let deja = 0;
   for (const e of edifices) {
-    e.architectes = architectesAcr(e.auteurs, connus, prenoms);
-    const ids = qids.get(e.ref) || [], present = ids.map((q) => parId.get(q)).find(Boolean) || (e.pt && trouverVoisin(rows, e));
-    if (present) { present[9] = e.ref; deja++; } else if (ids.length && e.architectes) absents.set('Q' + ids[0], e);
+    e.architectes = architectesDe(e.auteurs, connus, prenoms);
+    const ids = qids.get(e.ref) || [];
+    // Les fiches du label ont été créées en série, parfois à côté d'une fiche existante ; celles des monuments historiques l'ont été une à une.
+    const chercher = e.pt && (!ids.length || e.ref.startsWith('ACR'));
+    const present = ids.map((q) => parId.get(q)).find(Boolean) || (chercher && trouverVoisin(rows, e));
+    if (present) { preciser(present, e); deja++; } else if (ids.length && e.architectes) absents.set('Q' + ids[0], e);
   }
+  for (const [ref, id] of fiches) { const r = parId.get(id); if (r && !r[9]) r[9] = ref; } // monuments d'avant le 20e siècle, déjà dans la base
+
   const avant = rows.length;
-  await parLots([...absents.keys()], false, (r) => {
+  await parLots([...absents.keys()].sort(), false, (r) => {
     const e = absents.get(idDe(r)), l = ligne(r, e);
-    if (l) rows.push([...l, e.ref]);
+    if (l) { preciser(l, e); rows.push(l); }
   });
-  console.log(`Label : ${edifices.length} édifices, ${deja} déjà dans la base, ${rows.length - avant} ajoutés`);
+  console.log(`Ministère : ${edifices.length} édifices, ${deja} déjà dans la base, ${rows.length - avant} ajoutés`);
+}
+
+// « Jean Ginsberg » s'ajoute, « J. Ginsberg » non : un nom de famille déjà présent suffit
+function reunirNoms(noms, autres) {
+  const presents = new Set(cle(noms).split(' '));
+  const connu = (mots) => mots.some((m) => m.length > 3 && presents.has(m)) || mots.every((m) => presents.has(m)); // le second cas : Ali Tur, AJN
+  return [noms, ...autres.split(', ').filter((nom) => !connu(cle(nom).split(' ')))].filter(Boolean).join(', ');
+}
+
+// Réunit sur la ligne gardée ce que l'autre est seule à savoir, et retient son identifiant : une fiche du relevé peut le porter
+function completer(garde, autre) {
+  garde[2] = reunirNoms(garde[2], autre[2]);
+  for (const i of [3, 6, 7, 8, 9]) garde[i] = garde[i] || autre[i] || (i === 3 ? 0 : '');
+  garde[10] = [...new Set([...(garde[10] || []), autre[0], ...(autre[10] || [])])];
+}
+
+// Un même bâtiment sous deux fiches Wikidata : une seule ligne
+function reunirDoubles(rows, paires) {
+  const parId = new Map(rows.map((r) => [r[0], r])), retirees = new Set();
+  for (const [a, b] of paires) {
+    const garde = parId.get(a) || parId.get(b), autre = parId.get(b);
+    if (!garde) continue;
+    if (autre && autre !== garde) { completer(garde, autre); retirees.add(autre); parId.set(b, garde); }
+    else completer(garde, [garde[0] === a ? b : a, '', '']);
+  }
+  return rows.filter((r) => !retirees.has(r));
 }
 
 async function main() {
-  const edifices = await lireAcr(USER_AGENT); // en premier : si la liste a changé de forme, on le sait avant deux heures de lecture
-  const ids = [...new Set(await listIds())];
+  const edifices = await lireMinistere(USER_AGENT); // en premier : si une liste a changé de forme, on le sait avant de lire Wikidata
+  const ids = [...new Set(await listIds())].sort();
   console.log(`${ids.length} bâtiments trouvés`);
 
-  const rows = [];
+  let rows = [];
   await parLots(ids, true, (r) => { const l = ligne(r); if (l) rows.push(l); });
-  await ajouterLabel(rows, edifices);
+  const { masquer, reunir } = JSON.parse(await readFile(join(here, '..', 'corrections.json'), 'utf8')); // doublons du relevé
+  const paires = [...DOUBLES, ...[...masquer, ...reunir].map((p) => p.map((q) => Number(q.slice(1))))];
+  rows = reunirDoubles(rows, paires); // avant : les années de Wikidata passent devant celles du ministère
+  await ajouterMinistere(rows, edifices);
+  rows = reunirDoubles(rows, paires); // après : le ministère a pu amener l'un des deux
 
   rows.sort((a, b) => a[0] - b[0]); // ordre stable : pas de faux changements d'un build à l'autre
 
@@ -184,7 +231,7 @@ async function main() {
     v: 1,
     builtAt: new Date().toISOString().slice(0, 10),
     count: rows.length,
-    fields: ['qid', 'title', 'architect', 'year', 'lat', 'lng', 'image', 'pss', 'archinform', 'acr'], // acr : présent sur les seuls édifices labellisés
+    fields: ['qid', 'title', 'architect', 'year', 'lat', 'lng', 'image', 'pss', 'archinform', 'merimee', 'doubles'], // les deux derniers seulement s'ils existent
     rows,
   };
   await mkdir(dirname(OUT), { recursive: true });

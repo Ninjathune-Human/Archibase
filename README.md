@@ -15,7 +15,7 @@ Une carte pour relever, documenter et partager les bâtiments d'architecture que
 **Principes**
 - **Carte** : un planisphère en points. Plus un point est gros, plus il réunit de bâtiments ; rouge, il contient un projet du relevé. En zoomant, il se divise jusqu'à l'adresse exacte. Une frise des années limite la carte à une période.
 - **Un seul fichier** : `index.html`, publié tel quel sur GitHub Pages ; un manifeste et des icônes permettent de l'ajouter à l'écran d'accueil.
-- **Base de référence** : chaque semaine, une GitHub Action extrait de Wikidata les bâtiments ayant un architecte et une position, et y ajoute les édifices du label « Architecture contemporaine remarquable », dans `data/reference.json`.
+- **Base de référence** : chaque semaine, une GitHub Action extrait de Wikidata les bâtiments ayant un architecte et une position, et y ajoute deux listes du ministère de la Culture (label « Architecture contemporaine remarquable », monuments historiques du 20e siècle signés), dans `data/reference.json`. Un bâtiment n'a qu'un point : ce que chaque source en sait est réuni.
 - **Fiches** : chaque bâtiment est placé parmi les œuvres de son architecte, année par année. Elles sont complétées depuis Wikidata, Wikipédia et Wikimedia Commons, avec liens vers PSS-archi, archINFORM et Archweb.
 - **Données personnelles** : gardées dans le navigateur, synchronisées si on le souhaite entre appareils via un dépôt GitHub **privé**.
 - **Publication** : une sélection figée est écrite dans `data/published.json` et consultable par tous, en lecture seule.
@@ -27,7 +27,7 @@ A map to record, document and share the architecture you visit or want to see. O
 **How it works**
 - **Map**: a world map made of dots. The larger the dot, the more buildings it holds; red means it contains one of your projects. Zooming in splits it down to the exact address. A timeline narrows the map to a period.
 - **One file**: `index.html`, served as is on GitHub Pages; a manifest and icons let you add it to the home screen.
-- **Reference base**: every week, a GitHub Action pulls from Wikidata the buildings that have an architect and a location, and adds those holding the French “Architecture contemporaine remarquable” label, into `data/reference.json`.
+- **Reference base**: every week, a GitHub Action pulls from Wikidata the buildings that have an architect and a location, and adds two lists from the French Ministry of Culture (“Architecture contemporaine remarquable” label, 20th-century historic monuments with a named architect), into `data/reference.json`. A building has a single point: what each source knows is merged.
 - **Entries**: each building sits among its architect's works, year by year. They are filled in from Wikidata, Wikipedia and Wikimedia Commons, with links to PSS-archi, archINFORM and Archweb.
 - **Personal data**: kept in the browser, optionally synced across devices through a **private** GitHub repository.
 - **Publishing**: a frozen selection is written to `data/published.json`, readable by anyone.
@@ -41,6 +41,6 @@ A map to record, document and share the architecture you visit or want to see. O
 | Fond de carte / Basemap | © OpenFreeMap · © contributeurs OpenStreetMap / contributors (ODbL) |
 | Contour des terres / Land outline | Natural Earth, domaine public / public domain |
 | Géocodage / Geocoding | Nominatim, données OpenStreetMap / data (ODbL) |
-| Base de référence / Reference base | Wikidata (CC0) · [Label Architecture contemporaine remarquable](https://www.data.gouv.fr/datasets/liste-des-edifices-labellises-architecture-contemporaine-remarquable-acr), ministère de la Culture (Licence Ouverte 2.0) |
+| Base de référence / Reference base | Wikidata (CC0) · [Label Architecture contemporaine remarquable](https://www.data.gouv.fr/datasets/liste-des-edifices-labellises-architecture-contemporaine-remarquable-acr) et [monuments historiques](https://www.data.gouv.fr/datasets/immeubles-proteges-au-titre-des-monuments-historiques-2), ministère de la Culture (Licence Ouverte 2.0) |
 | Photos | Wikimedia Commons, licence propre à chaque auteur / each author's own license |
 | Polices / Fonts | IBM Plex (SIL OFL 1.1) |
