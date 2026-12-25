@@ -7,22 +7,16 @@ const LABEL = '80b6ac20-41b1-400c-8860-af201ff7dcb6', MONUMENTS = '3a52af4a-f9da
 
 export const cle = (s) => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
-export function lireCsv(texte) { // séparateur |, valeurs entre guillemets
-  const lignes = [];
-  let ligne = [''], cite = false;
-  for (let i = 0; i < texte.length; i++) {
-    const c = texte[i];
-    if (cite) {
-      if (c !== '"') ligne[ligne.length - 1] += c;
-      else if (texte[i + 1] === '"') { ligne[ligne.length - 1] += c; i++; }
-      else cite = false;
-    } else if (c === '"') cite = true;
-    else if (c === '|') ligne.push('');
-    else if (c === '\n') { lignes.push(ligne); ligne = ['']; }
-    else if (c !== '\r') ligne[ligne.length - 1] += c;
+export function lireCsv(texte) { // séparateur |, valeurs entre guillemets ; par morceaux entiers, un caractère à la fois prenait 2 Go
+  const lignes = [], valeur = /(?:"([^"]*(?:""[^"]*)*)"|([^|\r\n]*))(\||\r?\n|$)/y;
+  let ligne = [];
+  while (valeur.lastIndex < texte.length) {
+    const m = valeur.exec(texte);
+    if (!m) throw new Error('Liste du ministère illisible');
+    ligne.push(m[1] === undefined ? m[2] : m[1].replaceAll('""', '"'));
+    if (m[3] !== '|') { lignes.push(ligne); ligne = []; }
   }
-  if (ligne.length > 1) lignes.push(ligne);
-  const [champs, ...corps] = lignes;
+  const [champs, ...corps] = lignes.filter((l) => l.length > 1);
   return corps.map((l) => Object.fromEntries(champs.map((k, i) => [k.replace('\ufeff', ''), (l[i] || '').trim()])));
 }
 
