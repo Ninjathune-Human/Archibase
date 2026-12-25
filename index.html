@@ -149,6 +149,9 @@
   #searchResults.show{display:block;}
   .result-note{padding:8px 10px; font-size:13px; color:var(--clair-2);}
   #searchResults .ligne{width:100%; margin:0;}
+  #searchResults .archi{min-height:44px; justify-content:space-between;}
+  .archi b{font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .archi small{flex-shrink:0; font-size:13px; color:var(--clair-2); font-variant-numeric:tabular-nums;}
 
   /* Empty state toast */
   #toast{
@@ -258,13 +261,16 @@
   #fTitre{flex:none; font-size:28px; font-weight:600; line-height:1.2; letter-spacing:-.01em; -webkit-line-clamp:3; line-clamp:3;}
   #fAuteur{flex:none; margin-top:8px; font-size:17px;}
   #fLieu{flex:none; color:var(--clair-2);}
-  #fTexte{flex:1 1 0; min-height:0; margin-top:8px; display:flex; flex-direction:column;}
-  #fLire{position:relative; flex:none; display:flex; align-items:flex-end; justify-content:space-between; gap:8px; width:100%; padding:0; border:0; border-radius:6px; background:none; color:inherit; font:inherit; line-height:20px; text-align:left; cursor:pointer;}
-  #fLire::before{content:''; position:absolute; inset:min(0px, (100% - 44px) / 2) 0;}
-  #fExtrait{-webkit-line-clamp:var(--lignes, 2); line-clamp:var(--lignes, 2);}
-  #fLire[aria-expanded="true"]{align-items:center; min-height:var(--cmd-h); font-weight:600;}
-  #fLecture{flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:var(--filet) transparent; line-height:1.55; overflow-wrap:break-word;}
-  #fLecture h2{margin:20px 0 6px; font-size:15px; font-weight:600; break-after:avoid;}
+  #fTexte{position:relative; flex:1 1 0; min-height:0; margin-top:8px; line-height:22px;}
+  #fLire{position:relative; display:flex; align-items:flex-start; justify-content:space-between; gap:8px; width:100%; padding:0; border:0; border-radius:6px; background:none; color:inherit; font:inherit; text-align:left; cursor:pointer;}
+  #fLire:active{scale:none !important;}
+  #fLire::before{content:''; position:absolute; inset:min(0px, (100% - 44px) / 2) -12px;}
+  #fLire .ico{margin-top:1px;}
+  #fExtrait{white-space:pre-line; -webkit-line-clamp:var(--lignes, 2); line-clamp:var(--lignes, 2);}
+  #fLire[aria-expanded="true"]{position:absolute; z-index:1; top:0; right:0; width:auto;} /* le chevron reste où il était */
+  #fLecture{height:100%; padding-right:28px; overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; scrollbar-width:none; overflow-wrap:break-word;}
+  #fLecture::-webkit-scrollbar{display:none;}
+  #fLecture h2{margin:16px 0 4px; font-size:15px; font-weight:600;}
   #fLecture p + p{margin-top:8px;}
   #fLecture small{display:block; font-size:13px; color:var(--clair-2);}
   #fLecture .source{margin:16px 0 8px; font-size:13px; color:var(--clair-2);}
@@ -287,6 +293,7 @@
   }
   #fMenu .rang{display:flex; align-items:center; width:100%; min-height:var(--cmd-h); padding:6px 10px; border:0; border-radius:10px; background:none; color:inherit; font:400 15px/1.35 'IBM Plex Sans', sans-serif; text-align:left; text-decoration:none; cursor:pointer;}
   @media (hover: hover) and (pointer: fine){ #fMenu .rang:hover{background:#2E2E2E;} }
+  @media (pointer: coarse){ body:has(#search:focus) #fiche{translate:0 100%; visibility:hidden; transition:translate 200ms var(--ease-out-strong), visibility 0s 200ms;} } /* le clavier prend la place : la fiche attend dessous */
   #fMenu .rang.is-disabled{color:var(--clair-2); cursor:default; background:none;}
 
   /* Photos, traits et années */
@@ -325,7 +332,6 @@
   [data-forme="haute"] #fAuteur{margin-top:4px; font-size:15px;}
   [data-forme="haute"] #fLieu{-webkit-line-clamp:1; line-clamp:1;}
   [data-forme="haute"] #fTexte{margin-right:calc(-24px - var(--cmd-h));}
-  [data-forme="haute"] #fLecture{columns:2; column-gap:32px;}
   [data-forme="haute"] #fActions{margin-right:calc(-24px - var(--cmd-h));}
   [data-forme="haute"] #fMenu{left:calc(16px + env(safe-area-inset-left, 0px));}
 
@@ -634,7 +640,7 @@
     <p id="fAuteur"></p>
     <p id="fLieu"></p>
     <div id="fTexte">
-      <button type="button" id="fLire" aria-expanded="false" aria-controls="fLecture" hidden><span id="fExtrait"></span><svg class="ico chevron" aria-hidden="true"><use href="#i-chevron"/></svg></button>
+      <button type="button" id="fLire" aria-expanded="false" aria-controls="fLecture" aria-label="Lire la suite" hidden><span id="fExtrait"></span><svg class="ico chevron" aria-hidden="true"><use href="#i-chevron"/></svg></button>
       <div id="fLecture" tabindex="0" hidden></div>
     </div>
     <div id="fActions">
@@ -1977,20 +1983,20 @@
         if(refIndex[j].includes(mot) && !base.releves.has(i) && clesAuteurs(refRows[j][2]).includes(cle)) l.push(oeuvreBase(i));
       }
     }
-    if(!l.some(x=> x.p.id === o.p.id)) l.push(o);
+    if(o && !l.some(x=> x.p.id === o.p.id)) l.push(o);
     return l.sort((a, b)=> (yearNum(a.p) || 9999) - (yearNum(b.p) || 9999) || (a.p.title || '').localeCompare(b.p.title || '', 'fr'));
   }
   function definirOeuvres(l){ fiche.oeuvres = l; fiche.choix = new Set(l.map(o=> o.kind === 'ref' ? o.i : o.p)); } // choix : projets, ou rangs dans la base
 
-  function openFiche(o){
+  function openFiche(o, cle){                                        // cle : l'architecte dont on veut la frise, sinon le plus présent dans le relevé
     if(ficheLocked()) return;
     if(placingNew) exitPlacingMode();
     const deja = fiche.oeuvres.findIndex(x=> x.p.id === o.p.id);
-    if(deja >= 0) return choisirOeuvre(deja);
+    if(deja >= 0 && (!cle || cle === fiche.cle)) return choisirOeuvre(deja);
     const ouverte = fiche.open;
     if(isPhone() && side.open){ fiche.retour = {tab: side.tab, h: side.h}; side.open = false; } // iPhone : la liste reviendra à la fermeture
     fiche.open = true;
-    fiche.cle = cleAuteur(o.p);
+    fiche.cle = cle || cleAuteur(o.p);
     definirOeuvres(oeuvresDe(o, fiche.cle));
     document.body.classList.add('avec-fiche'); ficheEl.classList.add('ouverte'); frise.inert = true;
     document.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'); // les sources de la carte se replient
@@ -2090,11 +2096,11 @@
     if(!notices.has(f)) notices.set(f, fetchJson(`data/notices/${f}.json`, {cache: 'no-cache'}, 8000).catch(()=>{ notices.delete(f); return {rows: []}; }));
     return (await notices.get(f)).rows.find(r=> r[0] === ref);
   }
+  const lireEcrits = ()=> ecrits = ecrits || fetchJson('data/textes.json', {cache: 'no-cache'}, 8000).catch(()=>{ ecrits = null; return {}; });
   async function lireTexte(p){
     const k = cleTexte(p), qs = wdIds(p).filter(q=> /^Q\d+$/.test(q)), ref = qs.map(q=> (extCache.get(q) || {}).merimee).find(Boolean);
     if(textes.has(k)) return;
-    ecrits = ecrits || fetchJson('data/textes.json', {cache: 'no-cache'}, 8000).catch(()=>{ ecrits = null; return {}; });
-    const [ecrit, notice] = await Promise.all([ecrits.then(t=> qs.map(q=> t[q]).find(Boolean)), ref && lireNotice(ref)]);
+    const [ecrit, notice] = await Promise.all([lireEcrits().then(t=> qs.map(q=> t[q]).find(Boolean)), ref && lireNotice(ref)]);
     const ministere = notice && {adresse: notice[1].split(/ ; |;/)[0].trim(), projet: notice[2], architecture: notice[3], source: 'Ministère de la Culture, licence ouverte', url: EXT.merimee[1](ref)};
     const t = ecrit ? {projet: ecrit[0], architecture: ecrit[1], source: 'Texte rédigé avec Claude'} : ministere && ministere.architecture ? ministere : await lireWikipedia(qs, ministere) || ministere || {};
     textes.set(k, {...t, adresse: ministere && ministere.adresse});
@@ -2121,27 +2127,37 @@
       fLieu.textContent = x.filter(Boolean).join(', '); fLieu.hidden = !fLieu.textContent;
       if(fLieu.scrollHeight <= fLieu.clientHeight + 2) break;
     }
-    const mien = [p.notes && [p.notes], ...(p.comments || []).map(c=> [c.text, c.date])].filter(Boolean), parties = [['Notes', mien], ['Le projet', t.projet], ['Architecture', t.architecture]].filter(([, x])=> x && x.length);
+    const mien = [p.notes && [p.notes], ...(p.comments || []).map(c=> [c.text, c.date])].filter(Boolean), parties = [['Notes', mien], ['Projet', t.projet], ['Architecture', t.architecture]].filter(([, x])=> x && x.length);
     const paragraphes = (x)=> (Array.isArray(x) ? x : x.split(/\n+/).map(y=> [y])).map(([y, date])=> `<p>${escapeHtml(y)}${date ? `<small>${escapeHtml(date)}</small>` : ''}</p>`).join('');
-    fLecture.innerHTML = parties.map(([nom, x], i)=> (i ? `<h2>${nom}</h2>` : '') + (x === mien ? paragraphes(x) : `<div lang="${t.langue || 'fr'}">${paragraphes(x)}</div>`)).join('')
+    fLecture.innerHTML = parties.map(([nom, x])=> (nom === 'Architecture' ? `<h2>${nom}</h2>` : '') + (x === mien ? paragraphes(x) : `<div lang="${t.langue || 'fr'}">${paragraphes(x)}</div>`)).join('')
       + (t.source ? `<p class="source">${t.url ? `<a href="${escapeHtml(t.url)}" target="_blank" rel="noopener">${t.source}</a>` : t.source}</p>` : '');
+    if(fiche.lue && !parties.length && pret) fLecture.innerHTML = '<p>Pas encore de texte.</p>';
     fLecture.hidden = !fiche.lue; fLecture.scrollTop = 0;
-    fExtrait.textContent = fiche.lue ? parties.length ? parties[0][0] : pret ? 'Pas encore de texte' : '' : [mien[0] && mien[0][0], t.projet || t.architecture].filter(Boolean).join(' ').replace(/\s+/g, ' ');
-    fExtrait.lang = fiche.lue || mien.length ? 'fr' : t.langue || 'fr';
-    fLire.hidden = !fiche.lue && !parties.length; fLire.setAttribute('aria-expanded', String(fiche.lue)); fLire.title = fiche.lue ? 'Réduire' : 'Lire la suite';
-    fTexte.style.setProperty('--lignes', Math.max(1, Math.floor(fTexte.clientHeight / 20)));
+    fExtrait.textContent = [...mien.map(x=> x[0]), t.projet || t.architecture].filter(Boolean).join('\n').replace(/\n+/g, '\n'); // les mêmes lignes que le texte déplié
+    fExtrait.lang = mien.length ? 'fr' : t.langue || 'fr'; fExtrait.hidden = fiche.lue;
+    fLire.hidden = !fiche.lue && !parties.length; fLire.setAttribute('aria-expanded', String(fiche.lue)); fLire.title = fiche.lue ? 'Réduire' : 'Lire la suite'; fLire.setAttribute('aria-label', fLire.title);
+    fTexte.style.setProperty('--lignes', Math.max(1, Math.floor(fTexte.clientHeight / 22)));
   }
-  // Lire ou réduire : la fiche monte jusqu'à la barre, ses commandes restent en place
+  // Lire ou réduire : tout glisse ensemble de sa place à la nouvelle ; les commandes, elles, ne bougent pas
+  const glissants = ['fTitre', 'fAuteur', 'fLieu', 'fTexte', 'fLiens', 'fAxe', 'ficheClose'].map(id=> document.getElementById(id));
   function plier(){ fiche.lue = !fiche.lue; fermerMenu(); mesurerFiche(); places = []; choisirOeuvre(fiche.sel, 'suit'); }
-  function finirDepli(){ if(depli){ const {rideau, apres} = depli; depli = null; if(apres) apres(); rideau.cancel(); } }
+  function finirDepli(){ if(depli){ const {jeux, apres} = depli; depli = null; if(apres) apres(); jeux.forEach(j=> j.cancel()); } }
   function lireFiche(){                                              // un toucher pendant le mouvement le termine et repart dans l'autre sens
     finirDepli();
-    const lue = fiche.lue, avant = ficheEl.offsetHeight;
-    if(!lue || reduceMotion.matches) plier();
-    if(reduceMotion.matches) return;
-    const plis = [lue ? avant - marges.bottom : ficheEl.offsetHeight - avant, 0].map(h=> ({clipPath: `inset(${h}px 0 0 0)`}));
-    const rideau = ficheEl.animate(lue ? plis.reverse() : plis, {duration: 320, easing: 'cubic-bezier(.23, 1, .32, 1)', fill: 'forwards'});
-    depli = {rideau, apres: lue && plier}; rideau.onfinish = finirDepli;
+    if(reduceMotion.matches) return plier();
+    const ou = ()=> ({haut: ficheEl.getBoundingClientRect().top, vue: vues[fiche.sel].getBoundingClientRect(), l: glissants.map(e=> e.getBoundingClientRect())});
+    const lue = fiche.lue, y = fLecture.scrollTop;
+    let a = ou(); plier(); let b = ou();
+    if(lue){ plier(); fLecture.scrollTop = y; [a, b] = [b, a]; }     // réduire : le même chemin à l'envers. a : repliée, b : dépliée
+    const jeu = (e, de, vers)=> e.animate(lue ? [vers, de] : [de, vers], {duration: 340, easing: 'cubic-bezier(.23, 1, .32, 1)', fill: 'both'});
+    const jeux = [jeu(ficheEl, {clipPath: `inset(${a.haut - b.haut}px 0 0 0)`}, {clipPath: 'inset(0 0 0 0)'})];
+    vuesEl.style.transformOrigin = `${b.vue.left + b.vue.width / 2 - vuesEl.getBoundingClientRect().left}px 100%`;
+    jeux.push(jeu(vuesEl, {transform: `translate(${a.vue.left + a.vue.width / 2 - b.vue.left - b.vue.width / 2}px, ${a.vue.bottom - b.vue.bottom}px) scale(${a.vue.height / b.vue.height})`}, {transform: 'none'}));
+    glissants.forEach((e, i)=>{
+      const texte = e === fTexte, bas = texte ? b.l[i].height - a.l[i].height : 0;
+      jeux.push(jeu(e, {transform: `translateY(${a.l[i].top - b.l[i].top}px)`, ...(texte && {clipPath: `inset(-12px -12px ${bas}px -12px)`})}, {transform: 'none', ...(texte && {clipPath: 'inset(-12px -12px 0 -12px)'})}));
+    });
+    depli = {jeux, apres: lue && plier}; jeux[0].onfinish = finirDepli;
   }
   fLire.onclick = lireFiche;
 
@@ -2211,12 +2227,17 @@
   const PETITE = .375, ECART = 8;                                    // échelle et écart des petites photos
   let hVue = 176, vues = [], places = [], animF = 0, axe = null, poseT = 0, prevu = -1;
   const enCarrousel = ()=> ficheEl.dataset.forme === 'carrousel';
+  // Au doigt, le clavier réduit la fenêtre : la fiche garde la forme qu'elle avait, au lieu de changer de mise en page
+  const ecran = {l: innerWidth, h: innerHeight}; let finSaisie = -1e4;
+  const saisit = ()=> matchMedia('(pointer: coarse)').matches && (performance.now() - finSaisie < 700 || !!document.activeElement && document.activeElement.matches('input, textarea'));
+  addEventListener('focusout', ()=>{ finSaisie = performance.now(); });
   function mesurerFiche(){
-    const l = ficheEl.clientWidth, h = innerHeight;
-    const forme = isPhone() ? 'carrousel' : h < 560 ? 'basse' : l < 760 || (l < 1000 && h > innerWidth) ? 'haute' : 'large';
+    if(innerWidth !== ecran.l || innerHeight > ecran.h || !saisit()) Object.assign(ecran, {l: innerWidth, h: innerHeight});
+    const l = ficheEl.clientWidth, h = ecran.h;
+    const forme = isPhone() ? 'carrousel' : h < 560 ? 'basse' : l < 760 || (l < 1000 && h > ecran.l) ? 'haute' : 'large';
     hVue = forme === 'carrousel' ? Math.round(borne(h * .225, 112, 190)) : forme === 'basse' ? 76 : 176;
     ficheEl.dataset.forme = forme; ficheEl.classList.toggle('lue', fiche.lue);
-    const poser = (nom, v)=> document.documentElement.style.setProperty(nom, v), pliee = hVue + {carrousel: h < 700 ? 232 : 252, haute: h < 900 ? 306 : 360, basse: 144, large: 144}[forme] + 'px';
+    const poser = (nom, v)=> document.documentElement.style.setProperty(nom, v), pliee = hVue + {carrousel: h < 700 ? 236 : 256, haute: h < 900 ? 306 : 360, basse: 144, large: 144}[forme] + 'px';
     if(fiche.lue && forme !== 'carrousel') hVue = Math.round(borne(h - 100 - (forme === 'haute' ? 640 : 144), hVue, vuesEl.clientWidth / 1.9)); // dépliée : la photo grandit avec la fiche
     poser('--vue-h', hVue + 'px'); poser('--pliee', pliee);
     poser('--fiche', fiche.lue ? 'calc(100dvh - 68px - env(safe-area-inset-top, 0px) - var(--bas))' : pliee);
@@ -2602,9 +2623,10 @@
     }
     return {matched, score};
   }
-  // État de la recherche en cours : mots cherchés et nombre minimal de mots à trouver par fiche
+  // État de la recherche en cours : mots cherchés et nombre minimal de mots à trouver par fiche ; cle : l'architecte choisi, dont on ne garde que les œuvres
   let searchState = null;
-  function matchesSearch(p){ return !searchState || scoreProject(searchState.tokens, p).matched >= searchState.minMatched; }
+  const noter = ({tokens, cle}, p)=> cle ? {matched: clesAuteurs(p.architect).includes(cle) ? tokens.length : 0, score: 0} : scoreProject(tokens, p);
+  function matchesSearch(p){ return !searchState || noter(searchState, p).matched >= searchState.minMatched; }
 
   // ---- Search ----
   const searchInput = document.getElementById('search');
@@ -2613,8 +2635,8 @@
   const searchClear = document.getElementById('searchClear');
 
   // Résultats : les projets trouvés, puis les bâtiments de la base de référence (base : null tant que l'ouvrier n'a pas répondu)
-  let trouves = {hits: [], approx: false, base: [], ferme: true, valider: false};
-  function runSearch(q){
+  let trouves = {hits: [], approx: false, base: [], architectes: [], enBase: 0, ferme: true, valider: false};
+  function runSearch(q, cle){
     q = q.trim().toLowerCase();
     searchClear.classList.toggle('show', searchInput.value.length > 0);
     searchQueryFilter = q;
@@ -2622,18 +2644,18 @@
     let hits = [], approx = false;
     if(q){
       const tokens = searchTokens(q);
-      const scored = projects.concat(publishedExtra()).filter(p=> !p.seed).map(p=> ({p, ...scoreProject(tokens, p)}));
+      const scored = projects.concat(publishedExtra()).filter(p=> !p.seed).map(p=> ({p, ...noter({tokens, cle}, p)}));
       const best = scored.reduce((m, x)=> Math.max(m, x.matched), 0);
       const minMatched = best === tokens.length ? tokens.length : Math.max(1, Math.ceil(tokens.length / 2));
       approx = best < tokens.length;
-      searchState = {tokens, minMatched};
+      searchState = {tokens, minMatched, cle};
       hits = scored.filter(x=> x.matched >= minMatched)
         .sort((a, b)=> b.matched - a.matched || b.score - a.score || (a.p.title || '').localeCompare(b.p.title || '', 'fr'))
         .map(x=> x.p);
     }else{
       searchState = null;
     }
-    trouves = {hits, approx, base: q && refVisible && base.n ? null : [], ferme: !q, valider: false};
+    trouves = {hits, approx, base: q && refVisible && base.n ? null : [], architectes: q && refVisible ? trouves.architectes : [], enBase: 0, ferme: !q, valider: false}; // d'une lettre à l'autre, les architectes déjà reçus servent en attendant la base
     updateFilterIndicator();
     writeHash();
     rebuildMarkers();
@@ -2641,8 +2663,10 @@
     afficherResultats();
   }
   // Réponse de la base : une réponse exacte l'emporte sur des projets seulement approchants
-  function completerResultats(rangs){
+  function completerResultats(rangs, architectes){
     if(!searchState) return;
+    trouves.architectes = architectes;
+    trouves.enBase = base.filtre.reduce((n, v, i)=> n + (v && !base.releves.has(i) ? 1 : 0), 0);
     trouves.base = rangs.filter(i=> !base.releves.has(i)).slice(0, 6).map(oeuvreBase);
     if(trouves.approx && trouves.base.length){
       trouves.hits = []; trouves.approx = false;
@@ -2652,20 +2676,44 @@
     afficherResultats();
     if(trouves.valider) validerRecherche();
   }
+  // Architectes dont le nom répond à tous les mots : ceux de la base, complétés par ceux du relevé
+  function architectesTrouves(){
+    if(!trouves.architectes) return [];                              // un mot courant : « villa » cherche des villas, pas Knut Villa
+    const noteDe = (nom)=>{ const w = searchTokens(nom); return Math.min(...searchState.tokens.map(q=> tokenScore(q, w))); };
+    const M = new Map(trouves.architectes.map(a=> [a.cle, {...a, note: noteDe(a.nom)}]).filter(([, a])=> a.note));
+    siens.forEach(({p})=> auteursDe(p.architect || '').forEach(nom=>{
+      const note = noteDe(nom), cle = note ? clesAuteurs(nom)[0] : '', a = M.get(cle);
+      if(!cle) return;
+      if(!a) M.set(cle, {nom, cle, note, n: 1});
+      else if(!a.base || !wdIds(p).some(q=> base.deQid.has(q))) a.n++;
+    }));
+    const l = [...M.values()], max = Math.max(...l.map(a=> a.note));
+    return l.filter(a=> a.note === max && (max > 1 || trouves.base)).sort((a, b)=> b.n - a.n).slice(0, 4);
+  }
+  // Un architecte : sa frise s'ouvre et la carte montre toutes ses œuvres
+  async function montrerArchitecte({nom, cle}){
+    searchInput.value = nom.replace(/ \(.*\)$/, ''); runSearch(searchInput.value, cle); fermerResultats();
+    const l = oeuvresDe(null, cle), textesEcrits = await lireEcrits(), photo = l.filter(o=> photosDe(o.p).length);
+    if(!l.length || ficheLocked()) return;
+    openFiche(l.find(o=> wdIds(o.p).some(q=> textesEcrits[q])) || photo.find(o=> o.kind !== 'ref') || photo[0] || l[0], cle);
+    fitPoints(l.map(({p})=> [p.lat, p.lng]), .15, 14);
+  }
   function afficherResultats(){
-    const {hits, approx, base: autres, ferme} = trouves, n = hits.length;
-    searchCount.textContent = !searchState ? '' : n ? `${approx ? '≈ ' : ''}${n} résultat${n > 1 ? 's' : ''}` : autres && !autres.length ? 'aucun résultat' : '';
+    const {hits, approx, base: autres, enBase, ferme} = trouves, n = hits.length, total = n + enBase;
+    if(!searchState || autres) searchCount.textContent = !searchState ? '' : total ? (approx ? '≈ ' : '') + nb(total, 'bâtiment') : 'aucun résultat'; // tout ce que la carte montre
     if(ferme || (!n && !autres)){ searchResults.classList.remove('show'); return; }
     const rang = (o, k)=> `
       <button type="button" class="ligne" data-k="${k}">
         <img class="vignette" src="${escapeHtml(thumbUrl(o.p.image))}" alt="" onerror="this.outerHTML='<span class=&quot;vignette vide&quot;></span>'" />
         <span class="textes"><b>${escapeHtml(majuscule(o.p.title))}</b><small>${escapeHtml([o.p.architect, o.kind === 'ref' ? o.p.year : o.p.city].filter(Boolean).join(', '))}</small></span>
       </button>`;
-    const l = [...hits.map(p=> ({p})), ...(autres || [])];
-    searchResults.innerHTML = l.length ? (approx ? '<div class="result-note">Résultats approchants</div>' : '') + l.map((o, k)=> (k === n ? '<div class="result-note">Base de référence</div>' : '') + rang(o, k)).join('')
-      : '<div class="result-note">Aucun bâtiment ne correspond.</div>';
+    const l = [...hits.map(p=> ({p})), ...(autres || [])], qui = architectesTrouves(), titre = (t)=> `<div class="result-note">${t}</div>`;
+    searchResults.innerHTML = (qui.length ? titre(qui.length > 1 ? 'Architectes' : 'Architecte') : '')
+      + qui.map(({nom, n, base: su}, k)=> `<button type="button" class="ligne archi" data-a="${k}"><b>${escapeHtml(nom)}</b><small>${autres || su ? nb(n, 'bâtiment') : ''}</small></button>`).join('')
+      + l.map((o, k)=> (k === n && n ? titre('Base de référence') : !k ? titre(approx ? 'Bâtiments approchants' : 'Bâtiments') : '') + rang(o, k)).join('')
+      + (l.length || qui.length ? '' : titre('Aucun bâtiment ne correspond.'));
     searchResults.classList.add('show');
-    searchResults.querySelectorAll('.ligne').forEach(el=>{ el.onclick = ()=>{ fermerResultats(); montrerResultat(l[+el.dataset.k]); }; });
+    searchResults.querySelectorAll('.ligne').forEach(el=>{ el.onclick = ()=>{ searchInput.blur(); fermerResultats(); el.dataset.a ? montrerArchitecte(qui[+el.dataset.a]) : montrerResultat(l[+el.dataset.k]); }; });
   }
   function fermerResultats(){ trouves.ferme = true; searchResults.classList.remove('show'); }
   function montrerResultat({p, kind, i}){
@@ -2679,7 +2727,7 @@
     if(trouves.valider) return;
     const miens = projects.concat(publishedExtra()).filter(p=> !p.seed && isProjectVisible(p)).map(p=> ({p})), l = [...miens, ...trouves.base];
     if(l.length === 1) montrerResultat(l[0]);
-    else if(l.length) fitPoints((miens.length ? miens : l).map(({p})=> [p.lat, p.lng]), 0.15, 14);
+    else if(l.length){ dropFiche(); updateSheetPadding(); fitPoints((miens.length ? miens : l).map(({p})=> [p.lat, p.lng]), 0.15, 14); } // la fiche ouverte n'est plus le sujet
   }
 
   searchInput.addEventListener('input', ()=> runSearch(searchInput.value));
@@ -2704,7 +2752,7 @@
     }
   });
   // Revenir dans le champ rouvre la liste des résultats
-  searchInput.addEventListener('focus', ()=>{ if(searchInput.value.trim()) runSearch(searchInput.value); });
+  searchInput.addEventListener('focus', ()=>{ preparerMots(); if(searchInput.value.trim()) runSearch(searchInput.value); });
   document.addEventListener('click', (e)=>{
     if(!searchResults.contains(e.target) && e.target!==searchInput && e.target!==searchClear) fermerResultats();
   });
@@ -3112,18 +3160,36 @@
   }
 
   // Ouvrier : répartit la base sur la trame et y cherche les mots saisis, sans bloquer la carte
-  function ouvrierBase(caseDe, searchTokens, tokenScore){
-    let mots = null;
+  function ouvrierBase(caseDe, searchTokens, tokenScore, auteursDe, clesAuteurs){
+    let mots = null, cles = null, architectes = [];
     onmessage = ({data: m})=>{
-      if(m.t === 'mots') mots = m.textes.map(searchTokens);
+      if(m.t === 'mots'){
+        mots = m.textes.map(searchTokens); cles = m.auteurs.map(clesAuteurs);
+        const A = new Map();
+        m.auteurs.forEach(t=> auteursDe(t).forEach(nom=>{
+          const cle = clesAuteurs(nom)[0], a = A.get(cle);
+          if(!a){ if(cle) A.set(cle, {nom, cle, n: 1}); }
+          else{ a.n++; if(nom.length < a.nom.length) a.nom = nom; } // « Dominique Perrault » plutôt que « Dominique Perrault Architecture »
+        }));
+        architectes = [...A.values()].map(a=> ({...a, mots: searchTokens(a.nom)}));
+      }
       else if(m.t === 'filtre'){
-        const filtre = new Uint8Array(mots.length), notes = [];
+        const filtre = new Uint8Array(mots.length), notes = [], parNiveau = [0, 0, 0, 0]; // bâtiments selon leur mot le moins bien reconnu
         mots.forEach((w, i)=>{
-          let note = -w.length / 100;                                 // à égalité, le nom le plus court
-          for(const q of m.q){ const v = tokenScore(q, w); if(!v) return; note += v; }
-          filtre[i] = 1; notes.push([i, note]);
+          if(m.cle && !cles[i].includes(m.cle)) return;
+          let note = -w.length / 100, niveau = 3;                     // à égalité, le nom le plus court
+          for(const q of m.q){ const v = tokenScore(q, w); if(!v && !m.cle) return; note += v; niveau = Math.min(niveau, v); }
+          parNiveau[niveau]++; filtre[i] = 1; notes.push([i, note]);
         });
-        postMessage({t: 'filtre', n: m.n, filtre, tete: notes.sort((a, b)=> b[1] - a[1]).slice(0, 40).map(x=> x[0])});
+        let max = 1, qui = [];                                        // les noms qui répondent le mieux à tous les mots
+        architectes.forEach(({nom, cle, n, mots: w})=>{
+          const note = Math.min(...m.q.map(q=> tokenScore(q, w)));
+          if(note > max){ max = note; qui = []; }
+          if(note === max) qui.push({nom, cle, n, base: true});
+        });
+        const signes = qui.reduce((n, a)=> n + a.n, 0), mieux = parNiveau[3] * (max < 3) + parNiveau[2] * (max < 2);
+        const courant = mieux > signes || (mieux + parNiveau[max]) * .05 > signes; // le mot désigne surtout des bâtiments
+        postMessage({t: 'filtre', n: m.n, filtre, architectes: courant ? null : qui.sort((a, b)=> b.n - a.n).slice(0, 40), tete: notes.sort((a, b)=> b[1] - a[1]).slice(0, 40).map(x=> x[0])});
       }
       else{
         const n = m.xy.length / 2; let avant = null;
@@ -3159,10 +3225,10 @@
       if(!r[3] && i < base.sansDate) base.sansDate = i;
     });
     majBase();
-    const source = `const HT = ${HT}, SEARCH_STOP = new Set(${JSON.stringify([...SEARCH_STOP])}), sNorm = ${sNorm}; ${caseDe} ${searchTokens} ${withinDistance} ${tokenScore} (${ouvrierBase})(caseDe, searchTokens, tokenScore)`;
+    const source = `const HT = ${HT}, SEARCH_STOP = new Set(${JSON.stringify([...SEARCH_STOP])}), sNorm = ${sNorm}; ${caseDe} ${searchTokens} ${withinDistance} ${tokenScore} const SUFFIXE_AGENCE = ${SUFFIXE_AGENCE}, cacheAuteurs = new Map(); ${auteursDe} ${clesAuteurs} (${ouvrierBase})(caseDe, searchTokens, tokenScore, auteursDe, clesAuteurs)`;
     ouvrier = new Worker(URL.createObjectURL(new Blob([source], {type: 'text/javascript'})));
     ouvrier.onmessage = ({data: m})=>{
-      if(m.t === 'filtre'){ if(m.n === rechercheN){ base.filtre = m.filtre; majBase(); redessiner(); completerResultats(m.tete); } return; }
+      if(m.t === 'filtre'){ if(m.n === rechercheN){ base.filtre = m.filtre; majBase(); redessiner(); completerResultats(m.tete, m.architectes); } return; }
       const k = map ? cran().k : 0, deja = aLaBase(k);
       base.trames.set(m.l, m);
       if(!deja && aLaBase(k)){ naissance = performance.now(); redessiner(); }
@@ -3172,12 +3238,16 @@
     rebuildReferenceLayer();
     actualiserFiche();                                               // les œuvres de la base complètent une fiche déjà ouverte
   }
+  function preparerMots(){
+    if(motsEnvoyes || !base.n) return;
+    motsEnvoyes = true; ouvrier.postMessage({t: 'mots', textes: Array.from(base.ordre, o=> refRows[o][1] + ' ' + refRows[o][2]), auteurs: Array.from(base.ordre, o=> refRows[o][2])});
+  }
   function rebuildReferenceLayer(){
     if(!base.n) return;
     rechercheN++;
     if(searchState && refVisible){                                   // même recherche tolérante que le relevé
-      if(!motsEnvoyes){ motsEnvoyes = true; ouvrier.postMessage({t: 'mots', textes: Array.from(base.ordre, o=> refRows[o][1] + ' ' + refRows[o][2])}); }
-      ouvrier.postMessage({t: 'filtre', n: rechercheN, q: searchState.tokens});
+      preparerMots();
+      ouvrier.postMessage({t: 'filtre', n: rechercheN, q: searchState.tokens, cle: searchState.cle});
       return;
     }
     base.filtre = null; majBase(); redessiner();

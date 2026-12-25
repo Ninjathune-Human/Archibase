@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.27.0
+### Ajouté
+- Recherche : une section « Architectes » précède les bâtiments, avec le nombre d'œuvres de chacun, relevé et base de référence réunis. Toucher un architecte ouvre sa frise et montre toutes ses œuvres, et elles seules, sur la carte. Un mot courant (villa, église, tour) ne propose que des bâtiments.
+
+### Changé
+- Recherche : le nombre affiché compte tous les bâtiments trouvés sur la carte, et plus seulement ceux du relevé.
+- Entrée ferme la fiche ouverte, sans rapport avec la recherche, avant de cadrer les résultats.
+- Au doigt, la fiche s'efface pendant la saisie et garde sa forme quand le clavier réduit l'écran.
+
+### Corrigé
+- Fiche : sur tablette, un texte long débordait hors de l'écran à droite. Il tient en une colonne et défile.
+- Fiche : le titre et le texte sautaient au dépliage. Photo, frise, titre et texte glissent ensemble, le texte garde ses lignes et le chevron sa place.
+- Base de référence : deux bâtiments désignés par erreur comme architectes.
+
 ## 1.26.0
 ### Ajouté
 - Fiche : l'adresse et le pays sous l'architecte.
