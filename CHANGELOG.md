@@ -2,7 +2,7 @@
 
 ## 1.32.0
 ### Ajouté
-- Fiche, menu « Plus » : le relevé HABS du bâtiment à la Bibliothèque du Congrès (États-Unis, libre de droits), pour 566 bâtiments, dont 170 avec des plans.
+- Fiche, menu « Plus » : le relevé HABS du bâtiment à la Bibliothèque du Congrès (États-Unis, libre de droits), pour 756 bâtiments, dont 248 avec des plans.
 
 ## 1.31.0
 ### Ajouté
