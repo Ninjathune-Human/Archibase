@@ -12,7 +12,7 @@
 import { writeFile, readFile, mkdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { architectesDe, cle, lireMinistere, trouverVoisin } from './ministere.mjs';
+import { architectesDe, batisseurs, cle, lireMinistere, trouverVoisin } from './ministere.mjs';
 import { DOUBLES } from './doubles.mjs';
 
 const ENDPOINT = 'https://query.wikidata.org/sparql';
@@ -137,7 +137,6 @@ async function parLots(ids, avecArchitecte, faire) {
 // d'un état antérieur (la gare de Brest de 1865, celle d'Urbain Cassan est de 1932). « Kléber » seul ne dit pas une station de métro.
 function preciser(r, e) {
   r[9] = e.ref;
-  r[2] = reunirNoms(r[2], e.architectes);
   if (r[3] < 1890) r[3] = e.annee;
   if (e.titre.startsWith('Métropolitain')) r[1] = e.titre;
 }
@@ -164,7 +163,14 @@ async function ajouterMinistere(rows, edifices) {
     // Les fiches du label ont été créées en série, parfois à côté d'une fiche existante ; celles des monuments historiques l'ont été une à une.
     const chercher = e.pt && (!ids.length || e.ref.startsWith('ACR'));
     const present = ids.map((q) => parId.get(q)).find(Boolean) || (chercher && trouverVoisin(rows, e));
-    if (present) { preciser(present, e); deja++; } else if (ids.length && e.architectes) absents.set('Q' + ids[0], e);
+    if (present) {
+      present[2] = reunirNoms(present[2], batisseurs(e, !!present[2])); // un nom de plus demande une preuve
+      preciser(present, e);
+      deja++;
+    } else if (ids.length && e.architectes) {
+      e.architectes = batisseurs(e, false);
+      absents.set('Q' + ids[0], e);
+    }
   }
   for (const [ref, id] of fiches) { const r = parId.get(id); if (r && !r[9]) r[9] = ref; } // monuments d'avant le 20e siècle, déjà dans la base
 

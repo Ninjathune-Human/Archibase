@@ -1,12 +1,17 @@
 # Changelog
 
+## 1.24.1
+### Corrigé
+- Les architectes qui ont restauré un monument ne passent plus pour ses auteurs (villa Savoye, villa Cavrois, halle Tony-Garnier) : un nom du ministère ne s'ajoute que si l'historique de la notice l'associe à la construction.
+- Noms à particule remis dans l'ordre (Jean de Mailly, Paul de Rutté).
+
 ## 1.24.0
 ### Ajouté
 - Base de référence : 670 monuments historiques du 20e siècle dont l'architecte est nommé (Guimard, Le Corbusier, Perret, Sauvage). La notice du ministère de la Culture s'ouvre depuis « Plus » pour 4 813 bâtiments.
 
 ### Changé
 - Un bâtiment n'a plus qu'un point : quand il a deux fiches Wikidata, leurs informations sont réunies (54 cas relus, dont Valley, la Cité radieuse, la maison Dick et la Fondation Jérôme-Seydoux-Pathé). L'import le reconnaît aussi.
-- 217 bâtiments déjà présents gagnent les architectes que seul le ministère nomme, 358 leur année. Trente dates d'un état antérieur sont corrigées (gare de Brest : 1932, et non 1865).
+- Des bâtiments déjà présents gagnent les architectes que seul le ministère nomme, et 358 leur année. Trente dates d'un état antérieur sont corrigées (gare de Brest : 1932, et non 1865).
 
 ### Corrigé
 - 587 bâtiments d'auteur inconnu affichaient une adresse web à la place de l'architecte.

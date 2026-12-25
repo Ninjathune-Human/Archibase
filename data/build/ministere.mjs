@@ -35,7 +35,7 @@ async function lire(ressource, userAgent, [ref, titre, position]) {
     const pt = /^(-?[\d.]+),\s*(-?[\d.]+)$/.exec(e[position]);
     return {
       ref: e[ref], titre: e[titre], auteurs: e.Auteur_de_l_edifice, annee: anneeDes(e.Datation_de_l_edifice),
-      siecles: e.Siecle_de_la_campagne_principale_de_construction, pt: pt && [Number(pt[1]), Number(pt[2])],
+      siecles: e.Siecle_de_la_campagne_principale_de_construction, historique: e.Historique || e.Description_historique || '', pt: pt && [Number(pt[1]), Number(pt[2])],
     };
   });
 }
@@ -67,13 +67,28 @@ export function architectesDe(texte, connus, prenoms) {
     let nom = mots;                                                       // agence, nom seul, ou « Prénom Nom »
     if (/archi+tecte/i.test(m[2] || m[3]) && !(prenoms.has(cle(mots[0])) && !prenoms.has(cle(dernier)))) {
 // « Nom Prénom », l'usage du ministère ; « Expert Roger Henri » : deux prénoms, « Le Couteur Jean » : deux mots de nom
-      nom = PARTICULE.test(dernier) || mots.slice(1).every((m) => prenoms.has(cle(m))) ? [...mots.slice(1), mots[0]] : [dernier, ...mots.slice(0, -1)];
+      nom = PARTICULE.test(dernier) || mots.slice(1).every((m) => prenoms.has(cle(m)) && !PARTICULE.test(m)) ? [...mots.slice(1), mots[0]] : [dernier, ...mots.slice(0, -1)];
       if (nom.length > 2 && PARTICULE.test(nom[nom.length - 1])) nom = [...nom.slice(0, -2), nom[nom.length - 1].toLowerCase(), nom[nom.length - 2]];
     }
     const ordres = mots.map((_, k) => [...mots.slice(k), ...mots.slice(0, k)]);
     return [nom, ...ordres].map((o) => connus.get(cle(o.join(' ')))).find(Boolean) || nom.join(' ').replace(/\p{Lu}{2,}/gu, (m) => m[0] + m.slice(1).toLowerCase()); // PAYRET-DORTAIL
   });
   return [...new Set(noms.filter((n) => /\p{L}/u.test(n)))].join(', ');
+}
+
+// Une notice nomme aussi qui est intervenu plus tard. Son historique les distingue : si certains est vrai et qu'il cite des
+// architectes, seuls ceux-là sont gardés. D'un monument historique, il écarte en plus les restaurateurs (Pierre Barbe, villa Cavrois) ;
+// pas d'un édifice labellisé, où la transformation est souvent l'œuvre distinguée (Andrea Bruno, château de Lichtenberg).
+export function batisseurs({ ref, architectes, historique }, certains) {
+  const h = ` ${cle(historique)} `, liste = architectes.split(', ');
+  const role = (nom) => {
+    const mots = cle(nom).split(' '), famille = ` ${mots.findLast((m) => m.length > 3) || mots.at(-1)} `, avant = [];
+    for (let i = h.indexOf(famille); i >= 0; i = h.indexOf(famille, i + 1)) avant.push(h.slice(Math.max(0, i - 90), i));
+    if (!avant.length) return 'absent';
+    return ref.startsWith('PA') && avant.every((t) => /restaur(?!ant)|rehabilit|renov|transform/.test(t)) ? 'restaurateur' : 'auteur';
+  };
+  const cites = liste.filter((nom) => role(nom) === 'auteur'), autres = liste.filter((nom) => role(nom) !== 'restaurateur');
+  return (certains && cites.length ? cites : autres.length ? autres : liste).join(', ');
 }
 
 // Même bâtiment sous un autre identifiant : architecte commun, à moins de 120 m, avec un mot propre en commun dans le nom
