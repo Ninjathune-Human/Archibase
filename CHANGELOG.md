@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.31.0
+### Ajouté
+- Fiche, menu « Plus » : liens vers les archives, trois au plus. D'abord la page du bâtiment à la Fondation Le Corbusier, Renzo Piano ou Alvar Aalto, et l'œuvre du MoMA qui le représente (303 bâtiments, dont 145 du relevé). Puis les fonds et les musées qui conservent l'œuvre de l'architecte : Nieuwe Instituut, Cité de l'architecture, Archives nationales, CCA, MoMA, Art Institute, FranceArchives, DigitaltMuseum et une vingtaine d'autres (5 063 architectes). Données dans `data/fonds.json`.
+
+### Corrigé
+- Menu « Plus » sur téléphone : « Partager » et « Modifier » restent visibles quand des liens arrivent après l'ouverture.
+
 ## 1.30.0
 ### Corrigé
 - Les 481 textes de la 1.29.0 qui n'avaient pas été relus sont vérifiés contre leur source : 89 sont corrigés.

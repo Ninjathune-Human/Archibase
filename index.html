@@ -1980,6 +1980,14 @@
     d.rows.forEach(r=>{ const k = clesAuteurs(r[0])[0], v = m.get(k); if(!v || (r[3] && !v[3])) m.set(k, r); }); // une personne et son agence : celle que le Getty connaît
     return m;
   }).catch(()=>{ annuaire = null; return new Map(); });
+  // Archives : la page du bâtiment dans une fondation ou au MoMA, puis les fonds et musées qui conservent l'œuvre de l'architecte. Un lien par site, trois au plus
+  let fonds = null;
+  const lireFonds = ()=> fonds = fonds || fetchJson('data/fonds.json', {cache: 'no-cache'}, 15000).then(({sources, batiments, architectes})=>{
+    const parCle = new Map(), site = ([s])=> sources[s][1].split('/')[2];
+    Object.entries(architectes).forEach(([nom, l])=>{ const k = clesAuteurs(nom)[0]; parCle.set(k, [...(parCle.get(k) || []), ...l].sort((a, b)=> a[0] - b[0])); });
+    return (p, cle)=> [...wdIds(p).flatMap(q=> batiments[q] || []), ...(parCle.get(cle) || [])]
+      .filter((x, i, l)=> l.findIndex(y=> site(y) === site(x)) === i).slice(0, 3).map(([s, fin])=> [sources[s][0], sources[s][1] + fin]);
+  }).catch(()=>{ fonds = null; return ()=> []; });
   function oeuvreBase(i){
     const r = refRows[base.ordre[i]], img = refImageUrl(r[6], 1280);
     return {kind: 'ref', i, p: {id: 'ref:Q' + r[0], title: r[1], architect: r[2], year: r[3] ? String(r[3]) : '', lat: r[4], lng: r[5],
@@ -2091,6 +2099,7 @@
     if(pret()) return;
     await new Promise(r=> setTimeout(r, 350));                       // photos passées rapidement : seule celle où l'on s'arrête est demandée
     if(n !== demande || !fiche.open) return;
+    lireFonds();                                                     // prêts avant l'ouverture du menu « Plus »
     await Promise.all([lireLieu(p).catch(()=>{}), lireTexte(p).catch(()=>{})]); // ensemble : le texte ne bouge pas quand l'adresse arrive
     if(n === demande && fiche.open) poserTexte(p, true);
   }
@@ -2208,13 +2217,14 @@
   }
   // Menu « Plus » : il se déplie vers le haut, ses dernières lignes gardent leur place
   function fermerMenu(){ fMenu.hidden = true; fPlus.setAttribute('aria-expanded', 'false'); }
+  function remplirMenu(f){ const bas = fMenu.scrollHeight - fMenu.scrollTop; f(); fMenu.scrollTop = fMenu.scrollHeight - bas; } // lignes ajoutées après l'ouverture
   fPlus.onclick = ()=>{
     if(!fMenu.hidden) return fermerMenu();
     const {p, kind} = fiche;
     const lien = (url, t, id)=> `<a class="rang" target="_blank" rel="noopener"${id ? ` id="${id}"` : ''}${url ? ` href="${escapeHtml(url)}"` : ' style="display:none"'}><span>${escapeHtml(t)}</span></a>`;
     const wd = p.wikidataId ? 'https://www.wikidata.org/wiki/' + p.wikidataId : '';
     fMenu.innerHTML = [
-      ...(p.plans || []).map(x=> lien(x.url, x.label || 'Document')),
+      ...(p.plans || []).map(x=> lien(x.url, x.label || 'Document')), '<div id="fFonds"></div>',
       lien('', 'Notice du ministère de la Culture', 'fMerimee'), lien('', 'PSS-archi', 'fPss'), lien('', 'archINFORM', 'fAi'), // montrés si le bâtiment y a une page
       lien('', 'Notice Getty de l’architecte', 'fUlan'),
       lien(archwebUrl(p.title || ''), 'Plans sur Archweb', 'fArchweb'),
@@ -2226,7 +2236,8 @@
     const agir = (id, f)=>{ const b = document.getElementById(id); if(b) b.onclick = ()=>{ fermerMenu(); f(); }; };
     agir('fPartager', ()=> shareProject(p.title || 'Atlas')); agir('fModifier', modifier);
     fMenu.hidden = false; fPlus.setAttribute('aria-expanded', 'true');
-    fMenu.scrollTop = p.notes || (p.comments || []).length ? 0 : fMenu.scrollHeight;
+    fMenu.scrollTop = fMenu.scrollHeight;
+    lireFonds().then(liens=>{ const d = document.getElementById('fFonds'); if(d && fiche.p === p) remplirMenu(()=>{ d.innerHTML = liens(p, fiche.cle).map(([t, u])=> lien(u, t)).join(''); }); });
     showExtLinks(p);
     showArchweb(p, document.getElementById('fArchweb'));
   };
@@ -2409,7 +2420,7 @@
     return ids;
   }
   async function showExtLinks(p){
-    const montrer = (ids)=> currentShareId === p.id && Object.entries(EXT).forEach(([k, [el, url]])=>{ const a = document.getElementById(el); if(a && ids[k]){ a.href = url(ids[k]); a.style.display = ''; } }); // sauf fiche fermée ou changée entre-temps
+    const montrer = (ids)=> currentShareId === p.id && remplirMenu(()=> Object.entries(EXT).forEach(([k, [el, url]])=>{ const a = document.getElementById(el); if(a && ids[k]){ a.href = url(ids[k]); a.style.display = ''; } })); // sauf fiche fermée ou changée entre-temps
     lireAnnuaire().then(m=> montrer({ulan: (m.get(fiche.cle) || [])[3]}));
     montrer(await extIdsFor(p));
   }

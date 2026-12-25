@@ -42,6 +42,7 @@ A map to record, document and share the architecture you visit or want to see. O
 | Contour des terres / Land outline | Natural Earth, domaine public / public domain |
 | Géocodage / Geocoding | Nominatim, données OpenStreetMap / data (ODbL) |
 | Base de référence / Reference base | Wikidata (CC0) · [Label Architecture contemporaine remarquable](https://www.data.gouv.fr/datasets/liste-des-edifices-labellises-architecture-contemporaine-remarquable-acr) et [monuments historiques](https://www.data.gouv.fr/datasets/immeubles-proteges-au-titre-des-monuments-historiques-2), ministère de la Culture (Licence Ouverte 2.0) |
+| Liens d'archives / Archive links (`data/fonds.json`) | Wikidata (CC0) · catalogue du MoMA / MoMA collection dataset (CC0, [DOI](http://dx.doi.org/10.5281/zenodo.25529495)) · Fondations Le Corbusier, Renzo Piano, Alvar Aalto (liens seulement / links only) |
 | Textes des fiches / Entry texts | Wikipédia (CC BY-SA 4.0) · notices du ministère de la Culture (Licence Ouverte 2.0) · `data/textes.json`, rédigés avec Claude d'après la source citée dans chaque fiche / written with Claude from the source cited in each entry (MIT) |
 | Photos | Wikimedia Commons, licence propre à chaque auteur / each author's own license |
 | Polices / Fonts | IBM Plex (SIL OFL 1.1) |
