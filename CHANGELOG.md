@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.29.0
+### Ajouté
+- Fiche : 585 bâtiments de plus ont un texte en français, rédigé avec Claude à partir d'une source lue (article de Wikipédia dans une autre langue, site de l'architecte, fondation, inventaire, revue). 683 au total dans `data/textes.json`.
+- Fiche : la source du texte est nommée et s'ouvre d'un toucher (« d'après Wikipédia en japonais »).
+
+### Corrigé
+- Les 98 premiers textes, écrits en partie sans source, sont relus : dates, dimensions et affirmations sans appui corrigées ou retirées.
+
 ## 1.28.0
 ### Ajouté
 - Recherche et import : les agences se trouvent par leurs initiales ou leur autre nom (OMA, SOM, KPF, GMP, RPBW, ZHA, DCA, RSHP, I. M. Pei, Bjarke Ingels Group).

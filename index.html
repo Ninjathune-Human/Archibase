@@ -2109,12 +2109,16 @@
     return (await notices.get(f)).rows.find(r=> r[0] === ref);
   }
   const lireEcrits = ()=> ecrits = ecrits || fetchJson('data/textes.json', {cache: 'no-cache'}, 8000).catch(()=>{ ecrits = null; return {}; });
+  function nomSource(u){                                             // « Wikipédia en japonais », ou le nom du site
+    const h = new URL(u).hostname.replace(/^www\./, ''), l = /^(.+)\.wikipedia\.org$/.exec(h);
+    return l ? `Wikipédia en ${new Intl.DisplayNames(['fr'], {type: 'language'}).of(l[1])}` : h;
+  }
   async function lireTexte(p){
     const k = cleTexte(p), qs = wdIds(p).filter(q=> /^Q\d+$/.test(q)), ref = qs.map(q=> (extCache.get(q) || {}).merimee).find(Boolean);
     if(textes.has(k)) return;
     const [ecrit, notice] = await Promise.all([lireEcrits().then(t=> qs.map(q=> t[q]).find(Boolean)), ref && lireNotice(ref)]);
     const ministere = notice && {adresse: notice[1].split(/ ; |;/)[0].trim(), projet: notice[2], architecture: notice[3], source: 'Ministère de la Culture, licence ouverte', url: EXT.merimee[1](ref)};
-    const t = ecrit ? {projet: ecrit[0], architecture: ecrit[1], source: 'Texte rédigé avec Claude'} : ministere && ministere.architecture ? ministere : await lireWikipedia(qs, ministere) || ministere || {};
+    const t = ecrit ? {projet: ecrit[0], architecture: ecrit[1], source: 'Texte rédigé avec Claude' + (ecrit[2] ? ', d’après ' + nomSource(ecrit[2]) : ''), url: ecrit[2]} : ministere && ministere.architecture ? ministere : await lireWikipedia(qs, ministere) || ministere || {};
     textes.set(k, {...t, adresse: ministere && ministere.adresse});
   }
   async function lireWikipedia(qs, ministere){                       // en français, sinon en anglais
