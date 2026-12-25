@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.28.0
+### Ajouté
+- Recherche et import : les agences se trouvent par leurs initiales ou leur autre nom (OMA, SOM, KPF, GMP, RPBW, ZHA, DCA, RSHP, I. M. Pei, Bjarke Ingels Group).
+
+### Changé
+- « ZHA » rejoint Zaha Hadid et « Renzo Piano Building Workshop » Renzo Piano, dans la recherche et dans la frise.
+- Un architecte choisi dans la recherche s'ouvre sur un bâtiment présenté par un texte, sinon sur le plus récent.
+
+### Corrigé
+- « Skidmore, Owings and Merrill », « Gerkan, Marg und Partner » et une cinquantaine d'autres agences étaient coupées en plusieurs noms quand elles cosignaient un bâtiment (177 bâtiments).
+- Un bâtiment signé à la fois d'un architecte et de son agence compte une seule fois.
+
 ## 1.27.0
 ### Ajouté
 - Recherche : une section « Architectes » précède les bâtiments, avec le nombre d'œuvres de chacun, relevé et base de référence réunis. Toucher un architecte ouvre sa frise et montre toutes ses œuvres, et elles seules, sur la carte. Un mot courant (villa, église, tour) ne propose que des bâtiments.

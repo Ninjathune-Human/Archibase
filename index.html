@@ -1948,15 +1948,27 @@
   // Architectes d'un projet. « Skidmore, Owings and Merrill » est une agence ; « Alvaro Siza, Rudolf Finsterwalder », deux auteurs
   function auteursDe(t){
     const l = t.split(',').map(x=> x.trim()).filter(Boolean);
-    return l.length > 1 && /^\S+ (and|&|et) \S+$/i.test(l[l.length - 1]) && l.slice(0, -1).every(x=> !x.includes(' ')) ? [t] : l;
+    for(let i = l.length - 1; i > 0; i--){
+      if(!/^\S+ (and|&|et|und) \S+$/i.test(l[i])) continue;
+      let j = i; while(j && /^\p{Lu}\S*\p{Ll}$/u.test(l[j - 1])) j--;
+      l.splice(j, i - j + 1, l.slice(j, i + 1).join(', ')); i = j;
+    }
+    return l;
   }
-  const SUFFIXE_AGENCE = /( (and|&|\+|et) (associates|partners|associes)| architects?| architectes?| architecture| architekten| associates| (&|and|\+))+$/;
+  const SUFFIXE_AGENCE = /( (and|&|\+|et) (associates|partners|associes)| architects?| architectes?| architecture| architekten| associates| building workshop| (&|and|\+))+$/;
   const cacheAuteurs = new Map();
   function clesAuteurs(t){
     let c = cacheAuteurs.get(t || '');
-    if(!c){ c = auteursDe(t || '').map(a=> sNorm(a).replace(/[^\p{L}\p{N}&+ ]+/gu, ' ').replace(/ +/g, ' ').trim().replace(SUFFIXE_AGENCE, '')).filter(Boolean); cacheAuteurs.set(t || '', c); }
+    if(!c){ c = auteursDe(t || '').map(a=> sNorm(a).replace(/[^\p{L}\p{N}&+ ]+/gu, ' ').replace(/ +/g, ' ').trim().replace(SUFFIXE_AGENCE, '')).filter(Boolean); c = [...new Set(c)]; cacheAuteurs.set(t || '', c); }
     return c;
   }
+  // Agences connues par leurs initiales, ou sous un autre nom que celui de la base (clé de clesAuteurs, sans « architects »)
+  const AUTRES_NOMS = {
+    'office for metropolitan': 'OMA', 'skidmore owings and merrill': 'SOM', 'kohn pedersen fox': 'KPF', 'gerkan marg und partner': 'GMP', 'renzo piano': 'RPBW',
+    'zaha hadid': 'ZHA', 'rogers stirk harbour': 'RSHP', 'david chipperfield': 'DCA', 'pei cobb freed': 'PCF', 'robert a m stern': 'RAMSA', 'diller scofidio + renfro': 'DS+R DSR', 'office kersten geers david van severen': 'KGDVS',
+    'frank lloyd wright': 'FLW', 'ieoh ming pei': 'I. M. Pei IM', 'big': 'Bjarke Ingels Group', 'foa': 'Foreign Office Architects', 'hok': 'Hellmuth Obata Kassabaum'
+  };
+  function motsAuteurs(t, texte = t){ return searchTokens(texte).concat(clesAuteurs(t).flatMap(k=> AUTRES_NOMS[k] ? searchTokens(AUTRES_NOMS[k]) : [])); }
   function cleAuteur(p){                                             // à plusieurs, l'architecte le plus présent dans le relevé
     const nb = (k)=> siens.filter(s=> clesAuteurs(s.p.architect).includes(k)).length;
     return clesAuteurs(p.architect).map(k=> [k, nb(k)]).sort((a, b)=> b[1] - a[1]).map(x=> x[0])[0] || '';
@@ -2610,7 +2622,7 @@
   function projectSearchFields(p){
     const sig = SEARCH_FIELDS.map(([k])=> p[k] || '').join('|');
     let c = searchFieldCache.get(p);
-    if(!c || c.sig !== sig){ c = {sig, fields: SEARCH_FIELDS.map(([k, w])=> [searchTokens(p[k] || ''), w])}; searchFieldCache.set(p, c); }
+    if(!c || c.sig !== sig){ c = {sig, fields: SEARCH_FIELDS.map(([k, w])=> [(k === 'architect' ? motsAuteurs : searchTokens)(p[k] || ''), w])}; searchFieldCache.set(p, c); }
     return c.fields;
   }
   function scoreProject(tokens, p){
@@ -2679,11 +2691,11 @@
   // Architectes dont le nom répond à tous les mots : ceux de la base, complétés par ceux du relevé
   function architectesTrouves(){
     if(!trouves.architectes) return [];                              // un mot courant : « villa » cherche des villas, pas Knut Villa
-    const noteDe = (nom)=>{ const w = searchTokens(nom); return Math.min(...searchState.tokens.map(q=> tokenScore(q, w))); };
+    const noteDe = (nom)=>{ const w = motsAuteurs(nom); return Math.min(...searchState.tokens.map(q=> tokenScore(q, w))); };
     const M = new Map(trouves.architectes.map(a=> [a.cle, {...a, note: noteDe(a.nom)}]).filter(([, a])=> a.note));
-    siens.forEach(({p})=> auteursDe(p.architect || '').forEach(nom=>{
+    siens.forEach(({p})=> auteursDe(p.architect || '').forEach((nom, j, l)=>{
       const note = noteDe(nom), cle = note ? clesAuteurs(nom)[0] : '', a = M.get(cle);
-      if(!cle) return;
+      if(!cle || l.slice(0, j).some(x=> clesAuteurs(x)[0] === cle)) return;
       if(!a) M.set(cle, {nom, cle, note, n: 1});
       else if(!a.base || !wdIds(p).some(q=> base.deQid.has(q))) a.n++;
     }));
@@ -2693,7 +2705,7 @@
   // Un architecte : sa frise s'ouvre et la carte montre toutes ses œuvres
   async function montrerArchitecte({nom, cle}){
     searchInput.value = nom.replace(/ \(.*\)$/, ''); runSearch(searchInput.value, cle); fermerResultats();
-    const l = oeuvresDe(null, cle), textesEcrits = await lireEcrits(), photo = l.filter(o=> photosDe(o.p).length);
+    const l = oeuvresDe(null, cle), textesEcrits = await lireEcrits(), photo = l.filter(o=> photosDe(o.p).length && o.p.year).reverse(); // de la plus récente à la plus ancienne
     if(!l.length || ficheLocked()) return;
     openFiche(l.find(o=> wdIds(o.p).some(q=> textesEcrits[q])) || photo.find(o=> o.kind !== 'ref') || photo[0] || l[0], cle);
     fitPoints(l.map(({p})=> [p.lat, p.lng]), .15, 14);
@@ -2911,16 +2923,16 @@
 
   async function chercherArchitecte(q){
     if(refRows){
-      const mots = searchTokens(q), note = (t)=>{ const w = searchTokens(t); return Math.min(...mots.map(m=> tokenScore(m, w))); };
+      const mots = searchTokens(q), note = (t)=>{ const w = motsAuteurs(t); return Math.min(...mots.map(m=> tokenScore(m, w))); };
       if(!mots.length) return renderWdResults([]);
-      const textes = [...new Set(refRows.map(r=> r[2]))], exacts = textes.filter(t=>{ const a = norm(t); return mots.every(m=> a.includes(m)); });
+      const textes = [...new Set(refRows.map(r=> r[2]))], exacts = textes.filter(t=>{ const a = norm(t + ' ' + motsAuteurs(t).join(' ')); return mots.every(m=> a.includes(m)); });
       const notes = new Map((exacts.length ? exacts : textes).map(t=> [t, note(t)])), max = Math.max(...notes.values());
       if(!exacts.length && !max) return renderWdResults([]);
       const groupes = new Map();                                       // un choix par architecte : Dominique, Claude ou Maurice Perrault
       refRows.forEach(r=>{
         if(notes.get(r[2]) !== max) return;
         const tous = auteursDe(r[2]), noms = tous.filter(n=> note(n) === max); // « Lacaton Vassal » : aucun ne porte les deux noms, les deux ensemble
-        (noms.length ? noms : [tous.filter(n=> mots.some(m=> tokenScore(m, searchTokens(n)) >= max)).join(', ')]).forEach(n=>{ const k = [...clesAuteurs(n)].sort().join(), g = groupes.get(k); if(g) g.l.add(r); else groupes.set(k, {nom: n, k, l: new Set([r])}); });
+        (noms.length ? noms : [tous.filter(n=> mots.some(m=> tokenScore(m, motsAuteurs(n)) >= max)).join(', ')]).forEach(n=>{ const k = [...clesAuteurs(n)].sort().join(), g = groupes.get(k); if(g) g.l.add(r); else groupes.set(k, {nom: n, k, l: new Set([r])}); });
       });
       const cle = clesAuteurs(q)[0], choix = [...groupes.values()].sort((a, b)=> (b.k === cle) - (a.k === cle) || b.l.size - a.l.size).slice(0, 40);
       const montrer = ()=> renderWdResults([...choix[Math.max(0, wdArchSelect.selectedIndex)].l].map(refToItem));
@@ -3160,18 +3172,19 @@
   }
 
   // Ouvrier : répartit la base sur la trame et y cherche les mots saisis, sans bloquer la carte
-  function ouvrierBase(caseDe, searchTokens, tokenScore, auteursDe, clesAuteurs){
+  function ouvrierBase(caseDe, motsAuteurs, tokenScore, auteursDe, clesAuteurs){
     let mots = null, cles = null, architectes = [];
     onmessage = ({data: m})=>{
       if(m.t === 'mots'){
-        mots = m.textes.map(searchTokens); cles = m.auteurs.map(clesAuteurs);
+        mots = m.textes.map((t, i)=> motsAuteurs(m.auteurs[i], t)); cles = m.auteurs.map(clesAuteurs);
         const A = new Map();
-        m.auteurs.forEach(t=> auteursDe(t).forEach(nom=>{
+        m.auteurs.forEach(t=> auteursDe(t).forEach((nom, j, l)=>{
           const cle = clesAuteurs(nom)[0], a = A.get(cle);
+          if(l.slice(0, j).some(x=> clesAuteurs(x)[0] === cle)) return;  // « Zaha Hadid, Zaha Hadid Architects » : un bâtiment, pas deux
           if(!a){ if(cle) A.set(cle, {nom, cle, n: 1}); }
           else{ a.n++; if(nom.length < a.nom.length) a.nom = nom; } // « Dominique Perrault » plutôt que « Dominique Perrault Architecture »
         }));
-        architectes = [...A.values()].map(a=> ({...a, mots: searchTokens(a.nom)}));
+        architectes = [...A.values()].map(a=> ({...a, mots: motsAuteurs(a.nom)}));
       }
       else if(m.t === 'filtre'){
         const filtre = new Uint8Array(mots.length), notes = [], parNiveau = [0, 0, 0, 0]; // bâtiments selon leur mot le moins bien reconnu
@@ -3225,7 +3238,7 @@
       if(!r[3] && i < base.sansDate) base.sansDate = i;
     });
     majBase();
-    const source = `const HT = ${HT}, SEARCH_STOP = new Set(${JSON.stringify([...SEARCH_STOP])}), sNorm = ${sNorm}; ${caseDe} ${searchTokens} ${withinDistance} ${tokenScore} const SUFFIXE_AGENCE = ${SUFFIXE_AGENCE}, cacheAuteurs = new Map(); ${auteursDe} ${clesAuteurs} (${ouvrierBase})(caseDe, searchTokens, tokenScore, auteursDe, clesAuteurs)`;
+    const source = `const HT = ${HT}, SEARCH_STOP = new Set(${JSON.stringify([...SEARCH_STOP])}), sNorm = ${sNorm}; ${caseDe} ${searchTokens} ${withinDistance} ${tokenScore} const SUFFIXE_AGENCE = ${SUFFIXE_AGENCE}, cacheAuteurs = new Map(), AUTRES_NOMS = ${JSON.stringify(AUTRES_NOMS)}; ${auteursDe} ${clesAuteurs} ${motsAuteurs} (${ouvrierBase})(caseDe, motsAuteurs, tokenScore, auteursDe, clesAuteurs)`;
     ouvrier = new Worker(URL.createObjectURL(new Blob([source], {type: 'text/javascript'})));
     ouvrier.onmessage = ({data: m})=>{
       if(m.t === 'filtre'){ if(m.n === rechercheN){ base.filtre = m.filtre; majBase(); redessiner(); completerResultats(m.tete, m.architectes); } return; }

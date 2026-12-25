@@ -3,6 +3,7 @@
 import { cle } from './ministere.mjs';
 
 const LIEU = /^(musée|palais) /i; // un bâtiment désigné par erreur comme architecte
+const NOMS = { ZHA: 'Zaha Hadid Architects' }; // la même agence sous un autre nom : ses œuvres restent ensemble
 const BATIMENT = /archit|engineer|builder|contractor|mason|construct|urban|designer|sculpt|carpent/i; // métiers, en anglais dans Wikidata
 
 const possible = (p, annee) => !annee || ((!p.ne || annee >= p.ne + 18) && (!p.mort || annee <= p.mort + 15));
@@ -17,6 +18,7 @@ export async function nommer(rows, gens, lireMetiers) {
     return n;
   };
   for (const r of rows) r[2] = r[2].filter((id) => gens.has(id) && !LIEU.test(gens.get(id).nom));
+  for (const p of gens.values()) p.nom = NOMS[p.nom] || p.nom;
   const parNom = new Map();
   for (const id of compter().keys()) { const k = cle(gens.get(id).nom) || gens.get(id).nom; parNom.set(k, [...(parNom.get(k) || []), id]); }
   const groupes = new Map([...parNom.values()].filter((g) => g.length > 1).flatMap((g) => g.map((id) => [id, g])));
