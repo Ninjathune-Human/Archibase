@@ -1,8 +1,20 @@
 # Changelog
 
+## 1.26.0
+### Ajouté
+- Fiche : l'adresse et le pays sous l'architecte.
+- Fiche : un texte présente le projet, puis son architecture. Le chevron déplie la fiche jusqu'à la barre, la photo grandit, les commandes restent en place. Il vient, dans l'ordre, de `data/textes.json` (98 bâtiments, rédigés avec Claude), des notices du ministère de la Culture (4 457 édifices), puis de Wikipédia en français ou en anglais.
+- Données, corrections du relevé : l'année de la Shinjuku Green Tower, du De Young Museum et de Ronchamp.
+
+### Changé
+- Notes et commentaires se lisent dans la fiche, avant le texte, et non plus dans « Plus ».
+
+### Corrigé
+- Mise à jour hebdomadaire de la base : elle pouvait échouer, faute de mémoire, en lisant les listes du ministère.
+
 ## 1.25.1
 ### Corrigé
-- Base de référence : 2 543 bâtiments portaient une année antérieure aux 18 ans de leur architecte (Whitney Museum de Renzo Piano, 1931), celle d'un bâtiment plus ancien ou de l'institution. Elle est retirée.
+- Base de référence : 2 466 bâtiments portaient une année antérieure aux 18 ans de leur architecte (Whitney Museum de Renzo Piano, 1931), celle d'un bâtiment plus ancien ou de l'institution. Elle est retirée.
 - 31 édifices prennent l'année du ministère de la Culture, qui date le bâtiment quand Wikidata date l'institution : école d'architecture de Nantes, 2009 au lieu de 1919.
 - Données, corrections du relevé : sept années de plus (gares de Kumamoto, Ryūō, Tabriz et Onagawa, Toledo Museum of Art, stade de Trani, couvent de Monte Carasso).
 

@@ -20,6 +20,9 @@ export function lireCsv(texte) { // séparateur |, valeurs entre guillemets ; pa
   return corps.map((l) => Object.fromEntries(champs.map((k, i) => [k.replace('\ufeff', ''), (l[i] || '').trim()])));
 }
 
+const propre = (t = '') => t.replace(/[^\S\n]+/g, ' ').replace(/ ?\n\s*/g, '\n').trim();
+const court = (t, n = 1500) => (t.length <= n ? t : (/^[\s\S]*[\p{Ll}\d)»"’][.!?…](?=\s)/u.exec(t.slice(0, n)) || [t.slice(0, n) + '…'])[0]); // jusqu'à la fin d'une phrase
+
 async function lire(ressource, userAgent, [ref, titre, position]) {
   const res = await fetch('https://www.data.gouv.fr/api/1/datasets/r/' + ressource, { headers: { 'User-Agent': userAgent } });
   if (!res.ok) throw new Error(`Liste ${ressource} : HTTP ${res.status}`);
@@ -29,7 +32,7 @@ async function lire(ressource, userAgent, [ref, titre, position]) {
     const pt = /^(-?[\d.]+),\s*(-?[\d.]+)$/.exec(e[position]);
     return {
       ref: e[ref], titre: e[titre], auteurs: e.Auteur_de_l_edifice, annee: anneeDes(e.Datation_de_l_edifice),
-      siecles: e.Siecle_de_la_campagne_principale_de_construction, historique: e.Historique || e.Description_historique || '', pt: pt && [Number(pt[1]), Number(pt[2])],
+      siecles: e.Siecle_de_la_campagne_principale_de_construction, historique: propre(e.Historique || e.Description_historique), description: propre(e.Description_de_l_edifice), adresse: propre(e.Adresse_forme_editoriale), pt: pt && [Number(pt[1]), Number(pt[2])],
     };
   });
 }
@@ -37,7 +40,8 @@ async function lire(ressource, userAgent, [ref, titre, position]) {
 export async function lireMinistere(userAgent) {
   const label = await lire(LABEL, userAgent, ['Reference_de_la_notice', 'Titre_courant', 'Coordonnees']);
   const monuments = await lire(MONUMENTS, userAgent, ['Reference', 'Titre_editorial_de_la_notice', 'coordonnees_au_format_WGS84']);
-  return [...label, ...monuments.filter(du20e)];
+  const notices = new Map([...label, ...monuments].map((e) => [e.ref, [e.ref, e.adresse, court(e.historique), court(e.description)]]));
+  return { edifices: [...label, ...monuments.filter(du20e)], notices };
 }
 
 // Bâti au 20e siècle et signé. Un château médiéval repris vers 1920 est écarté : on ne saurait dire de qui est l'architecte nommé.

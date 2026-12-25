@@ -77,9 +77,9 @@
     --cmd-h:36px; --cmd-r:10px; --cmd-pad:13.21px; --cmd-fond:#232323; --champ:#050505; --filet:#414141; --axe:#5C5C5A; --surface:#171717;
     --clair:#F4F4F2; --clair-2:#B4B4B0; --rouge-carte:#FF4A3D;
     --annees:132px; --bas:env(safe-area-inset-bottom, 0px);
-    --fiche:320px; --vue-h:176px; --dessous:calc(var(--annees) + var(--bas)); /* ce qui recouvre le bas de la carte : la frise des années, ou la fiche */
+    --fiche:320px; --pliee:320px; --vue-h:176px; --dessous:calc(var(--annees) + var(--bas)); /* ce qui recouvre le bas de la carte : la frise des années, ou la fiche */
   }
-  body.avec-fiche{--dessous:calc(var(--fiche) + var(--bas));}
+  body.avec-fiche{--dessous:calc(var(--pliee) + var(--bas));}
   @media (pointer: coarse){ :root{--cmd-h:44px; --cmd-r:12px; --cmd-pad:13.48px;} }
   @media (max-width: 600px), (max-height: 559px){ :root{--annees:104px;} }
   @media (max-height: 559px){ body.avec-fiche #legend, body.avec-fiche .map-ctrls{display:none;} } /* iPhone à l'horizontale : la fiche prend leur place */
@@ -254,21 +254,32 @@
   #fiche h1, #fiche p{margin:0;}
   #fiche [hidden], #visionneuse [hidden]{display:none;}
   #cartouche{display:flex; flex-direction:column; min-height:0; height:var(--fiche); padding:16px 0;}
-  #fTitre, #fAuteur, #fLieu, #fNote{overflow:hidden; overflow-wrap:break-word; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2;}
+  #fTitre, #fAuteur, #fLieu, #fExtrait{overflow:hidden; overflow-wrap:break-word; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2;}
   #fTitre{flex:none; font-size:28px; font-weight:600; line-height:1.2; letter-spacing:-.01em; -webkit-line-clamp:3; line-clamp:3;}
   #fAuteur{flex:none; margin-top:8px; font-size:17px;}
   #fLieu{flex:none; color:var(--clair-2);}
-  #fNote{flex:none; margin-top:8px;}
+  #fTexte{flex:1 1 0; min-height:0; margin-top:8px; display:flex; flex-direction:column;}
+  #fLire{position:relative; flex:none; display:flex; align-items:flex-end; justify-content:space-between; gap:8px; width:100%; padding:0; border:0; border-radius:6px; background:none; color:inherit; font:inherit; line-height:20px; text-align:left; cursor:pointer;}
+  #fLire::before{content:''; position:absolute; inset:min(0px, (100% - 44px) / 2) 0;}
+  #fExtrait{-webkit-line-clamp:var(--lignes, 2); line-clamp:var(--lignes, 2);}
+  #fLire[aria-expanded="true"]{align-items:center; min-height:var(--cmd-h); font-weight:600;}
+  #fLecture{flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:var(--filet) transparent; line-height:1.55; overflow-wrap:break-word;}
+  #fLecture h2{margin:20px 0 6px; font-size:15px; font-weight:600; break-after:avoid;}
+  #fLecture p + p{margin-top:8px;}
+  #fLecture small{display:block; font-size:13px; color:var(--clair-2);}
+  #fLecture .source{margin:16px 0 8px; font-size:13px; color:var(--clair-2);}
+  #fLecture .source a{color:inherit; text-underline-offset:3px;}
   #fTitre.long{font-size:22px;}
-  #fiche:not([data-forme="large"]) #fNote{margin-top:0; -webkit-line-clamp:1; line-clamp:1;}
-  #fiche:not([data-forme="large"]) #cartouche:has(#fNote:not([hidden])) #fLieu{display:none;} /* peu de place : la note passe avant le lieu, que la carte montre déjà */
+  #fiche.lue:is([data-forme="large"], [data-forme="basse"]) #fFrise{align-self:end; padding-bottom:12px;} /* les années restent où elles étaient */
+  #fiche.lue #fLieu{-webkit-line-clamp:2; line-clamp:2;}
+  body:has(#fiche.lue) .map-ctrls{visibility:hidden;}
   #fActions{flex:none; margin-top:auto; padding-top:8px; display:flex; align-items:center; gap:8px;}
   #fVisite{width:auto; min-height:0; height:var(--cmd-h); margin-left:auto; gap:10px; line-height:1;}
   #fAjouter{margin-left:auto;}
   #ficheClose{margin-top:16px;}
   body.avec-fiche #addBtn{background:var(--cmd-fond); color:var(--clair); box-shadow:inset 0 0 0 1.5px var(--filet);} /* un seul bouton plein à la fois */
 
-  /* Menu « Plus » : notes, commentaires, plans, liens, puis les actions */
+  /* Menu « Plus » : plans, liens, puis les actions */
   #fMenu{
     position:absolute; z-index:1; left:calc(24px + env(safe-area-inset-left, 0px)); bottom:calc(var(--bas) + 24px + var(--cmd-h)); width:min(344px, 100% - 40px); padding:6px;
     max-height:calc(100vh - var(--bas) - 2 * var(--cmd-h) - 72px); max-height:calc(100dvh - var(--bas) - 2 * var(--cmd-h) - 72px); overflow-y:auto; overscroll-behavior:contain;
@@ -277,9 +288,6 @@
   #fMenu .rang{display:flex; align-items:center; width:100%; min-height:var(--cmd-h); padding:6px 10px; border:0; border-radius:10px; background:none; color:inherit; font:400 15px/1.35 'IBM Plex Sans', sans-serif; text-align:left; text-decoration:none; cursor:pointer;}
   @media (hover: hover) and (pointer: fine){ #fMenu .rang:hover{background:#2E2E2E;} }
   #fMenu .rang.is-disabled{color:var(--clair-2); cursor:default; background:none;}
-  #fMenu .propos{padding:8px 10px; line-height:1.5; overflow-wrap:break-word; white-space:pre-line;}
-  #fMenu .propos small{display:block; font-size:13px; color:var(--clair-2);}
-  #fMenu .propos + .rang{margin-top:8px;}
 
   /* Photos, traits et années */
   #fFrise{position:relative; padding-top:20px; min-width:0;}
@@ -316,6 +324,8 @@
   [data-forme="haute"] #fTitre, [data-forme="haute"] #fTitre.long{font-size:22px; -webkit-line-clamp:2; line-clamp:2;}
   [data-forme="haute"] #fAuteur{margin-top:4px; font-size:15px;}
   [data-forme="haute"] #fLieu{-webkit-line-clamp:1; line-clamp:1;}
+  [data-forme="haute"] #fTexte{margin-right:calc(-24px - var(--cmd-h));}
+  [data-forme="haute"] #fLecture{columns:2; column-gap:32px;}
   [data-forme="haute"] #fActions{margin-right:calc(-24px - var(--cmd-h));}
   [data-forme="haute"] #fMenu{left:calc(16px + env(safe-area-inset-left, 0px));}
 
@@ -335,6 +345,9 @@
   [data-forme="carrousel"] #fTitre.long{font-size:16px; line-height:1.25;}
   [data-forme="carrousel"] #fAuteur{margin-top:2px; font-size:15px;}
   [data-forme="carrousel"] #fAuteur, [data-forme="carrousel"] #fLieu{-webkit-line-clamp:1; line-clamp:1;}
+  [data-forme="carrousel"] #fTexte{margin:4px calc(-8px - var(--cmd-h)) 0 0;}
+  [data-forme="carrousel"] #fLieu{margin-right:calc(-8px - var(--cmd-h));}
+  .lue[data-forme="carrousel"] #fActions{padding-top:8px;}
   [data-forme="carrousel"] #fActions{margin-right:calc(-8px - var(--cmd-h)); padding-top:0;}
   [data-forme="carrousel"] #fMenu{left:20px; bottom:calc(var(--bas) + 20px + var(--cmd-h));}
 
@@ -620,7 +633,10 @@
     <h1 id="fTitre"></h1>
     <p id="fAuteur"></p>
     <p id="fLieu"></p>
-    <p id="fNote"></p>
+    <div id="fTexte">
+      <button type="button" id="fLire" aria-expanded="false" aria-controls="fLecture" hidden><span id="fExtrait"></span><svg class="ico chevron" aria-hidden="true"><use href="#i-chevron"/></svg></button>
+      <div id="fLecture" tabindex="0" hidden></div>
+    </div>
     <div id="fActions">
       <a class="cmd plein" id="fItineraire" target="_blank" rel="noopener"><svg class="ico" aria-hidden="true"><use href="#i-lieu"/></svg><span>Itinéraire</span></a>
       <button type="button" class="cmd" id="fPlus" aria-expanded="false" aria-controls="fMenu"><span>Plus</span><svg class="ico chevron" aria-hidden="true"><use href="#i-chevron"/></svg></button>
@@ -1917,7 +1933,7 @@
 
   // ---- Fiche en frise : un bandeau au bas de la carte, l'œuvre choisie parmi celles de son architecte ----
   // Une œuvre : {p, kind}. kind : 'own' (mon relevé), 'pub' (sélection publiée) ou 'ref' (base de référence, avec i, son rang dans « base »)
-  const fiche = {open: false, kind: null, p: null, cle: '', oeuvres: [], sel: 0, choix: new Set(), retour: null};
+  const fiche = {open: false, lue: false, kind: null, p: null, cle: '', oeuvres: [], sel: 0, choix: new Set(), retour: null};
   const ficheEl = document.getElementById('fiche'), vuesEl = document.getElementById('fVues'), railEl = document.getElementById('fRail'), liensEl = document.getElementById('fLiens'), axeEl = document.getElementById('fAxe');
   const fMenu = document.getElementById('fMenu'), fPlus = document.getElementById('fPlus'), fVisite = document.getElementById('fVisite');
   const majuscule = (t)=> t ? t[0].toUpperCase() + t.slice(1) : 'Sans titre';
@@ -1985,7 +2001,8 @@
   function openProjet(id){ const s = siens.find(x=> x.p.id === id); if(s) openFiche(oeuvreDe(s)); }
   function dropFiche(){                                              // ferme la fiche sans toucher au volet
     if(!fiche.open) return;
-    Object.assign(fiche, {open: false, kind: null, p: null, cle: '', sel: 0, retour: null});
+    finirDepli();
+    Object.assign(fiche, {open: false, lue: false, kind: null, p: null, cle: '', sel: 0, retour: null});
     definirOeuvres([]); fermerMenu();
     document.body.classList.remove('avec-fiche'); ficheEl.classList.remove('ouverte'); frise.inert = false;
     setSelected(null); marquerListe();
@@ -2026,9 +2043,7 @@
     const titre = ecrire('fTitre', majuscule(p.title));
     titre.classList.remove('long'); titre.classList.toggle('long', titre.scrollHeight > parseFloat(getComputedStyle(titre).fontSize) * (enCarrousel() ? 1.5 : 2.6)); // au-delà d'une ligne sur iPhone, de deux ailleurs
     ecrire('fAuteur', [p.architect, p.year].filter(Boolean).join(', '));
-    const ville = /^Q\d+$/.test(p.city || '') ? '' : p.city, large = ['large', 'basse'].includes(ficheEl.dataset.forme); // sur une seule ligne, la ville dit plus que l'adresse coupée
-    ecrire('fLieu', [p.typology, large ? p.address || ville : ville || p.address].filter(Boolean).join(', '));
-    ecrire('fNote', p.notes || (p.comments || []).map(c=> c.text).pop() || '');
+    ecrireTexte(p);
     document.getElementById('fItineraire').href = mapsUrl(p);
     fVisite.hidden = kind !== 'own'; fVisite.setAttribute('aria-checked', String(!!p.visited));
     document.getElementById('fAjouter').hidden = kind !== 'ref';
@@ -2044,6 +2059,91 @@
     if(mode !== 'suit' || !places.length) disposer(!mode);
     dessinerAxe();
   }
+
+  // ---- Adresse et texte de la fiche ----
+  // Adresse : celle du relevé, du ministère, sinon la plus proche dans OpenStreetMap. Texte : mes notes, puis le projet et son architecture,
+  // écrits pour Atlas (data/textes.json), décrits par le ministère de la Culture ou par Wikipédia. Lu une fois par bâtiment, jamais enregistré.
+  const fLieu = document.getElementById('fLieu'), fTexte = document.getElementById('fTexte'), fLire = document.getElementById('fLire'), fExtrait = document.getElementById('fExtrait'), fLecture = document.getElementById('fLecture');
+  const lieux = new Map(), textes = new Map(), notices = new Map(), nomsPays = new Intl.DisplayNames(['fr'], {type: 'region'});
+  const cleLieu = (p)=> p.lat + ',' + p.lng, cleTexte = (p)=> wdIds(p).join() || p.id;
+  let demande = 0, ecrits = null, depli = null;
+  async function ecrireTexte(p){
+    const n = ++demande, pret = ()=> lieux.has(cleLieu(p)) && textes.has(cleTexte(p));
+    poserTexte(p, pret());
+    if(pret()) return;
+    await new Promise(r=> setTimeout(r, 350));                       // photos passées rapidement : seule celle où l'on s'arrête est demandée
+    if(n !== demande || !fiche.open) return;
+    await Promise.all([lireLieu(p).catch(()=>{}), lireTexte(p).catch(()=>{})]); // ensemble : le texte ne bouge pas quand l'adresse arrive
+    if(n === demande && fiche.open) poserTexte(p, true);
+  }
+  async function lireLieu(p){
+    if(lieux.has(cleLieu(p))) return;
+    const {address: a = {}} = await fetchJson(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${p.lat}&lon=${p.lng}&zoom=18&accept-language=fr,en`, {}, 6000);
+    const voie = a.road || a.pedestrian || a.square || a.footway, quartier = a.administrative || a.neighbourhood || a.quarter || '', no = a.house_number;
+    const rue = !voie ? no && quartier ? quartier + (/\d$/.test(quartier) ? '-' : ' ') + no : '' : !no ? voie : /^(fr|mc|lu|gb|ie|us|ca|au|nz|in|sg|hk|za)$/.test(a.country_code) ? no + ' ' + voie : voie + ' ' + no;
+    let ville = a.city || a.town || a.village || a.municipality || a.hamlet || a.county || a.state || '';
+    if(a['ISO3166-2-lvl4'] === 'JP-13') ville = ville.replace(/^Arrondissement (de |d['’])/, '') + ', Tokyo';
+    lieux.set(cleLieu(p), {rue, ville, pays: a.country_code ? nomsPays.of(a.country_code.toUpperCase()) : ''});
+  }
+  async function lireNotice(ref){                                    // [référence, adresse, histoire, description]
+    const f = ref.slice(-2);
+    if(!notices.has(f)) notices.set(f, fetchJson(`data/notices/${f}.json`, {cache: 'no-cache'}, 8000).catch(()=>{ notices.delete(f); return {rows: []}; }));
+    return (await notices.get(f)).rows.find(r=> r[0] === ref);
+  }
+  async function lireTexte(p){
+    const k = cleTexte(p), qs = wdIds(p).filter(q=> /^Q\d+$/.test(q)), ref = qs.map(q=> (extCache.get(q) || {}).merimee).find(Boolean);
+    if(textes.has(k)) return;
+    ecrits = ecrits || fetchJson('data/textes.json', {cache: 'no-cache'}, 8000).catch(()=>{ ecrits = null; return {}; });
+    const [ecrit, notice] = await Promise.all([ecrits.then(t=> qs.map(q=> t[q]).find(Boolean)), ref && lireNotice(ref)]);
+    const ministere = notice && {adresse: notice[1].split(/ ; |;/)[0].trim(), projet: notice[2], architecture: notice[3], source: 'Ministère de la Culture, licence ouverte', url: EXT.merimee[1](ref)};
+    const t = ecrit ? {projet: ecrit[0], architecture: ecrit[1], source: 'Texte rédigé avec Claude'} : ministere && ministere.architecture ? ministere : await lireWikipedia(qs, ministere) || ministere || {};
+    textes.set(k, {...t, adresse: ministere && ministere.adresse});
+  }
+  async function lireWikipedia(qs, ministere){                       // en français, sinon en anglais
+    if(!qs.length) return null;
+    const {entities = {}} = await fetchJson(`https://www.wikidata.org/w/api.php?action=wbgetentities&ids=${qs.join('|')}&props=sitelinks&sitefilter=frwiki|enwiki&format=json&origin=*`, {}, 8000);
+    const titre = (l)=> Object.values(entities).map(e=> ((e.sitelinks || {})[l + 'wiki'] || {}).title).find(Boolean), langue = titre('fr') ? 'fr' : titre('en') && !(ministere && ministere.projet) ? 'en' : '';
+    if(!langue) return null;
+    const {query} = await fetchJson(`https://${langue}.wikipedia.org/w/api.php?action=query&prop=extracts&explaintext=1&exsectionformat=wiki&redirects=1&titles=${encodeURIComponent(titre(langue))}&format=json&formatversion=2&origin=*`, {}, 8000);
+    return {...lireArticle(query.pages[0].extract || ''), langue, source: `Wikipédia${langue === 'en' ? ' en anglais' : ''}, CC BY-SA`, url: `https://${langue}.wikipedia.org/wiki/${encodeURIComponent(titre(langue).replace(/ /g, '_'))}`};
+  }
+  const court = (t, n)=> t.length <= n ? t : (/^[\s\S]*[\p{Ll}\d)»"’][.!?…](?=\s)/u.exec(t.slice(0, n)) || [t.slice(0, n) + '…'])[0]; // jusqu'à la fin d'une phrase
+  function lireArticle(t){                                           // l'introduction, puis les sections qui parlent du bâtiment
+    const [intro, ...r] = ('\n' + t).split(/\n={2,} *(.+?) *={2,}(?=\n|$)/), sections = (re)=> r.filter((x, i)=> i % 2 && re.test(r[i - 1])).map(x=> x.trim()).filter(Boolean).join('\n');
+    const projet = intro.trim(), histoire = projet.length < 500 ? court(sections(/histo|pr[ée]sentation|construction|projet|gen[èe]se|background/i), 800) : '';
+    return {projet: court([projet, histoire].filter(Boolean).join('\n'), 1500), architecture: court(sections(/architec|description|conception|b[âa]timent|[ée]difice|structur|composition|mat[ée]ria|fa[çc]ade|caract[ée]ristique|design|building|exterior|interior/i), 1800)};
+  }
+  function poserTexte(p, pret){
+    const l = lieux.get(cleLieu(p)) || {}, t = textes.get(cleTexte(p)) || {}, a = p.address || '';
+    const rue = (a.split(',').length < 5 && a) || t.adresse || l.rue || '', ville = (!/^Q\d+$/.test(p.city || '') && p.city) || l.ville || ''; // au-delà : l'adresse entière d'OpenStreetMap, du quartier au code postal
+    const pays = l.pays || (t.adresse !== undefined ? 'France' : ''), deLaVille = [!sNorm(rue).includes(sNorm(ville)) && ville, pays];
+    for(const x of [[p.typology, rue, ...deLaVille], [rue, ...deLaVille], [ville, pays]]){ // la place manque : la typologie puis la rue s'effacent, jamais le pays
+      fLieu.textContent = x.filter(Boolean).join(', '); fLieu.hidden = !fLieu.textContent;
+      if(fLieu.scrollHeight <= fLieu.clientHeight + 2) break;
+    }
+    const mien = [p.notes && [p.notes], ...(p.comments || []).map(c=> [c.text, c.date])].filter(Boolean), parties = [['Notes', mien], ['Le projet', t.projet], ['Architecture', t.architecture]].filter(([, x])=> x && x.length);
+    const paragraphes = (x)=> (Array.isArray(x) ? x : x.split(/\n+/).map(y=> [y])).map(([y, date])=> `<p>${escapeHtml(y)}${date ? `<small>${escapeHtml(date)}</small>` : ''}</p>`).join('');
+    fLecture.innerHTML = parties.map(([nom, x], i)=> (i ? `<h2>${nom}</h2>` : '') + (x === mien ? paragraphes(x) : `<div lang="${t.langue || 'fr'}">${paragraphes(x)}</div>`)).join('')
+      + (t.source ? `<p class="source">${t.url ? `<a href="${escapeHtml(t.url)}" target="_blank" rel="noopener">${t.source}</a>` : t.source}</p>` : '');
+    fLecture.hidden = !fiche.lue; fLecture.scrollTop = 0;
+    fExtrait.textContent = fiche.lue ? parties.length ? parties[0][0] : pret ? 'Pas encore de texte' : '' : [mien[0] && mien[0][0], t.projet || t.architecture].filter(Boolean).join(' ').replace(/\s+/g, ' ');
+    fExtrait.lang = fiche.lue || mien.length ? 'fr' : t.langue || 'fr';
+    fLire.hidden = !fiche.lue && !parties.length; fLire.setAttribute('aria-expanded', String(fiche.lue)); fLire.title = fiche.lue ? 'Réduire' : 'Lire la suite';
+    fTexte.style.setProperty('--lignes', Math.max(1, Math.floor(fTexte.clientHeight / 20)));
+  }
+  // Lire ou réduire : la fiche monte jusqu'à la barre, ses commandes restent en place
+  function plier(){ fiche.lue = !fiche.lue; fermerMenu(); mesurerFiche(); places = []; choisirOeuvre(fiche.sel, 'suit'); }
+  function finirDepli(){ if(depli){ const {rideau, apres} = depli; depli = null; if(apres) apres(); rideau.cancel(); } }
+  function lireFiche(){                                              // un toucher pendant le mouvement le termine et repart dans l'autre sens
+    finirDepli();
+    const lue = fiche.lue, avant = ficheEl.offsetHeight;
+    if(!lue || reduceMotion.matches) plier();
+    if(reduceMotion.matches) return;
+    const plis = [lue ? avant - marges.bottom : ficheEl.offsetHeight - avant, 0].map(h=> ({clipPath: `inset(${h}px 0 0 0)`}));
+    const rideau = ficheEl.animate(lue ? plis.reverse() : plis, {duration: 320, easing: 'cubic-bezier(.23, 1, .32, 1)', fill: 'forwards'});
+    depli = {rideau, apres: lue && plier}; rideau.onfinish = finirDepli;
+  }
+  fLire.onclick = lireFiche;
 
   fVisite.onclick = async ()=>{
     const p = fiche.p;
@@ -2078,11 +2178,10 @@
   function fermerMenu(){ fMenu.hidden = true; fPlus.setAttribute('aria-expanded', 'false'); }
   fPlus.onclick = ()=>{
     if(!fMenu.hidden) return fermerMenu();
-    const {p, kind} = fiche, propos = (t, date)=> `<p class="propos">${escapeHtml(t)}${date ? `<small>${escapeHtml(date)}</small>` : ''}</p>`;
+    const {p, kind} = fiche;
     const lien = (url, t, id)=> `<a class="rang" target="_blank" rel="noopener"${id ? ` id="${id}"` : ''}${url ? ` href="${escapeHtml(url)}"` : ' style="display:none"'}><span>${escapeHtml(t)}</span></a>`;
     const wd = p.wikidataId ? 'https://www.wikidata.org/wiki/' + p.wikidataId : '';
     fMenu.innerHTML = [
-      p.notes ? propos(p.notes) : '', ...(p.comments || []).map(c=> propos(c.text, c.date)),
       ...(p.plans || []).map(x=> lien(x.url, x.label || 'Document')),
       lien('', 'Notice du ministère de la Culture', 'fMerimee'), lien('', 'PSS-archi', 'fPss'), lien('', 'archINFORM', 'fAi'), // montrés si le bâtiment y a une page
       lien('', 'Notice Getty de l’architecte', 'fUlan'),
@@ -2116,9 +2215,11 @@
     const l = ficheEl.clientWidth, h = innerHeight;
     const forme = isPhone() ? 'carrousel' : h < 560 ? 'basse' : l < 760 || (l < 1000 && h > innerWidth) ? 'haute' : 'large';
     hVue = forme === 'carrousel' ? Math.round(borne(h * .225, 112, 190)) : forme === 'basse' ? 76 : 176;
-    ficheEl.dataset.forme = forme;
-    document.documentElement.style.setProperty('--vue-h', hVue + 'px');
-    document.documentElement.style.setProperty('--fiche', hVue + {carrousel: 216, haute: 306, basse: 144, large: 144}[forme] + 'px');
+    ficheEl.dataset.forme = forme; ficheEl.classList.toggle('lue', fiche.lue);
+    const poser = (nom, v)=> document.documentElement.style.setProperty(nom, v), pliee = hVue + {carrousel: h < 700 ? 232 : 252, haute: h < 900 ? 306 : 360, basse: 144, large: 144}[forme] + 'px';
+    if(fiche.lue && forme !== 'carrousel') hVue = Math.round(borne(h - 100 - (forme === 'haute' ? 640 : 144), hVue, vuesEl.clientWidth / 1.9)); // dépliée : la photo grandit avec la fiche
+    poser('--vue-h', hVue + 'px'); poser('--pliee', pliee);
+    poser('--fiche', fiche.lue ? 'calc(100dvh - 68px - env(safe-area-inset-top, 0px) - var(--bas))' : pliee);
   }
   function batirFrise(){
     places = [];
@@ -3436,7 +3537,7 @@
     if(!map) return;
     const toile = map.getCanvas(), h = carteEl.clientHeight;
     if(toile.clientHeight !== h || toile.clientWidth !== carteEl.clientWidth) map.resize(); // l'écran a tourné : la carte se remet à sa taille avant tout calcul
-    const top = isPhone() ? 64 : 68, bottom = isPhone() && side.open ? Math.round(window.innerHeight * clampH(side.h) / 100) : fiche.open ? ficheEl.offsetHeight : hauteurFrise();
+    const top = isPhone() ? 64 : 68, bottom = isPhone() && side.open ? Math.round(window.innerHeight * clampH(side.h) / 100) : fiche.lue ? marges.bottom : fiche.open ? ficheEl.offsetHeight : hauteurFrise();
     if(marges.bottom === bottom && marges.top === top) return;
     const c = map.unproject([carteEl.clientWidth / 2, (top + h - bottom) / 2]);
     marges = {...marges, top, bottom};
@@ -3508,6 +3609,7 @@
     if(visionneuse.open) return;                                     // la photo en grand se ferme d'elle-même
     if(!fMenu.hidden){ fermerMenu(); fPlus.focus(); }
     else if(saisie.open) closeSaisie();
+    else if(fiche.lue) lireFiche();
     else if(fiche.open) closeFiche();
     else if(side.open) closeSide();
   });

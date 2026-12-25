@@ -3,7 +3,8 @@
 // complétés par les listes du ministère de la Culture (voir ministere.mjs). Un bâtiment n'a jamais qu'une ligne.
 // Exécuté chaque semaine par .github/workflows/build-reference.yml (Node 20+, fetch natif).
 //
-// Et data/architectes.json : dates et identifiant ULAN (Getty) des architectes de la base.
+// Et data/architectes.json : dates et identifiant ULAN (Getty) des architectes de la base ;
+// data/notices/ : adresse, histoire et description des édifices du ministère.
 //
 // Cinq étapes, pour rester sous la limite de 60 s par requête de Wikidata :
 //   1. liste des identifiants (requête légère, sans libellés), puis des architectes ;
@@ -238,7 +239,7 @@ function reunirDoubles(rows, paires) {
 }
 
 async function main() {
-  const edifices = await lireMinistere(USER_AGENT); // en premier : si une liste a changé de forme, on le sait avant de lire Wikidata
+  const { edifices, notices } = await lireMinistere(USER_AGENT); // en premier : si une liste a changé de forme, on le sait avant de lire Wikidata
   const ids = [...new Set(await listIds())].sort();
   console.log(`${ids.length} bâtiments trouvés`);
 
@@ -255,6 +256,9 @@ async function main() {
   rows.sort((a, b) => a[0] - b[0]); // ordre stable : pas de faux changements d'un build à l'autre
 
   await ecrire(OUT, ['qid', 'title', 'architect', 'year', 'lat', 'lng', 'image', 'pss', 'archinform', 'merimee', 'doubles'], rows); // les deux derniers seulement s'ils existent
+  const parts = Array.from({ length: 100 }, () => []); // une notice se lit seule : cent fichiers, selon les deux derniers chiffres de la référence
+  for (const ref of new Set(rows.map((r) => r[9]).filter(Boolean))) { const n = notices.get(ref); if (n && (n[1] || n[2] || n[3])) parts[Number(ref.slice(-2))].push(n); }
+  for (const [i, p] of parts.entries()) await ecrire(join(here, '..', 'notices', `${String(i).padStart(2, '0')}.json`), ['ref', 'adresse', 'projet', 'architecture'], p.sort((a, b) => (a[0] < b[0] ? -1 : 1)));
   await ecrire(ANNUAIRE, ['nom', 'naissance', 'mort', 'ulan'], annuaire);
 }
 
@@ -263,11 +267,11 @@ async function main() {
 async function ecrire(fichier, fields, rows) {
   try {
     const previous = JSON.parse(await readFile(fichier, 'utf8'));
-    if (JSON.stringify(previous.rows) === JSON.stringify(rows)) { console.log(`Aucun changement : ${fichier}`); return; }
+    if (JSON.stringify(previous.rows) === JSON.stringify(rows)) { return; }
   } catch { /* premier build : pas de fichier précédent */ }
   await mkdir(dirname(fichier), { recursive: true });
   await writeFile(fichier, JSON.stringify({ v: 1, builtAt: new Date().toISOString().slice(0, 10), count: rows.length, fields, rows }));
-  console.log(`Écrit : ${fichier} (${rows.length} lignes)`);
+  if (rows.length > 100) console.log(`Écrit : ${fichier} (${rows.length} lignes)`);
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });
