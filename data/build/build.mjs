@@ -166,7 +166,7 @@ async function parLots(ids, avecArchitecte, faire) {
 // d'un état antérieur (la gare de Brest de 1865, celle d'Urbain Cassan est de 1932). « Kléber » seul ne dit pas une station de métro.
 function preciser(r, e) {
   r[9] = e.ref;
-  if (r[3] < 1890) r[3] = e.annee;
+  if (r[3] < 1890 || e.annee - r[3] > 10) r[3] = e.annee; // Wikidata date parfois l'institution : l'école d'architecture de Nantes, 1919
   if (e.titre.startsWith('Métropolitain')) r[1] = e.titre;
 }
 

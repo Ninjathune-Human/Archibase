@@ -32,6 +32,11 @@ export async function nommer(rows, gens, lireMetiers) {
     return vrais[0];
   }))];
 
+  // Une année d'avant les 18 ans de tous les auteurs est celle d'un bâtiment antérieur ou de l'institution : mieux vaut aucune année.
+  // Gardée si un homonyme a pu construire à cette date : l'erreur est alors peut-être dans le nom.
+  const tropTot = (id, annee) => gens.get(id).ne && annee < gens.get(id).ne + 18 && !(groupes.get(id) || []).some((o) => gens.get(o).ne && possible(gens.get(o), annee));
+  const antidates = rows.filter((r) => r[3] && r[2].length && r[2].every((id) => tropTot(id, r[3])));
+
   // Le plus présent garde son nom seul, comme dans le relevé ; les autres portent leurs dates, sauf si l'année du bâtiment les contredit
   const n = compter(), annuaire = new Map();
   const rang = (id) => [n.get(id) || 0, gens.get(id).ulan ? 1 : 0, -Number(id.slice(1))];
@@ -42,6 +47,7 @@ export async function nommer(rows, gens, lireMetiers) {
     if ((seul || nom !== p.nom) && (d || p.ulan)) annuaire.set(nom, [nom, p.ne, p.mort, p.ulan]);
     return nom;
   }))].join(', ');
-  console.log(`Architectes : ${n.size}, homonymes ${groupes.size}, attributions rendues à l'architecte ${rendues}, dans l'annuaire ${annuaire.size}`);
+  for (const r of antidates) r[3] = 0; // après les noms : l'année a servi à reconnaître les homonymes
+  console.log(`Architectes : ${n.size}, homonymes ${groupes.size}, attributions rendues à l'architecte ${rendues}, années impossibles ${antidates.length}, dans l'annuaire ${annuaire.size}`);
   return [...annuaire.values()].sort((a, b) => (a[0] < b[0] ? -1 : 1));
 }

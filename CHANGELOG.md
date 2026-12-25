@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.25.1
+### Corrigé
+- Base de référence : 2 543 bâtiments portaient une année antérieure aux 18 ans de leur architecte (Whitney Museum de Renzo Piano, 1931), celle d'un bâtiment plus ancien ou de l'institution. Elle est retirée.
+- 31 édifices prennent l'année du ministère de la Culture, qui date le bâtiment quand Wikidata date l'institution : école d'architecture de Nantes, 2009 au lieu de 1919.
+- Données, corrections du relevé : sept années de plus (gares de Kumamoto, Ryūō, Tabriz et Onagawa, Toledo Museum of Art, stade de Trani, couvent de Monte Carasso).
+
 ## 1.25.0
 ### Ajouté
 - Import par architecte : quand plusieurs architectes répondent au nom cherché, un menu les propose avec leurs dates (Dominique, Claude ou Maurice Perrault) au lieu de mélanger leurs œuvres. « Lacaton Vassal » réunit les œuvres signées des deux noms.
