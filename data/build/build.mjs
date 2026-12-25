@@ -3,16 +3,20 @@
 // complétés par les listes du ministère de la Culture (voir ministere.mjs). Un bâtiment n'a jamais qu'une ligne.
 // Exécuté chaque semaine par .github/workflows/build-reference.yml (Node 20+, fetch natif).
 //
-// Quatre étapes, pour rester sous la limite de 60 s par requête de Wikidata :
-//   1. liste des identifiants (requête légère, sans libellés) ;
+// Et data/architectes.json : dates et identifiant ULAN (Getty) des architectes de la base.
+//
+// Cinq étapes, pour rester sous la limite de 60 s par requête de Wikidata :
+//   1. liste des identifiants (requête légère, sans libellés), puis des architectes ;
 //   2. détails par lots de BATCH identifiants (libellé, architectes, dates, coordonnées, photo) ;
-//   3. édifices du ministère dont la fiche Wikidata n'a pas d'architecte : il vient de la liste ;
-//   4. doublons relus à la main : leurs informations sont réunies.
+//   3. noms des architectes, homonymes séparés (voir architectes.mjs) ;
+//   4. édifices du ministère dont la fiche Wikidata n'a pas d'architecte : il vient de la liste ;
+//   5. doublons relus à la main : leurs informations sont réunies.
 
 import { writeFile, readFile, mkdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { architectesDe, batisseurs, cle, lireMinistere, trouverVoisin } from './ministere.mjs';
+import { architectesDe, batisseurs, cle, lireMinistere, sansOrdre, trouverVoisin } from './ministere.mjs';
+import { nommer } from './architectes.mjs';
 import { DOUBLES } from './doubles.mjs';
 
 const ENDPOINT = 'https://query.wikidata.org/sparql';
@@ -23,7 +27,8 @@ const PAUSE_MS = 1000;
 const MAX_RETRIES = 5;
 
 const here = dirname(fileURLToPath(import.meta.url));
-const OUT = join(here, '..', 'reference.json');
+const OUT = join(here, '..', 'reference.json'), ANNUAIRE = join(here, '..', 'architectes.json');
+const LANGUES = 'fr,en,mul,de,es,it,nl,pt,ca,pl,cs,sv,da,nb,fi,ja,zh,ko,ru';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -83,6 +88,34 @@ const date = (prop, v) => `
         ?v${v} wikibase:timePrecision ?p${v} ; wikibase:timeValue ?t${v} . FILTER(?p${v} >= 9) BIND(YEAR(?t${v}) AS ?${v})
       }`;
 
+async function lireArchitectes() {
+  const ids = [...new Set((await sparql('SELECT DISTINCT ?item WHERE { ?o wdt:P84 ?item ; wdt:P625 [] . }')).map(idDe))].filter((id) => /^Q\d+$/.test(id)).sort(); // « inconnu » n'est pas quelqu'un
+  const gens = new Map();
+  for (let i = 0; i < ids.length; i += 2 * BATCH) {
+    for (const r of await sparql(`
+      SELECT ?item ?itemLabel (MIN(?d1) AS ?ne) (MIN(?d2) AS ?mort) (MIN(?u) AS ?ulan) WHERE {
+        VALUES ?item { ${ids.slice(i, i + 2 * BATCH).map((q) => 'wd:' + q).join(' ')} }${date('P569', 'd1')}${date('P570', 'd2')}
+        OPTIONAL { ?item wdt:P245 ?u . }
+        SERVICE wikibase:label { bd:serviceParam wikibase:language "${LANGUES}" . }
+      } GROUP BY ?item ?itemLabel`)) {
+      const nom = r.itemLabel ? r.itemLabel.value : '', an = (k) => (r[k] ? Number(r[k].value) : 0);
+      if (nom && !/^Q\d+$/.test(nom)) {
+        const vie = !an('ne') || !an('mort') || an('mort') - an('ne') >= 18; // sinon, des dates d'activité
+        gens.set(idDe(r), { nom, ne: vie ? an('ne') : 0, mort: vie ? an('mort') : 0, ulan: an('ulan') });
+      }
+    }
+    await sleep(PAUSE_MS);
+  }
+  console.log(`Architectes lus : ${gens.size}`);
+  return gens;
+}
+
+async function lireMetiers(ids) {
+  const rows = await sparql(`SELECT ?item (GROUP_CONCAT(DISTINCT ?m; separator="|") AS ?metiers) WHERE {
+    VALUES ?item { ${ids.map((q) => 'wd:' + q).join(' ')} } ?item wdt:P106/rdfs:label ?m . FILTER(LANG(?m) = "en") } GROUP BY ?item`);
+  return new Map(rows.map((r) => [idDe(r), r.metiers.value]));
+}
+
 // Année d'ouverture, sinon de fin des travaux, sinon la date de création, qui est souvent celle du projet.
 // Une ouverture bien plus tardive est celle d'un autre usage (château ouvert au public) : elle est écartée.
 function anneeDe(r) {
@@ -96,7 +129,7 @@ async function details(ids, avecArchitecte = true) {
     SELECT ?item ?itemLabel
            (SAMPLE(?coord) AS ?c) (SAMPLE(?img) AS ?i) (SAMPLE(?pssv) AS ?pss) (SAMPLE(?aiv) AS ?ai)
            (MIN(?d1) AS ?creation) (MIN(?d2) AS ?ouverture) (MIN(YEAR(?t3)) AS ?fin)
-           ${avecArchitecte ? '(GROUP_CONCAT(DISTINCT ?archLabel; separator="|") AS ?a)' : ''}
+           ${avecArchitecte ? '(GROUP_CONCAT(DISTINCT STR(?arch); separator="|") AS ?a)' : ''}
     WHERE {
       VALUES ?item { ${values} }
       ${avecArchitecte ? '?item wdt:P625 ?coord ; wdt:P84 ?arch .' : 'OPTIONAL { ?item wdt:P625 ?coord . }'}
@@ -104,11 +137,7 @@ async function details(ids, avecArchitecte = true) {
       OPTIONAL { ?item p:P793 ?s3 . ?s3 ps:P793 wd:Q385378 ; pq:P582 ?t3 . }
       OPTIONAL { ?item wdt:P1838 ?pssv . }
       OPTIONAL { ?item wdt:P5383 ?aiv . }
-      SERVICE wikibase:label {
-        bd:serviceParam wikibase:language "fr,en,mul,de,es,it,nl,pt,ca,pl,cs,sv,da,nb,fi,ja,zh,ko,ru" .
-        ?item rdfs:label ?itemLabel .
-        ${avecArchitecte ? '?arch rdfs:label ?archLabel .' : ''}
-      }
+      SERVICE wikibase:label { bd:serviceParam wikibase:language "${LANGUES}" . ?item rdfs:label ?itemLabel . }
     }
     GROUP BY ?item ?itemLabel`);
 }
@@ -119,7 +148,7 @@ function ligne(r, a) {
   if (!pt) return null;
   // Un libellé égal au QID signifie « aucun nom dans les langues demandées » : inutile à afficher.
   const nom = r.itemLabel ? r.itemLabel.value : '', title = nom && !/^Q\d+$/.test(nom) ? nom : a ? a.titre : '';
-  const architects = r.a ? r.a.value.split('|').filter((s) => !/^(Q\d+$|http)/.test(s)).join(', ') : a ? a.architectes : '';
+  const architects = r.a ? r.a.value.split('|').map((u) => u.split('/').pop()) : a ? a.architectes : ''; // identifiants, nommés ensuite
   if (!title || (a && !architects)) return null;
   const file = r.i ? decodeURIComponent(r.i.value.split('/Special:FilePath/').pop()) : '';
   return [Number(idDe(r).slice(1)), title, architects, anneeDe(r), round(pt[0]), round(pt[1]), file, r.pss ? r.pss.value : '', r.ai ? r.ai.value : ''];
@@ -146,7 +175,7 @@ async function ajouterMinistere(rows, edifices) {
   const connus = new Map(), premiers = new Map();
   for (const r of rows) for (const nom of r[2].split(', ')) {
     const k = cle(nom), [prenom, suite] = k.split(' ');
-    if (k && !connus.has(k)) connus.set(k, nom);
+    for (const c of [k, sansOrdre(k)]) if (c && !connus.has(c)) connus.set(c, nom);
     if (suite) premiers.set(prenom, (premiers.get(prenom) || 0) + 1);
   }
   const prenoms = new Set([...premiers].filter(([, n]) => n >= 5).map(([p]) => p));
@@ -213,8 +242,10 @@ async function main() {
   const ids = [...new Set(await listIds())].sort();
   console.log(`${ids.length} bâtiments trouvés`);
 
+  const gens = await lireArchitectes();
   let rows = [];
   await parLots(ids, true, (r) => { const l = ligne(r); if (l) rows.push(l); });
+  const annuaire = await nommer(rows, gens, lireMetiers);
   const { masquer, reunir } = JSON.parse(await readFile(join(here, '..', 'corrections.json'), 'utf8')); // doublons du relevé
   const paires = [...DOUBLES, ...[...masquer, ...reunir].map((p) => p.map((q) => Number(q.slice(1))))];
   rows = reunirDoubles(rows, paires); // avant : les années de Wikidata passent devant celles du ministère
@@ -223,26 +254,20 @@ async function main() {
 
   rows.sort((a, b) => a[0] - b[0]); // ordre stable : pas de faux changements d'un build à l'autre
 
-  // Si les bâtiments sont identiques au build précédent, on ne touche pas au fichier :
-  // sinon la seule date de construction provoquerait un commit chaque semaine.
-  try {
-    const previous = JSON.parse(await readFile(OUT, 'utf8'));
-    if (JSON.stringify(previous.rows) === JSON.stringify(rows)) {
-      console.log('Aucun changement dans les données : fichier conservé tel quel.');
-      return;
-    }
-  } catch { /* premier build : pas de fichier précédent */ }
+  await ecrire(OUT, ['qid', 'title', 'architect', 'year', 'lat', 'lng', 'image', 'pss', 'archinform', 'merimee', 'doubles'], rows); // les deux derniers seulement s'ils existent
+  await ecrire(ANNUAIRE, ['nom', 'naissance', 'mort', 'ulan'], annuaire);
+}
 
-  const payload = {
-    v: 1,
-    builtAt: new Date().toISOString().slice(0, 10),
-    count: rows.length,
-    fields: ['qid', 'title', 'architect', 'year', 'lat', 'lng', 'image', 'pss', 'archinform', 'merimee', 'doubles'], // les deux derniers seulement s'ils existent
-    rows,
-  };
-  await mkdir(dirname(OUT), { recursive: true });
-  await writeFile(OUT, JSON.stringify(payload));
-  console.log(`Écrit : ${OUT} (${rows.length} bâtiments)`);
+// Si les données sont identiques au build précédent, on ne touche pas au fichier :
+// sinon la seule date de construction provoquerait un commit chaque semaine.
+async function ecrire(fichier, fields, rows) {
+  try {
+    const previous = JSON.parse(await readFile(fichier, 'utf8'));
+    if (JSON.stringify(previous.rows) === JSON.stringify(rows)) { console.log(`Aucun changement : ${fichier}`); return; }
+  } catch { /* premier build : pas de fichier précédent */ }
+  await mkdir(dirname(fichier), { recursive: true });
+  await writeFile(fichier, JSON.stringify({ v: 1, builtAt: new Date().toISOString().slice(0, 10), count: rows.length, fields, rows }));
+  console.log(`Écrit : ${fichier} (${rows.length} lignes)`);
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });

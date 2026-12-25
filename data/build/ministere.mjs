@@ -55,6 +55,8 @@ export function anneeDes(texte) {
   return suite.reduce((a, b) => (b >= a && b - a <= 10 ? b : a), debut || 0);
 }
 
+export const sansOrdre = (k) => k.split(' ').sort().join(' '); // Johan Otto von Spreckelsen, Spreckelsen Johan Otto von
+
 // « Pouillon Fernand (architecte);Dumas (peintre) » → ['Fernand Pouillon'].
 // connus : clé → nom tel qu'il est écrit dans Wikidata ; prenoms : premiers mots de ces noms.
 const PARTICULE = /^(de|du|des|d'|le|la|van|von)$/i;
@@ -70,8 +72,7 @@ export function architectesDe(texte, connus, prenoms) {
       nom = PARTICULE.test(dernier) || mots.slice(1).every((m) => prenoms.has(cle(m)) && !PARTICULE.test(m)) ? [...mots.slice(1), mots[0]] : [dernier, ...mots.slice(0, -1)];
       if (nom.length > 2 && PARTICULE.test(nom[nom.length - 1])) nom = [...nom.slice(0, -2), nom[nom.length - 1].toLowerCase(), nom[nom.length - 2]];
     }
-    const ordres = mots.map((_, k) => [...mots.slice(k), ...mots.slice(0, k)]);
-    return [nom, ...ordres].map((o) => connus.get(cle(o.join(' ')))).find(Boolean) || nom.join(' ').replace(/\p{Lu}{2,}/gu, (m) => m[0] + m.slice(1).toLowerCase()); // PAYRET-DORTAIL
+    return connus.get(cle(nom.join(' '))) || connus.get(sansOrdre(cle(nom.join(' ')))) || nom.join(' ').replace(/\p{Lu}{2,}/gu, (m) => m[0] + m.slice(1).toLowerCase()); // PAYRET-DORTAIL
   });
   return [...new Set(noms.filter((n) => /\p{L}/u.test(n)))].join(', ');
 }

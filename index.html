@@ -480,6 +480,7 @@
   .rangee{display:flex; align-items:center; gap:8px; margin-top:8px;}
   .rangee > .champ, .rangee > .clearable, .rangee > .etat{flex:1;}
   .rangee > .choix{flex-shrink:0;}
+  #wdArchSelect{width:100%; margin-top:8px;}
   .actions{display:flex; flex-wrap:wrap; gap:8px;}
   .reglage{position:relative; display:grid; grid-template-columns:var(--libelle) minmax(0, 1fr); align-items:start; column-gap:8px; font-size:14px;}
   .reglage + .reglage, .etat + .reglage, #sidePanel .reglage + .etat, .reglage + .bascule{margin-top:8px;}
@@ -1927,17 +1928,24 @@
     const l = t.split(',').map(x=> x.trim()).filter(Boolean);
     return l.length > 1 && /^\S+ (and|&|et) \S+$/i.test(l[l.length - 1]) && l.slice(0, -1).every(x=> !x.includes(' ')) ? [t] : l;
   }
-  const SUFFIXE_AGENCE = /( (and|&|\+|et) (associates|partners|associes)| architects?| architectes?| architekten| associates| (&|and|\+))+$/;
+  const SUFFIXE_AGENCE = /( (and|&|\+|et) (associates|partners|associes)| architects?| architectes?| architecture| architekten| associates| (&|and|\+))+$/;
   const cacheAuteurs = new Map();
   function clesAuteurs(t){
     let c = cacheAuteurs.get(t || '');
-    if(!c){ c = auteursDe(t || '').map(a=> sNorm(a).replace(/[^a-z0-9&+ ]+/g, ' ').replace(/ +/g, ' ').trim().replace(SUFFIXE_AGENCE, '')).filter(Boolean); cacheAuteurs.set(t || '', c); }
+    if(!c){ c = auteursDe(t || '').map(a=> sNorm(a).replace(/[^\p{L}\p{N}&+ ]+/gu, ' ').replace(/ +/g, ' ').trim().replace(SUFFIXE_AGENCE, '')).filter(Boolean); cacheAuteurs.set(t || '', c); }
     return c;
   }
   function cleAuteur(p){                                             // à plusieurs, l'architecte le plus présent dans le relevé
     const nb = (k)=> siens.filter(s=> clesAuteurs(s.p.architect).includes(k)).length;
     return clesAuteurs(p.architect).map(k=> [k, nb(k)]).sort((a, b)=> b[1] - a[1]).map(x=> x[0])[0] || '';
   }
+  // Dates et identifiant ULAN (Getty) des architectes de la base : [nom, naissance, mort, ulan], lus à la première demande
+  let annuaire = null;
+  const lireAnnuaire = ()=> annuaire = annuaire || fetchJson('data/architectes.json', {cache: 'no-cache'}, 25000).then(d=>{
+    const m = new Map();
+    d.rows.forEach(r=>{ const k = clesAuteurs(r[0])[0], v = m.get(k); if(!v || (r[3] && !v[3])) m.set(k, r); }); // une personne et son agence : celle que le Getty connaît
+    return m;
+  }).catch(()=>{ annuaire = null; return new Map(); });
   function oeuvreBase(i){
     const r = refRows[base.ordre[i]], img = refImageUrl(r[6], 1280);
     return {kind: 'ref', i, p: {id: 'ref:Q' + r[0], title: r[1], architect: r[2], year: r[3] ? String(r[3]) : '', lat: r[4], lng: r[5],
@@ -2077,6 +2085,7 @@
       p.notes ? propos(p.notes) : '', ...(p.comments || []).map(c=> propos(c.text, c.date)),
       ...(p.plans || []).map(x=> lien(x.url, x.label || 'Document')),
       lien('', 'Notice du ministère de la Culture', 'fMerimee'), lien('', 'PSS-archi', 'fPss'), lien('', 'archINFORM', 'fAi'), // montrés si le bâtiment y a une page
+      lien('', 'Notice Getty de l’architecte', 'fUlan'),
       lien(archwebUrl(p.title || ''), 'Plans sur Archweb', 'fArchweb'),
       lien('https://structurae.net/en/search?query=' + encodeURIComponent(p.title || ''), 'Structurae'),
       p.source && !(wd && /wikidata\.org/.test(p.source)) ? lien(p.source, sourceLabel(p.source)) : '', wd ? lien(wd, 'Wikidata') : '',
@@ -2244,6 +2253,7 @@
     pss: ['fPss', (id)=> 'https://www.pss-archi.eu/immeubles/' + encodeURIComponent(id) + '.html'],
     ai: ['fAi', (id)=> 'https://fra.archinform.net/projekte/' + encodeURIComponent(id) + '.htm'],
     merimee: ['fMerimee', (id)=> 'https://pop.culture.gouv.fr/notice/merimee/' + encodeURIComponent(id)],
+    ulan: ['fUlan', (id)=> 'https://vocab.getty.edu/page/ulan/' + id],
   };
   const archwebUrl = (title)=> 'https://www.archweb.com/fr/?s=' + encodeURIComponent(title);
   async function extIdsFor(p){                                       // un bâtiment à deux fiches Wikidata réunit ce que chacune sait
@@ -2261,9 +2271,9 @@
     return ids;
   }
   async function showExtLinks(p){
-    const ids = await extIdsFor(p);
-    if(currentShareId !== p.id) return; // fiche fermée ou changée entre-temps
-    Object.entries(EXT).forEach(([k, [el, url]])=>{ const a = document.getElementById(el); if(a && ids[k]){ a.href = url(ids[k]); a.style.display = ''; } });
+    const montrer = (ids)=> currentShareId === p.id && Object.entries(EXT).forEach(([k, [el, url]])=>{ const a = document.getElementById(el); if(a && ids[k]){ a.href = url(ids[k]); a.style.display = ''; } }); // sauf fiche fermée ou changée entre-temps
+    lireAnnuaire().then(m=> montrer({ulan: (m.get(fiche.cle) || [])[3]}));
+    montrer(await extIdsFor(p));
   }
 
   // Archweb : recherche par architecte (puis par mot distinctif du nom), puis rapprochement local des titres.
@@ -2443,7 +2453,7 @@
   const SEARCH_STOP = new Set(['le','la','les','l','de','du','des','d','et','a','au','aux','en','un','une','the','of','and']);
   const sNorm = (t)=> (t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
   function searchTokens(str){
-    const words = sNorm(str).replace(/[^a-z0-9]+/g, ' ').split(' ').filter(Boolean);
+    const words = sNorm(str).replace(/[^\p{L}\p{N}]+/gu, ' ').split(' ').filter(Boolean);
     const kept = words.filter(w=> !SEARCH_STOP.has(w));
     return kept.length ? kept : words; // une saisie faite seulement de mots vides reste cherchable
   }
@@ -2752,12 +2762,26 @@
 
   async function chercherArchitecte(q){
     if(refRows){
-      const mots = searchTokens(q); let l = refRows.filter(r=>{ const a = norm(r[2]); return mots.every(m=> a.includes(m)); });
-      if(!l.length){                                                  // aucun nom exact : fautes de frappe tolérées
-        const noms = new Set([...new Set(refRows.map(r=> r[2]))].filter(a=>{ const w = searchTokens(a); return mots.every(m=> tokenScore(m, w) > 0); }));
-        l = refRows.filter(r=> noms.has(r[2]));
-      }
-      return renderWdResults(l.map(refToItem));
+      const mots = searchTokens(q), note = (t)=>{ const w = searchTokens(t); return Math.min(...mots.map(m=> tokenScore(m, w))); };
+      if(!mots.length) return renderWdResults([]);
+      const textes = [...new Set(refRows.map(r=> r[2]))], exacts = textes.filter(t=>{ const a = norm(t); return mots.every(m=> a.includes(m)); });
+      const notes = new Map((exacts.length ? exacts : textes).map(t=> [t, note(t)])), max = Math.max(...notes.values());
+      if(!exacts.length && !max) return renderWdResults([]);
+      const groupes = new Map();                                       // un choix par architecte : Dominique, Claude ou Maurice Perrault
+      refRows.forEach(r=>{
+        if(notes.get(r[2]) !== max) return;
+        const tous = auteursDe(r[2]), noms = tous.filter(n=> note(n) === max); // « Lacaton Vassal » : aucun ne porte les deux noms, les deux ensemble
+        (noms.length ? noms : [tous.filter(n=> mots.some(m=> tokenScore(m, searchTokens(n)) >= max)).join(', ')]).forEach(n=>{ const k = [...clesAuteurs(n)].sort().join(), g = groupes.get(k); if(g) g.l.add(r); else groupes.set(k, {nom: n, k, l: new Set([r])}); });
+      });
+      const cle = clesAuteurs(q)[0], choix = [...groupes.values()].sort((a, b)=> (b.k === cle) - (a.k === cle) || b.l.size - a.l.size).slice(0, 40);
+      const montrer = ()=> renderWdResults([...choix[Math.max(0, wdArchSelect.selectedIndex)].l].map(refToItem));
+      if(choix.length > 1){
+        const qui = await lireAnnuaire();
+        wdArchSelect.innerHTML = choix.map(({nom, k})=>{ const [, ne, mort] = qui.get(k) || []; return `<option>${escapeHtml(nom)}${(ne || mort) && !nom.includes('(') ? ` (${ne || '?'}-${mort || (ne < 1915 ? '?' : '')})` : ''}</option>`; }).join('');
+      } else wdArchSelect.innerHTML = '';
+      wdArchSelect.hidden = choix.length < 2;
+      wdArchSelect.onchange = montrer;
+      return montrer();
     }
     const data = await fetchJson(`https://www.wikidata.org/w/api.php?action=wbsearchentities&search=${encodeURIComponent(q)}&language=fr&format=json&origin=*&type=item&limit=8`);
     if(!data.search || !data.search.length) return renderWdResults([]);

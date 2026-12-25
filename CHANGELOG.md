@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.25.0
+### Ajouté
+- Import par architecte : quand plusieurs architectes répondent au nom cherché, un menu les propose avec leurs dates (Dominique, Claude ou Maurice Perrault) au lieu de mélanger leurs œuvres. « Lacaton Vassal » réunit les œuvres signées des deux noms.
+- Fiche : « Plus » ouvre la notice de l'architecte dans l'ULAN, le répertoire d'artistes et d'architectes du Getty.
+
+### Changé
+- Base de référence : une personne y est un identifiant, et non plus un nom. Deux architectes du même nom sont séparés, le moins présent portant ses dates : Albert Speer et Albert Speer (1934-2017).
+- « Dominique Perrault Architecture » rejoint Dominique Perrault dans la frise.
+- Les noms écrits en japonais, en russe ou en chinois se cherchent.
+
+### Corrigé
+- Des bâtiments attribués à un homonyme d'un autre métier (cycliste, golfeur, historien) reviennent à l'architecte.
+
 ## 1.24.1
 ### Corrigé
 - Les architectes qui ont restauré un monument ne passent plus pour ses auteurs (villa Savoye, villa Cavrois, halle Tony-Garnier) : un nom du ministère ne s'ajoute que si l'historique de la notice l'associe à la construction.
