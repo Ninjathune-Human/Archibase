@@ -1,0 +1,37 @@
+# Vérifie des réalisations récentes avant de les ajouter à data/build/recents.json.
+# Pousser candidats.json sur la branche recents : resultats.txt y revient. Un commit « Fin » supprime la branche.
+name: Chercher des réalisations récentes
+
+on:
+  push:
+    branches: [recents]
+
+permissions:
+  contents: write
+
+jobs:
+  chercher:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Supprimer la branche
+        if: github.event.head_commit.message == 'Fin'
+        run: git push origin --delete recents
+
+      - uses: actions/setup-node@v4
+        if: github.event.head_commit.message != 'Fin'
+        with:
+          node-version: '20'
+
+      - name: Chercher
+        if: github.event.head_commit.message != 'Fin'
+        run: |
+          node data/build/chercher.mjs
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add resultats.txt
+          git commit -m "Résultats"
+          git push
