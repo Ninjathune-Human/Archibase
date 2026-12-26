@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.40.1
+### Corrigé
+- Recherche par ville : la limite des communes très étendues, comme Québec, est reconnue.
+
 ## 1.40.0
 ### Ajouté
 - Recherche : une section « Ville », entre les architectes et les bâtiments. Choisir une ville cadre la carte et ne garde que ses bâtiments, d'après leur position et non plus d'après leur nom. 23 141 villes, fautes de frappe comprises ; les homonymes portent leur pays, et au besoin la grande ville voisine.

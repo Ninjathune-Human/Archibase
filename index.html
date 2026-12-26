@@ -2882,7 +2882,7 @@
         return d;
       };
       return {dedans, cadre: [[s, o], [n, e]], commune: /^(city|town|village|municipality)$/.test(r.addresstype)};
-    }).filter(c=> c.dedans(v.lat, v.lng) && c.cadre.every(([a, b])=> kmEntre(v.lat, v.lng, a, b) < 4 * rayonVille(v.hab)));
+    }).filter(c=> c.dedans(v.lat, v.lng) && c.cadre.every(([a, b])=> kmEntre(v.lat, v.lng, a, b) < (c.commune ? 8 : 4) * rayonVille(v.hab)));
     return communes.find(c=> c.commune) || communes[0];
   }
   // Une ville : la carte la cadre et ne garde que ses bâtiments, dans un cercle d'abord, puis dans la limite de la commune
