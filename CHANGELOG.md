@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.36.0
+### Changé
+- Les points rouges de la carte et le carré du repère de sélection ressortent davantage : rouge P3 sur un écran à gamut large, et plus lumineux que le blanc sur un écran HDR. La légende et les repères « visité » suivent le même rouge.
+
 ## 1.35.0
 ### Ajouté
 - Base de référence : 935 monuments historiques d'avant le 20e siècle (hôtels particuliers, églises, théâtres, prisons, phares…), avec leur architecte et leur notice du ministère de la Culture ; 772 ont une année. La notice nomme aussi bien l'auteur que le restaurateur : seuls ceux dont le rôle est établi sont retenus. Les 25 maisons de la place Nationale de Montauban font un seul point, les 117 façades des quais de Bordeaux aussi (place de la Bourse).

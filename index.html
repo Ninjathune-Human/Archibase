@@ -75,7 +75,7 @@
      Commande : 36 px à la souris, 44 px au toucher, rayon 0,28 × hauteur, filet intérieur de 1,5 px. */
   :root{
     --cmd-h:36px; --cmd-r:10px; --cmd-pad:13.21px; --cmd-fond:#232323; --champ:#050505; --filet:#414141; --axe:#5C5C5A; --surface:#171717;
-    --clair:#F4F4F2; --clair-2:#B4B4B0; --rouge-carte:#FF4A3D;
+    --clair:#F4F4F2; --clair-2:#B4B4B0; --rouge-carte:#FF4A3D; --rouge-image:none;
     --annees:132px; --bas:env(safe-area-inset-bottom, 0px);
     --fiche:320px; --pliee:320px; --vue-h:176px; --dessous:calc(var(--annees) + var(--bas)); /* ce qui recouvre le bas de la carte : la frise des années, ou la fiche */
   }
@@ -202,13 +202,21 @@
   .maplibregl-ctrl-attrib-button{filter:invert(1);}
   .map-unavailable{position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); max-width:320px; margin:0; text-align:center; color:var(--text-dim); font-size:13px;}
 
+  /* Rouge de la carte : P3 sur un écran à gamut large, au-delà du blanc sur un écran HDR (couleur PQ, ou image PQ si le navigateur ne connaît pas la couleur) */
+  @supports (color: color(display-p3 1 1 1)){ @media (color-gamut: p3){ :root{--rouge-carte:color(display-p3 1 .29 .24);} } }
+  @media (dynamic-range: high){
+    @supports (color: color(rec2100-pq 1 1 1)){ :root{--rouge-carte:color(rec2100-pq .8 .47 .43);} }
+    @supports not (color: color(rec2100-pq 1 1 1)){ :root{--rouge-image:url("data:image/avif;base64,AAAAIGZ0eXBhdmlmAAAAAGF2aWZtaWYxbWlhZk1BMUEAAAD5bWV0YQAAAAAAAAAvaGRscgAAAAAAAAAAcGljdAAAAAAAAAAAAAAAAFBpY3R1cmVIYW5kbGVyAAAAAA5waXRtAAAAAAABAAAAHmlsb2MAAAAARAAAAQABAAAAAQAAASEAAAAiAAAAKGlpbmYAAAAAAAEAAAAaaW5mZQIAAAAAAQAAYXYwMUNvbG9yAAAAAGppcHJwAAAAS2lwY28AAAAUaXNwZQAAAAAAAAAQAAAAEAAAABBwaXhpAAAAAAMKCgoAAAAMYXYxQ4EgQAAAAAATY29scm5jbHgACQAQAAmAAAAAF2lwbWEAAAAAAAAAAQABBAECgwQAAAAqbWRhdAoIOAz/28JEAmQyFhBAAABAAAAAAD7mqWp402+GOuGG46A=");} }
+  }
+  #eclat{position:absolute; inset:0; pointer-events:none; background:var(--rouge-carte) var(--rouge-image) 0 0 / 16px;} /* découpé aux points rouges : la carte elle-même ne sait pas dépasser le blanc */
+
   /* Repère de sélection : le carré du logo, en réticule */
   .maplibregl-marker{z-index:400;}
   .repere{width:0; height:0; pointer-events:none;}
   .repere::before, .repere::after, .repere i{content:''; position:absolute; background:var(--clair);}
   .repere::before{left:-26px; top:-.75px; width:52px; height:1.5px;}
   .repere::after{top:-26px; left:-.75px; height:52px; width:1.5px;}
-  .repere i{z-index:1; left:-8px; top:-8px; width:16px; height:16px; background:var(--copper); box-shadow:0 0 0 2px var(--clair);}
+  .repere i{z-index:1; left:-8px; top:-8px; width:16px; height:16px; background:var(--rouge-carte) var(--rouge-image) 0 0 / 16px; box-shadow:0 0 0 2px var(--clair);}
   .repere-mobile{width:44px; height:44px; display:flex; align-items:center; justify-content:center; cursor:grab;}
   .plaque{
     position:absolute; max-width:300px; padding:3px 8px; border-radius:8px; background:var(--surface); color:var(--clair); pointer-events:none;
@@ -227,7 +235,7 @@
   #legend > div{display:flex; align-items:center; gap:8px;}
   #legend > [hidden]{display:none;}
   #legend i{width:7px; height:7px; border-radius:50%; background:var(--clair-2);}
-  #legend .lg-releve i, #legend .lg-vu i{background:var(--rouge-carte);}
+  #legend .lg-releve i, #legend .lg-vu i{background:var(--rouge-carte) var(--rouge-image) 0 0 / 16px;}
   #legend .lg-vu i{box-shadow:0 0 0 2px #0B0B0B, 0 0 0 3.5px var(--clair);}
 
   /* Frise des années. Fond opaque à 99,6 % : tout à fait opaque, Chromium ne peint plus la bande symétrique en haut de la carte */
@@ -544,7 +552,7 @@
   .textes b, .textes small{display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
   .textes b{font-weight:500;}
   .textes small{font-size:13px; color:var(--clair-2);}
-  .signe{flex-shrink:0; width:7px; height:7px; margin:4px; border-radius:50%; background:var(--rouge-carte); box-shadow:0 0 0 2px #0B0B0B, 0 0 0 3.5px var(--clair);} /* visité, comme sur la carte */
+  .signe{flex-shrink:0; width:7px; height:7px; margin:4px; border-radius:50%; background:var(--rouge-carte) var(--rouge-image) 0 0 / 16px; box-shadow:0 0 0 2px #0B0B0B, 0 0 0 3.5px var(--clair);} /* visité, comme sur la carte */
   .ligne input{-webkit-appearance:none; appearance:none; flex-shrink:0; width:20px; height:20px; margin:0; border-radius:6px; background:var(--champ); box-shadow:inset 0 0 0 1.5px var(--filet); cursor:pointer;}
   .ligne input:checked{background:var(--copper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23fff' stroke-width='2'%3E%3Cpath d='M5 10.5L8.5 14L15 6.5'/%3E%3C/svg%3E") center / 20px; box-shadow:none;}
   .plus-de{width:100%; margin-top:8px;}
@@ -1250,8 +1258,27 @@
 
   let terres = null, naissance = -1e9;                               // masque des terres ; instant d'arrivée de la base
   function redessiner(fondu){ semis.perime = fondu ? 'fondu' : true; semis.perimeExact = true; if(map) map.triggerRepaint(); }
+  // Écran HDR : un calque lumineux, découpé aux points rouges à chaque image, avec les mêmes calculs que les programmes ci-dessus
+  const gamutLarge = window.matchMedia('(color-gamut: p3)'), ecranHdr = window.matchMedia('(dynamic-range: high)');
+  let eclat = null, sousNoms = new Set();                            // points rouges qu'un nom recouvre : ils gardent le rouge de la carte
+  function rougesDe(s, pas, cx){ const l = []; for(let n = 0; n < s.length; n += pas) if(s[n + cx] > 1.5 || pas === 6 && s[n + 5] > 1.5) l.push(s.slice(n, n + pas)); return l; }
+  function eclairer(placer){                                         // placer(dire) donne x, y et rayon de chaque point rouge
+    if(!ecranHdr.matches){ if(eclat){ eclat.remove(); eclat = null; } return; }
+    if(!eclat){ eclat = document.createElement('div'); eclat.id = 'eclat'; map.getCanvas().after(eclat); }
+    const w = carteEl.clientWidth, h = carteEl.clientHeight; let d = '';
+    const vus = [];
+    placer((x, y, r, point)=>{ if(r > .3 && x > -r && y > -r && x < w + r && y < h + r){ vus.push([x, y, r, point]); if(!sousNoms.has(point)) d += `M${(x - r).toFixed(2)} ${y.toFixed(2)}a${r.toFixed(2)} ${r.toFixed(2)} 0 1 0 ${(2 * r).toFixed(2)} 0a${r.toFixed(2)} ${r.toFixed(2)} 0 1 0 ${(-2 * r).toFixed(2)} 0`; } });
+    eclairer.vus = vus;
+    eclat.style.clipPath = `path('${d || 'M0 0'}')`;
+  }
+  function chercherSousNoms(){                                       // carte au repos
+    if(!eclat) return;
+    const couches = NOMS.map(n=> n.id).filter(id=> map.getLayer(id)), avant = sousNoms;
+    sousNoms = new Set(eclairer.vus.filter(([x, y, r])=> couches.length && map.queryRenderedFeatures([[x - r, y - r], [x + r, y + r]], {layers: couches}).length).map(v=> v[3]));
+    if(sousNoms.size !== avant.size || [...sousNoms].some(p=> !avant.has(p))) map.triggerRepaint();
+  }
   const semis = {id: 'semis', type: 'custom', renderingMode: '2d',
-    onAdd(m, gl){ this.gl = gl; this.prog = {}; this.tex = this.tampons = null; this.k = undefined; this.perime = this.perimeExact = true; },
+    onAdd(m, gl){ this.gl = gl; if(gamutLarge.matches && 'drawingBufferColorSpace' in gl) gl.drawingBufferColorSpace = 'display-p3'; this.prog = {}; this.tex = this.tampons = null; this.k = undefined; this.perime = this.perimeExact = true; },
     programme(nom){
       if(this.prog[nom]) return this.prog[nom];
       const gl = this.gl, p = gl.createProgram();
@@ -1284,9 +1311,9 @@
         const fondu = this.perime === 'fondu' && this.k === k && !reduceMotion.matches; // la fiche s'ouvre ou se ferme : l'ancienne trame s'efface sous la nouvelle
         if(fondu) [T.trame, T.avant] = [T.avant, T.trame];
         this.debut = fondu ? performance.now() : 0;
-        this.remplir(T.trame, tracer(k)); this.k = k; this.perime = false;
+        const s = tracer(k); this.remplir(T.trame, s); this.rougesTrame = rougesDe(s, 6, 3); this.k = k; this.perime = false;
       }
-      if(this.perimeExact && z > Z_EXACT - .6){ this.remplir(T.exact, exacts()); this.perimeExact = false; }
+      if(this.perimeExact && z > Z_EXACT - .6){ const s = exacts(); this.remplir(T.exact, s); this.rougesExact = rougesDe(s, 7, 5); this.perimeExact = false; }
 
       // Unités du niveau k + 1 ; le centre est coupé en entier et reste, pour rester juste de près
       const N = N0 * 2 ** (k + 1), pas = monde / N, X = x * N, Y = y * N / HT, w = map.getCanvas().clientWidth, h = map.getCanvas().clientHeight;
@@ -1317,6 +1344,19 @@
         gl.uniform4f(u('u_centre'), fx, fy, x - fx, y - fy); gl.uniform1f(u('u_monde'), monde); gl.uniform1f(u('u_ech'), 1 + .5 * lisse(10, 16, z));
       });
       gl.bindVertexArray(null);
+      eclairer((dire)=>{
+        if(aExact >= .5) for(const point of this.rougesExact){
+          const [px, py, rx, ry, r, , bord] = point;
+          let dx = px + rx - x; dx -= Math.round(dx);
+          dire(ctr.x + dx * monde, ctr.y + (py + ry - y) * monde, r * (1 + .5 * lisse(10, 16, z)) - (bord > 1.5 ? 2.4 : 0), point);
+        }
+        else for(const point of this.rougesTrame){
+          const [i, j, r0, t0, r1, t1] = point;
+          if((t0 > 1.5 ? 1 - g : 0) + (t1 > 1.5 ? g : 0) <= .5) continue;
+          let dx = i + j / 2 - X; dx -= N * Math.round(dx / N);
+          dire(ctr.x + dx * pas, ctr.y + (j - Y) * HT * pas, (r0 + (r1 - r0) * g) * (PAS / 5.6 + (1.45 - PAS / 5.6) * lisse(4, 9.5, z)), point);
+        }
+      });
       if(nait < 1 || f < 1) map.triggerRepaint();
     }
   };
@@ -1484,6 +1524,7 @@
       carteEl.innerHTML = '<p class="map-unavailable">La carte nécessite WebGL, indisponible sur ce navigateur. Les projets restent accessibles depuis le volet.</p>';
       return;
     }
+    map.on('idle', chercherSousNoms);
     map.jumpTo({padding: marges});
     map.touchZoomRotate.disableRotation();
     map.keyboard.disableRotation();
