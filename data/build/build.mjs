@@ -259,13 +259,15 @@ function reunirDoubles(rows, paires) {
 }
 
 // Une valeur relue pour le relevé vaut aussi pour la base ; relu.json contient ce qui a été relu dans la base seule,
-// positions.json les bâtiments que Wikidata place à plus de 100 m de leur tracé dans OpenStreetMap
-function reporter(rows, champs, relu, positions) {
+// positions.json les bâtiments que Wikidata place à plus de 100 m de leur tracé dans OpenStreetMap,
+// annees.json les années d'achèvement lues dans les encarts de Wikipédia, là où Wikidata ne dit rien ou donne le début du chantier
+function reporter(rows, champs, relu, positions, annees) {
   for (const r of rows) {
     const { title, architect, year } = champs['Q' + r[0]] || {}, { titre, architecte, annee } = relu['Q' + r[0]] || {}, position = positions['Q' + r[0]];
     if (titre || title) r[1] = titre || title[1];
     if (architecte !== undefined || architect) r[2] = architecte !== undefined ? architecte : architect[1];
     if (annee !== undefined || year) r[3] = annee !== undefined ? annee : Number(year[1]) || 0;
+    else r[3] = annees['Q' + r[0]] || r[3];
     if (position) [r[4], r[5]] = position;
   }
   return rows.filter((r) => !(relu['Q' + r[0]] || {}).retirer);
@@ -310,7 +312,7 @@ async function main() {
   rows = reunirDoubles(rows, paires); // après : le ministère a pu amener l'un des deux
   const lire = async (f) => JSON.parse(await readFile(join(here, f), 'utf8'));
   const relu = await lire('relu.json');
-  rows = reporter(rows, champs, relu, (await lire('positions.json')).positions);
+  rows = reporter(rows, champs, relu, (await lire('positions.json')).positions, (await lire('annees.json')).annees);
   for (const r of rows) {
     const e = (relu['Q' + r[0]] || {}).etat || etats.get('Q' + r[0]);
     if (e && !(e < 0 && r[3])) { r[9] = r[9] || ''; r[10] = r[10] || 0; r[11] = e > 1 && r[3] > e ? 1 : e; }

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.34.0
+### Corrigé
+- Base de référence : l'année est celle de l'achèvement. 11 713 bâtiments sans année en ont une, et 2 153 qui portaient celle du début du chantier sont corrigés, d'après les encarts des articles de Wikipédia en 18 langues. Il reste 32 283 bâtiments sans année connue, contre 43 996.
+- Relevé : 31 années corrigées ou ajoutées (Atelier d'Alvar Aalto, palais Gustavo Capanema, Nemausus, Complexe du Capitole de Chandigarh…).
+
+### Changé
+- Ces années sont gardées par la mise à jour de chaque semaine (`data/build/annees.json`).
+
 ## 1.33.0
 ### Corrigé
 - Relevé : 70 projets corrigés. 43 sont remis à leur place d'après OpenStreetMap et leur adresse (Prada Aoyama était à 10 km), 20 années deviennent celles de l'achèvement, 3 villes sont rectifiées, 7 photos supprimées de Wikimedia Commons sont remplacées ou retirées.
