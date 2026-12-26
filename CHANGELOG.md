@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.37.0
+### Ajouté
+- Les bâtiments visités apparaissent en jaune : sur la carte à toutes les échelles, dans le repère de sélection, dans les deux frises et dans la légende. Un point qui réunit plusieurs projets est jaune dès que l'un d'eux est visité. L'anneau clair disparaît.
+- Écran HDR : la photo choisie et la photo en grand gagnent en lumière. Seules leurs parties les plus claires dépassent le blanc, les autres tons ne changent pas. Sans WebGPU, la photo ordinaire reste affichée.
+
+### Changé
+- Frise des années et années de la fiche : même rouge lumineux que la carte sur un écran HDR.
+
 ## 1.36.0
 ### Changé
 - Les points rouges de la carte et le carré du repère de sélection ressortent davantage : rouge P3 sur un écran à gamut large, et plus lumineux que le blanc sur un écran HDR. La légende et les repères « visité » suivent le même rouge.
