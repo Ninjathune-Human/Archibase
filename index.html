@@ -2783,9 +2783,9 @@
     }
     return {matched, score};
   }
-  // État de la recherche en cours : mots cherchés et nombre minimal de mots à trouver par fiche ; cle : l'architecte choisi, dont on ne garde que les œuvres
+  // État de la recherche en cours : mots cherchés et nombre minimal de mots à trouver par fiche ; cle : l'architecte choisi, dont on ne garde que les œuvres ; ville : la ville choisie, dont on garde les bâtiments
   let searchState = null;
-  const noter = ({tokens, cle}, p)=> cle ? {matched: clesAuteurs(p.architect).includes(cle) ? tokens.length : 0, score: 0} : scoreProject(tokens, p);
+  const noter = ({tokens, cle, ville}, p)=> ville ? {matched: ville.dedans(+p.lat, +p.lng) || ville.mots.includes(searchTokens(p.city).join(' ')) ? tokens.length : 0, score: 0} : cle ? {matched: clesAuteurs(p.architect).includes(cle) ? tokens.length : 0, score: 0} : scoreProject(tokens, p);
   function matchesSearch(p){ return !searchState || noter(searchState, p).matched >= searchState.minMatched; }
 
   // ---- Search ----
@@ -2796,7 +2796,7 @@
 
   // Résultats : les projets trouvés, puis les bâtiments de la base de référence (base : null tant que l'ouvrier n'a pas répondu)
   let trouves = {hits: [], approx: false, base: [], architectes: [], enBase: 0, ferme: true, valider: false};
-  function runSearch(q, cle){
+  function runSearch(q, cle, ville){
     q = q.trim().toLowerCase();
     searchClear.classList.toggle('show', searchInput.value.length > 0);
     searchQueryFilter = q;
@@ -2804,11 +2804,11 @@
     let hits = [], approx = false;
     if(q){
       const tokens = searchTokens(q);
-      const scored = projects.concat(publishedExtra()).filter(p=> !p.seed).map(p=> ({p, ...noter({tokens, cle}, p)}));
-      const best = scored.reduce((m, x)=> Math.max(m, x.matched), 0);
+      const scored = projects.concat(publishedExtra()).filter(p=> !p.seed).map(p=> ({p, ...noter({tokens, cle, ville}, p)}));
+      const best = ville ? tokens.length : scored.reduce((m, x)=> Math.max(m, x.matched), 0);
       const minMatched = best === tokens.length ? tokens.length : Math.max(1, Math.ceil(tokens.length / 2));
       approx = best < tokens.length;
-      searchState = {tokens, minMatched, cle};
+      searchState = {tokens, minMatched, cle, ville};
       hits = scored.filter(x=> x.matched >= minMatched)
         .sort((a, b)=> b.matched - a.matched || b.score - a.score || (a.p.title || '').localeCompare(b.p.title || '', 'fr'))
         .map(x=> x.p);
@@ -2850,6 +2850,51 @@
     const l = [...M.values()], max = Math.max(...l.map(a=> a.note));
     return l.filter(a=> a.note === max && (max > 1 || trouves.base)).sort((a, b)=> b.n - a.n).slice(0, 4);
   }
+  // ---- Villes (data/villes.json, d'après GeoNames), lues quand on entre dans le champ ----
+  let villes = null;
+  const lireVilles = ()=>{ lireVilles.lu = lireVilles.lu || fetchJson('data/villes.json', {cache: 'no-cache'}, 25000).then(d=>{
+    villes = d.rows.map(([nom, autres, pres, pays, lat, lng, hab, n])=> ({nom, pres, pays, lat, lng, hab, n, noms: [nom, ...autres.split('|')].filter(Boolean).map(searchTokens)})).map(v=> ({...v, mots: v.noms.map(w=> w.join(' '))}));
+    if(searchState && !searchState.ville) afficherResultats();
+  }).catch(()=>{ lireVilles.lu = null; }); };
+  // Nom juste, début de nom ou faute de frappe ; à égalité, la ville qui a le plus de bâtiments. Les homonymes exacts restent tous
+  function villesTrouvees(){
+    if(!villes || !searchState || searchState.ville) return [];
+    const {tokens} = searchState, l = [], debut = tokens.join(' '), parNom = trouves.hits.length + trouves.enBase;
+    villes.forEach(v=>{
+      if(parNom > 100 * (v.n + 1)) return;                            // un mot courant : « villa » cherche des villas, pas Villa en Italie
+      const note = Math.max(...v.noms.map(w=>{ const t = Math.min(...tokens.map(q=> tokenScore(q, w))); return t && t + (w.length === tokens.length ? .5 : 0); }));
+      if(note >= 2 || (note && v.n >= 20)) l.push({v, note, rang: note + Math.log10(v.n + 1) + (v.mots.some(m=> m.startsWith(debut)) ? .5 : 0)});
+    });
+    const max = Math.max(...l.map(x=> x.rang));
+    return l.filter(x=> x.note === 3.5 || x.rang > max - 2).sort((a, b)=> b.rang - a.rang).slice(0, 4);
+  }
+  const rayonVille = (hab)=> 1.5 + Math.sqrt(hab) / 200;             // en kilomètres, quand la limite de la commune manque
+  const kmEntre = (a, b, c, d)=> 111.2 * Math.hypot(a - c, (b - d) * Math.cos(a * Math.PI / 180));
+  // Limite de la commune dans OpenStreetMap ; rien si aucune ne correspond à la ville (une province, un pays)
+  async function limiteVille(v){
+    const l = await fetchJson(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&polygon_geojson=1&polygon_threshold=0.0005&accept-language=fr&countrycodes=${v.pays.toLowerCase()}&q=${encodeURIComponent(v.nom)}`, {}, 8000);
+    const communes = l.filter(r=> /Polygon$/.test(r.geojson?.type)).map(r=>{
+      const anneaux = r.geojson.type === 'Polygon' ? r.geojson.coordinates : r.geojson.coordinates.flat(), [s, n, o, e] = r.boundingbox.map(Number);
+      const dedans = (lat, lng)=>{
+        if(lat < s || lat > n || lng < o || lng > e) return false;
+        let d = false;
+        for(const a of anneaux) for(let i = 0, j = a.length - 1; i < a.length; j = i++) if((a[i][1] > lat) !== (a[j][1] > lat) && lng < (a[j][0] - a[i][0]) * (lat - a[i][1]) / (a[j][1] - a[i][1]) + a[i][0]) d = !d;
+        return d;
+      };
+      return {dedans, cadre: [[s, o], [n, e]], commune: /^(city|town|village|municipality)$/.test(r.addresstype)};
+    }).filter(c=> c.dedans(v.lat, v.lng) && c.cadre.every(([a, b])=> kmEntre(v.lat, v.lng, a, b) < 4 * rayonVille(v.hab)));
+    return communes.find(c=> c.commune) || communes[0];
+  }
+  // Une ville : la carte la cadre et ne garde que ses bâtiments, dans un cercle d'abord, puis dans la limite de la commune
+  async function montrerVille(v){
+    if(ficheLocked()) return;
+    const r = rayonVille(v.hab), a = r / 111.2, b = a / Math.max(.1, Math.cos(v.lat * Math.PI / 180));
+    const montrer = ({dedans, cadre})=>{ const ville = {dedans, mots: v.mots}; runSearch(v.nom, null, ville); fermerResultats(); fitPoints(cadre, .02, 14); return ville; };
+    searchInput.value = v.nom; dropFiche(); updateSheetPadding();
+    const ville = montrer({dedans: (lat, lng)=> kmEntre(v.lat, v.lng, lat, lng) <= r, cadre: [[v.lat - a, v.lng - b], [v.lat + a, v.lng + b]]});
+    const limite = await limiteVille(v).catch(()=> null);
+    if(limite && !fiche.open && searchState && searchState.ville === ville) montrer(limite);
+  }
   // Un architecte : sa frise s'ouvre et la carte montre toutes ses œuvres
   async function montrerArchitecte({nom, cle}){
     searchInput.value = nom.replace(/ \(.*\)$/, ''); runSearch(searchInput.value, cle); fermerResultats();
@@ -2867,13 +2912,15 @@
         <img class="vignette" src="${escapeHtml(thumbUrl(o.p.image))}" alt="" onerror="this.outerHTML='<span class=&quot;vignette vide&quot;></span>'" />
         <span class="textes"><b>${escapeHtml(majuscule(o.p.title))}</b><small>${escapeHtml([o.p.architect, o.kind === 'ref' ? o.p.year : o.p.city].filter(Boolean).join(', '))}</small></span>
       </button>`;
-    const l = [...hits.map(p=> ({p})), ...(autres || [])], qui = architectesTrouves(), titre = (t)=> `<div class="result-note">${t}</div>`;
+    const l = [...hits.map(p=> ({p})), ...(autres || [])], qui = architectesTrouves(), ou = villesTrouvees(), titre = (t)=> `<div class="result-note">${t}</div>`;
     searchResults.innerHTML = (qui.length ? titre(qui.length > 1 ? 'Architectes' : 'Architecte') : '')
       + qui.map(({nom, n, base: su}, k)=> `<button type="button" class="ligne archi" data-a="${k}"><b>${escapeHtml(nom)}</b><small>${autres || su ? nb(n, 'bâtiment') : ''}</small></button>`).join('')
+      + (ou.length ? titre(ou.length > 1 ? 'Villes' : 'Ville') : '')
+      + ou.map(({v}, k)=> `<button type="button" class="ligne archi" data-v="${k}"><b>${escapeHtml(v.nom)}</b><small>${escapeHtml([nomsPays.of(v.pays), v.pres && 'près de ' + v.pres].filter(Boolean).join(', '))}</small></button>`).join('')
       + l.map((o, k)=> (k === n && n ? titre('Base de référence') : !k ? titre(approx ? 'Bâtiments approchants' : 'Bâtiments') : '') + rang(o, k)).join('')
-      + (l.length || qui.length ? '' : titre('Aucun bâtiment ne correspond.'));
+      + (l.length || qui.length || ou.length ? '' : titre('Aucun bâtiment ne correspond.'));
     searchResults.classList.add('show');
-    searchResults.querySelectorAll('.ligne').forEach(el=>{ el.onclick = ()=>{ searchInput.blur(); fermerResultats(); el.dataset.a ? montrerArchitecte(qui[+el.dataset.a]) : montrerResultat(l[+el.dataset.k]); }; });
+    searchResults.querySelectorAll('.ligne').forEach(el=>{ el.onclick = ()=>{ searchInput.blur(); fermerResultats(); el.dataset.a ? montrerArchitecte(qui[+el.dataset.a]) : el.dataset.v ? montrerVille(ou[+el.dataset.v].v) : montrerResultat(l[+el.dataset.k]); }; });
   }
   function fermerResultats(){ trouves.ferme = true; searchResults.classList.remove('show'); }
   function montrerResultat({p, kind, i}){
@@ -2881,10 +2928,12 @@
     if(kind === 'ref') openFiche(oeuvreBase(i)); else openProjet(p.id);
     focusOn(p.lat, p.lng, 13, true);
   }
-  // Entrée : la carte se recadre sur les résultats ; s'il n'y en a qu'un, sa fiche s'ouvre
+  // Entrée : le nom entier d'une ville montre la ville. Sinon la carte se recadre sur les résultats ; s'il n'y en a qu'un, sa fiche s'ouvre
   function validerRecherche(){
     trouves.valider = trouves.base === null;
     if(trouves.valider) return;
+    const [ou] = villesTrouvees(), qui = architectesTrouves();
+    if(ou && (ou.note === 3.5 || (ou.note === 1.5 && !qui.length)) && qui.every(a=> a.n <= ou.v.n)) return montrerVille(ou.v);
     const miens = projects.concat(publishedExtra()).filter(p=> !p.seed && isProjectVisible(p)).map(p=> ({p})), l = [...miens, ...trouves.base];
     if(l.length === 1) montrerResultat(l[0]);
     else if(l.length){ dropFiche(); updateSheetPadding(); fitPoints((miens.length ? miens : l).map(({p})=> [p.lat, p.lng]), 0.15, 14); } // la fiche ouverte n'est plus le sujet
@@ -2912,7 +2961,7 @@
     }
   });
   // Revenir dans le champ rouvre la liste des résultats
-  searchInput.addEventListener('focus', ()=>{ preparerMots(); if(searchInput.value.trim()) runSearch(searchInput.value); });
+  searchInput.addEventListener('focus', ()=>{ preparerMots(); lireVilles(); if(searchInput.value.trim()) runSearch(searchInput.value); });
   document.addEventListener('click', (e)=>{
     if(!searchResults.contains(e.target) && e.target!==searchInput && e.target!==searchClear) fermerResultats();
   });
@@ -3406,6 +3455,11 @@
   function rebuildReferenceLayer(){
     if(!base.n) return;
     rechercheN++;
+    if(searchState && searchState.ville && refVisible){              // une ville : la position compte, pas le nom
+      base.filtre = Uint8Array.from(base.ordre, o=> +searchState.ville.dedans(refRows[o][4], refRows[o][5]));
+      majBase(); redessiner(); completerResultats([], []); actualiserFiche();
+      return;
+    }
     if(searchState && refVisible){                                   // même recherche tolérante que le relevé
       preparerMots();
       ouvrier.postMessage({t: 'filtre', n: rechercheN, q: searchState.tokens, cle: searchState.cle});

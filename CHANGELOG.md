@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.40.0
+### Ajouté
+- Recherche : une section « Ville », entre les architectes et les bâtiments. Choisir une ville cadre la carte et ne garde que ses bâtiments, d'après leur position et non plus d'après leur nom. 23 141 villes, fautes de frappe comprises ; les homonymes portent leur pays, et au besoin la grande ville voisine.
+
 ## 1.39.0
 ### Changé
 - Fiche : quand un filtre est actif (recherche, période, collection, typologie, statut), le carrousel ne montre que les bâtiments du filtre, au plus les 200 plus proches. Sans filtre, ou si le filtre ne laisse qu'un bâtiment, il montre les œuvres de l'architecte. Un architecte choisi dans la recherche garde sa propre frise.
