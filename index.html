@@ -1787,7 +1787,7 @@
       // Base de référence locale : remplissage instantané, sans réseau
       const ref = findReferenceByTitle(title);
       if(ref){
-        if(!qid) qid = 'Q' + ref[0];
+        if(!qid) qid = idBase(ref[0]);
         if(!fArchitect.value.trim() && ref[2]){ fArchitect.value = ref[2]; refFilled.push('architecte'); }
         if(!fYear.value.trim() && ref[3]){ fYear.value = String(ref[3]); refFilled.push('année'); }
         if(!editPhotos.length && ref[6]){ editPhotos.push(refImageUrl(ref[6], 1280)); refFilled.push('photo'); }
@@ -1802,6 +1802,7 @@
         qid = data.search[0].id;
       }
       autofillQid = qid;
+      if(!/^Q/.test(qid)){ autofillStatus.textContent = refFilled.length ? `Complété : ${refFilled.join(', ')}.` : 'Rien à compléter.'; return; } // pas encore dans Wikidata
       const query = `
         SELECT ?image ?date ?architect ?architectLabel ?city ?cityLabel ?article ?address ?type ?typeLabel ?commonscat WHERE {
           OPTIONAL { wd:${qid} wdt:P18 ?image . }
@@ -1989,10 +1990,12 @@
       .filter((x, i, l)=> l.findIndex(y=> site(y) === site(x)) === i).slice(0, 3).map(([s, fin])=> [sources[s][0], sources[s][1] + fin]);
   }).catch(()=>{ fonds = null; return ()=> []; });
   const annee = (n)=> n < 0 ? -n + ' av. J.-C.' : String(n || '');
+  const idBase = (n)=> n > 0 ? 'Q' + n : 'A' + -n;                     // numéro Wikidata, ou numéro propre à Archibase pour un bâtiment qui n'y est pas encore
+  const pageBase = (r)=> /^http/.test(r[9] || '') ? r[9] : r[0] > 0 ? 'https://www.wikidata.org/wiki/Q' + r[0] : '';
   function oeuvreBase(i){
     const r = refRows[base.ordre[i]], img = refImageUrl(r[6], 1280);
-    return {kind: 'ref', i, p: {id: 'ref:Q' + r[0], title: r[1], architect: r[2], year: annee(r[3]), lat: r[4], lng: r[5],
-      image: img, images: img ? [img] : [], wikidataId: 'Q' + r[0], source: 'https://www.wikidata.org/wiki/Q' + r[0]}};
+    return {kind: 'ref', i, p: {id: 'ref:' + idBase(r[0]), title: r[1], architect: r[2], year: annee(r[3]), lat: r[4], lng: r[5],
+      image: img, images: img ? [img] : [], wikidataId: idBase(r[0]), source: pageBase(r)}};
   }
   const oeuvreDe = (s)=> ({p: s.p, kind: s.pub ? 'pub' : 'own'});
   function oeuvresDe(o, cle){                                        // toutes les œuvres de l'architecte, par année
@@ -2223,7 +2226,7 @@
     if(!fMenu.hidden) return fermerMenu();
     const {p, kind} = fiche;
     const lien = (url, t, id)=> `<a class="rang" target="_blank" rel="noopener"${id ? ` id="${id}"` : ''}${url ? ` href="${escapeHtml(url)}"` : ' style="display:none"'}><span>${escapeHtml(t)}</span></a>`;
-    const wd = p.wikidataId ? 'https://www.wikidata.org/wiki/' + p.wikidataId : '';
+    const wd = /^Q/.test(p.wikidataId) ? 'https://www.wikidata.org/wiki/' + p.wikidataId : '';
     fMenu.innerHTML = [
       ...(p.plans || []).map(x=> lien(x.url, x.label || 'Document')), '<div id="fFonds"></div>',
       lien('', 'Notice du ministère de la Culture', 'fMerimee'), lien('', 'PSS-archi', 'fPss'), lien('', 'archINFORM', 'fAi'), // montrés si le bâtiment y a une page
@@ -2564,7 +2567,7 @@
       return;
     }
     const qid = libre(), p = {id: uid(), ...v, lat: place.lat, lng: place.lng, visited: false};
-    if(qid){ p.wikidataId = qid; if(!p.source) p.source = 'https://www.wikidata.org/wiki/' + qid; }
+    if(qid){ p.wikidataId = qid; if(!p.source && /^Q/.test(qid)) p.source = 'https://www.wikidata.org/wiki/' + qid; }
     projects.push(p);
     await persist();
     closeSaisie();
@@ -3178,9 +3181,9 @@
   // Même forme que les résultats Wikidata en direct, pour réutiliser la liste d'import existante
   function refToItem(r){
     return {
-      qid: 'Q' + r[0], label: r[1], architectLabel: r[2], year: annee(r[3]),
+      qid: idBase(r[0]), label: r[1], architectLabel: r[2], year: annee(r[3]),
       coord: {lat: r[4], lng: r[5]}, image: refImageUrl(r[6], 1280),
-      source: 'https://www.wikidata.org/wiki/Q' + r[0]
+      source: pageBase(r)
     };
   }
 
@@ -3252,7 +3255,7 @@
     base.sansDate = n;
     ordre.forEach((o, i)=>{
       const r = refRows[o];
-      base.xy[2 * i] = mx(r[5]); base.xy[2 * i + 1] = my(r[4]); base.an[i] = r[3]; [r[0], ...(r[10] || [])].forEach(q=> base.deQid.set('Q' + q, i));
+      base.xy[2 * i] = mx(r[5]); base.xy[2 * i + 1] = my(r[4]); base.an[i] = r[3]; [r[0], ...(r[10] || [])].forEach(q=> base.deQid.set(idBase(q), i));
       if(!r[3] && i < base.sansDate) base.sansDate = i;
     });
     majBase();
@@ -3307,7 +3310,7 @@
       if(!data || !Array.isArray(data.rows)) throw new Error('format');
       refRows = data.rows;
       refIndex = refRows.map(r=> norm(r[1] + ' ' + r[2]));
-      refRows.forEach(r=>{ if(r.length > 8) [r[0], ...(r[10] || [])].forEach(q=> { extCache.set('Q' + q, {pss: r[7], ai: r[8], merimee: r[9]}); if(r[11]) etats.set('Q' + q, r[11]); }); });
+      refRows.forEach(r=>{ if(r.length > 8) [r[0], ...(r[10] || [])].forEach(q=> { extCache.set(idBase(q), {pss: r[7], ai: r[8], merimee: /^http/.test(r[9] || '') ? '' : r[9]}); if(r[11]) etats.set(idBase(q), r[11]); }); });
       if(fiche.open) ecrireTexte(fiche.p); // ouverte par un lien avant l'arrivée de la base
       btn.disabled = false;
       updateRefToggle();

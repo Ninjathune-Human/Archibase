@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.35.0
+### Ajouté
+- Base de référence : 935 monuments historiques d'avant le 20e siècle (hôtels particuliers, églises, théâtres, prisons, phares…), avec leur architecte et leur notice du ministère de la Culture ; 772 ont une année. La notice nomme aussi bien l'auteur que le restaurateur : seuls ceux dont le rôle est établi sont retenus. Les 26 maisons de la place Nationale de Montauban font un seul point, les 117 façades des quais de Bordeaux aussi (place de la Bourse).
+- Base de référence : 18 réalisations récentes, dont 10 que Wikidata ne connaît pas (Memphis Art Museum, Tenjin Business Center I et II, Sciences Po 1 Saint-Thomas…), chacune confirmée par deux sources, avec un lien vers la page qui la décrit.
+
+### Corrigé
+- 249 bâtiments sans année en ont une, d'après leur notice du ministère.
+- Lucas Museum of Narrative Art : 2026, et non 2014 ; immeuble de Jules Lavirotte, rue Sédillot : 1899, et non 1949.
+
+### Changé
+- Ces ajouts sont gardés par la mise à jour de chaque semaine (`data/build/merimee.json`, `data/build/recents.json`).
+
 ## 1.34.0
 ### Corrigé
 - Base de référence : l'année est celle de l'achèvement. 11 713 bâtiments sans année en ont une, et 2 153 qui portaient celle du début du chantier sont corrigés, d'après les encarts des articles de Wikipédia en 18 langues. Il reste 32 283 bâtiments sans année connue, contre 43 996.

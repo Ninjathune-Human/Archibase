@@ -1,0 +1,24 @@
+{
+"source": "Réalisations récentes absentes de Wikidata, ou sans architecte : nom, architecte, lieu et année confirmés par deux sources, dont la page indiquée. Numéro positif : fiche Wikidata ; négatif : numéro propre à Archibase, jamais réemployé",
+"champs": ["id", "titre", "architectes", "année", "lat", "lng", "page"],
+"oeuvres": [
+[141932103, "Centre des congrès de Nîmes", "3XN, Chabanne et Partenaires", 2025, 43.83334, 4.35762, "https://www.designboom.com/architecture/limestone-facades-3xn-gxn-congress-center-nimes-france-chabanne/"],
+[135415816, "Powerhouse Parramatta", "Moreau Kusunoki, Genton", 2026, -33.8122, 151.00592, "https://powerhouse.com.au/about/media/australia-s-most-significant-new-museum-opening-late-2026"],
+[917820, "London Museum", "Stanton Williams, Asif Khan, Julian Harrap Architects", 2026, 51.51868, -0.10327, "https://www.londonmuseum.org.uk/blog/smithfield-opening-2026/"],
+[136563212, "Shenzhen Bay Culture Square", "Ma Yansong", 2026, 22.5153, 113.94046, "https://world-architects.com/fr/projects/view/shenzhen-bay-culture-square"],
+[3664698, "station Centro Direzionale", "Benedetta Tagliabue", 2025, 40.8582, 14.2817, "https://world-architects.com/fr/projects/view/naples-underground-central-station-centro-direzionale"],
+[5607582, "East County Library", "Holst Architecture, David Adjaye", 2026, 45.50511, -122.436, "https://multcolib.org/new-east-county-library"],
+[17069159, "Oman Botanic Garden", "Grimshaw Architects, Arup", 2026, 23.55817, 58.14347, "https://www.arup.com/projects/oman-botanic-garden/"],
+[134777321, "Downtown Cary Park", "OJB Landscape Architecture, Machado and Silvetti Associates", 2023, 35.78384, -78.77988, "https://machado-silvetti.com/downtown-cary-park-opening-nov"],
+[-1, "Memphis Art Museum", "Herzog & de Meuron, archimania", 2026, 35.14419, -90.05532, "https://www.designboom.com/architecture/herzogdemeuron-memphis-art-museum-mississippi-riverfront-olin-archimania/"],
+[-2, "Sciences Po, 1 Saint-Thomas", "Moreau Kusunoki, Jean-Michel Wilmotte, Pierre Bortolussi", 2022, 48.8561, 2.32756, "https://www.sciencespo.fr/nous-soutenir/fr/nos-projets/transformer-les-campus/1-saint-thomas/"],
+[-3, "Freedom Mobile Arch", "Revery Architecture", 2026, 49.28396, -123.037, "https://www.e-architect.com/vancouver/pne-amphitheatre-vancouver-canada"],
+[-4, "Tenjin Business Center II", "OMA", 2026, 33.59096, 130.40081, "https://www.metalocus.es/en/news/tenjin-business-center-ii-oma-opens-fukuoka"],
+[-5, "terminal principal de l'aéroport international de Portland", "ZGF Architects LLP", 2024, 45.58926, -122.59375, "https://www.dezeen.com/2024/08/15/zgf-mass-timber-roof-portland-airport-terminal/"],
+[-6, "Virani Hall", "Architecture Research Office", 2026, 29.71708, -95.40402, "https://business.rice.edu/building-future-business"],
+[-7, "Ciudad de las Artes Indígenas", "Estudio MMX", 2024, 21.51544, -104.8897, "https://arquitecturaviva.com/obras/ciudad-de-las-artes-indigenas-en-tepic"],
+[-8, "Hirooka Terrace", "Mitsubishi Jisho Sekkei", 2025, 36.57945, 136.64432, ""],
+[-9, "Grüner Bunker St. Pauli", "INTER±POL Studios, Buero51 Architekten, phase 10", 2024, 53.55643, 9.97003, "https://marketing.hamburg.de/en/news/green-hamburg-bunker-opens-spectacular-addition-to-a-high-rise-bunker-with-roof-garden-culture-hotel-and-catering"],
+[-10, "Tenjin Business Center", "OMA", 2021, 33.5914, 130.40062, "https://www.metalocus.es/en/news/under-tenjin-big-bang-initiative-tenjin-business-center-oma"]
+]
+}

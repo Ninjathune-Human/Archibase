@@ -1,5 +1,5 @@
 // Listes du ministère de la Culture (Licence Ouverte 2.0) : label « Architecture contemporaine remarquable »,
-// et monuments historiques bâtis au 20e siècle dont l'architecte est nommé.
+// et monuments historiques bâtis au 20e siècle dont l'architecte est nommé ; les plus anciens ont été relus un par un (merimee.json).
 // Presque chaque édifice a sa fiche Wikidata (P380 porte la référence ACR… ou PA…) : la fiche donne l'identifiant,
 // le nom et la photo ; la liste du ministère donne l'architecte, l'année et la position quand Wikidata ne les a pas.
 
@@ -41,7 +41,7 @@ export async function lireMinistere(userAgent) {
   const label = await lire(LABEL, userAgent, ['Reference_de_la_notice', 'Titre_courant', 'Coordonnees']);
   const monuments = await lire(MONUMENTS, userAgent, ['Reference', 'Titre_editorial_de_la_notice', 'coordonnees_au_format_WGS84']);
   const notices = new Map([...label, ...monuments].map((e) => [e.ref, [e.ref, e.adresse, court(e.historique), court(e.description)]]));
-  return { edifices: [...label, ...monuments.filter(du20e)], notices };
+  return { edifices: [...label, ...monuments.filter(du20e)], monuments: new Map(monuments.map((e) => [e.ref, e])), notices };
 }
 
 // Bâti au 20e siècle et signé. Un château médiéval repris vers 1920 est écarté : on ne saurait dire de qui est l'architecte nommé.

@@ -232,6 +232,36 @@ async function ajouterMinistere(rows, edifices) {
   console.log(`Ministère : ${edifices.length} édifices, ${deja} déjà dans la base, ${rows.length - avant} ajoutés`);
 }
 
+// Monuments d'avant le 20e siècle : une notice nomme aussi bien l'auteur que le restaurateur. merimee.json contient ceux dont
+// l'historique a été lu, avec leur architecte et leur année d'achèvement. Un bâtiment déjà présent garde ses valeurs.
+async function ajouterAnciens(rows, monuments, choisis) {
+  const presents = new Map(rows.flatMap((r) => [r[0], ...(r[10] || [])].map((id) => [id, r]))), absents = new Map();
+  for (const [ref, [id, architectes, annee, titre]] of Object.entries(choisis)) {
+    const { titre: courant = '', pt } = monuments.get(ref) || {}, present = presents.get(id);
+    if (present) present[9] ||= ref; else absents.set('Q' + id, { ref, architectes, annee, titre: titre || courant, impose: titre, pt });
+  }
+  const avant = rows.length;
+  await parLots([...absents.keys()].sort(), false, (r) => {
+    const e = absents.get(idDe(r)), l = ligne(r, e);
+    if (l) { l[1] = e.impose || l[1]; l[3] = e.annee; l[9] = e.ref; rows.push(l); }
+  });
+  console.log(`Monuments anciens : ${rows.length - avant} ajoutés sur ${Object.keys(choisis).length}`);
+}
+
+// Réalisations récentes relevées une à une (recents.json). Quand Wikidata en apprend une, sa ligne garde nos valeurs et nos numéros.
+async function ajouterRecents(rows, oeuvres) {
+  const parId = new Map(rows.flatMap((r) => [r[0], ...(r[10] || [])].map((id) => [id, r]))), lignes = new Map(), nouvelles = [];
+  for (const [id, titre, architectes, annee, lat, lng, page] of oeuvres) {
+    const r = parId.get(id) || rows.find((x) => Math.abs(x[4] - lat) < 0.0011 && Math.abs(x[5] - lng) < 0.0016 && cle(x[1]) === cle(titre)); // même nom, à moins de 120 m
+    if (!r) { lignes.set(id, [id, titre, architectes, annee, lat, lng, '', '', '', page]); nouvelles.push(id); continue; }
+    [r[2], r[3], r[9]] = [architectes, annee, r[9] || page];
+    if (r[0] !== id && !(r[10] || []).includes(id)) r[10] = [...(r[10] || []), id];
+  }
+  await parLots(nouvelles.filter((id) => id > 0).map((id) => 'Q' + id).sort(), false, (r) => { const l = ligne(r); if (l) for (const i of [6, 7, 8]) lignes.get(l[0])[i] = l[i]; });
+  rows.push(...lignes.values());
+  console.log(`Réalisations récentes : ${lignes.size} ajoutées, ${oeuvres.length - lignes.size} déjà dans la base`);
+}
+
 // « Jean Ginsberg » s'ajoute, « J. Ginsberg » non : un nom de famille déjà présent suffit
 function reunirNoms(noms, autres) {
   const presents = new Set(cle(noms).split(' '));
@@ -260,14 +290,15 @@ function reunirDoubles(rows, paires) {
 
 // Une valeur relue pour le relevé vaut aussi pour la base ; relu.json contient ce qui a été relu dans la base seule,
 // positions.json les bâtiments que Wikidata place à plus de 100 m de leur tracé dans OpenStreetMap,
-// annees.json les années d'achèvement lues dans les encarts de Wikipédia, là où Wikidata ne dit rien ou donne le début du chantier
-function reporter(rows, champs, relu, positions, annees) {
+// annees.json les années d'achèvement lues dans les encarts de Wikipédia, là où Wikidata ne dit rien ou donne le début du chantier,
+// et merimee.json celles des notices, pour ce qui reste sans année
+function reporter(rows, champs, relu, positions, annees, notices) {
   for (const r of rows) {
     const { title, architect, year } = champs['Q' + r[0]] || {}, { titre, architecte, annee } = relu['Q' + r[0]] || {}, position = positions['Q' + r[0]];
     if (titre || title) r[1] = titre || title[1];
     if (architecte !== undefined || architect) r[2] = architecte !== undefined ? architecte : architect[1];
     if (annee !== undefined || year) r[3] = annee !== undefined ? annee : Number(year[1]) || 0;
-    else r[3] = annees['Q' + r[0]] || r[3];
+    else r[3] = annees['Q' + r[0]] || r[3] || notices['Q' + r[0]] || 0;
     if (position) [r[4], r[5]] = position;
   }
   return rows.filter((r) => !(relu['Q' + r[0]] || {}).retirer);
@@ -295,7 +326,7 @@ async function lireEtats(ids) {
 }
 
 async function main() {
-  const { edifices, notices } = await lireMinistere(USER_AGENT); // en premier : si une liste a changé de forme, on le sait avant de lire Wikidata
+  const { edifices, monuments, notices } = await lireMinistere(USER_AGENT); // en premier : si une liste a changé de forme, on le sait avant de lire Wikidata
   for (const r of JSON.parse(await readFile(OUT, 'utf8').catch(() => '{"rows":[]}')).rows) connues.set(r[0], r);
   const ids = [...new Set(await listIds())].sort();
   console.log(`${ids.length} bâtiments trouvés`);
@@ -308,11 +339,13 @@ async function main() {
   const { masquer, reunir, champs } = JSON.parse(await readFile(join(here, '..', 'corrections.json'), 'utf8')); // le relevé relu : doublons, puis valeurs
   const paires = [...DOUBLES, ...[...masquer, ...reunir].map((p) => p.map((q) => Number(q.slice(1))))];
   rows = reunirDoubles(rows, paires); // avant : les années de Wikidata passent devant celles du ministère
+  const lire = async (f) => JSON.parse(await readFile(join(here, f), 'utf8')), anciens = await lire('merimee.json');
   await ajouterMinistere(rows, edifices);
+  await ajouterAnciens(rows, monuments, anciens.monuments);
+  await ajouterRecents(rows, (await lire('recents.json')).oeuvres);
   rows = reunirDoubles(rows, paires); // après : le ministère a pu amener l'un des deux
-  const lire = async (f) => JSON.parse(await readFile(join(here, f), 'utf8'));
   const relu = await lire('relu.json');
-  rows = reporter(rows, champs, relu, (await lire('positions.json')).positions, (await lire('annees.json')).annees);
+  rows = reporter(rows, champs, relu, (await lire('positions.json')).positions, (await lire('annees.json')).annees, anciens.annees);
   for (const r of rows) {
     const e = (relu['Q' + r[0]] || {}).etat || etats.get('Q' + r[0]);
     if (e && !(e < 0 && r[3])) { r[9] = r[9] || ''; r[10] = r[10] || 0; r[11] = e > 1 && r[3] > e ? 1 : e; }
