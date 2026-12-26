@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.39.0
+### Changé
+- Fiche : quand un filtre est actif (recherche, période, collection, typologie, statut), le carrousel ne montre que les bâtiments du filtre, au plus les 200 plus proches. Sans filtre, ou si le filtre ne laisse qu'un bâtiment, il montre les œuvres de l'architecte. Un architecte choisi dans la recherche garde sa propre frise.
+
 ## 1.38.0
 ### Ajouté
 - Synchronisation : une fois l'accès vérifié, Atlas demande au navigateur d'enregistrer le dépôt et le jeton dans son gestionnaire de mots de passe. Un jeton refusé n'est jamais proposé.

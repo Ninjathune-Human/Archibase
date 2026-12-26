@@ -1992,7 +1992,7 @@
 
   // ---- Fiche en frise : un bandeau au bas de la carte, l'œuvre choisie parmi celles de son architecte ----
   // Une œuvre : {p, kind}. kind : 'own' (mon relevé), 'pub' (sélection publiée) ou 'ref' (base de référence, avec i, son rang dans « base »)
-  const fiche = {open: false, lue: false, kind: null, p: null, cle: '', oeuvres: [], sel: 0, choix: new Set(), retour: null};
+  const fiche = {open: false, lue: false, kind: null, p: null, cle: '', auteur: false, parFiltre: false, oeuvres: [], sel: 0, choix: new Set(), retour: null}; // auteur : architecte choisi dans la recherche ; parFiltre : les œuvres sont celles du filtre
   const ficheEl = document.getElementById('fiche'), vuesEl = document.getElementById('fVues'), railEl = document.getElementById('fRail'), liensEl = document.getElementById('fLiens'), axeEl = document.getElementById('fAxe');
   const fMenu = document.getElementById('fMenu'), fPlus = document.getElementById('fPlus'), fVisite = document.getElementById('fVisite');
   const majuscule = (t)=> t ? t[0].toUpperCase() + t.slice(1) : 'Sans titre';
@@ -2060,20 +2060,40 @@
       }
     }
     if(o && !l.some(x=> x.p.id === o.p.id)) l.push(o);
-    return l.sort((a, b)=> (yearNum(a.p) || 9999) - (yearNum(b.p) || 9999) || (a.p.title || '').localeCompare(b.p.title || '', 'fr'));
+    return parAnnee(l);
+  }
+  const parAnnee = (l)=> l.sort((a, b)=> (yearNum(a.p) || 9999) - (yearNum(b.p) || 9999) || (a.p.title || '').localeCompare(b.p.title || '', 'fr'));
+  // Filtre actif (recherche, période, collection, typologie, statut) : ce qu'il laisse sur la carte, au plus les 200 bâtiments les plus proches.
+  // Rien si le bâtiment n'en fait pas partie, ou s'il y est seul : sa frise est alors celle de son architecte
+  function oeuvresDuFiltre(o){
+    const surReleve = collectionFilter || typologyFilter || statusFilter; // la base n'a ni collection, ni typologie, ni statut
+    if(!surReleve && !searchQueryFilter && !periode.a && !periode.b) return null;
+    const x0 = mx(+o.p.lng), y0 = my(+o.p.lat), loin = (x, y)=>{ let dx = x - x0; dx -= Math.round(dx); return dx * dx + (y - y0) ** 2; };
+    const l = siens.filter(s=> s.vu).map(s=> ({s, d: loin(s.x, s.y)})), [a, b] = surReleve ? [0, 0] : trancheBase();
+    for(let i = a; i < b; i++) if(!base.cachee[i]) l.push({i, d: loin(base.xy[2 * i], base.xy[2 * i + 1])});
+    const la = l.find(({s, i})=> s ? s.p.id === o.p.id : i === o.i);
+    if(la) la.d = -1;                                                // lui d'abord
+    else if(fiche.parFiltre) l.push({o, d: -1});                     // fiche déjà ouverte : un bâtiment marqué visité reste parmi les non visités jusqu'à la fermeture
+    else return null;
+    return l.length < 2 ? null : parAnnee(l.sort((u, v)=> u.d - v.d).slice(0, 200).map(({o, s, i})=> o || (s ? oeuvreDe(s) : oeuvreBase(i))));
+  }
+  function reunirOeuvres(o){
+    const l = fiche.auteur ? null : oeuvresDuFiltre(o);
+    fiche.parFiltre = !!l;
+    definirOeuvres(l || oeuvresDe(o, fiche.cle));
   }
   function definirOeuvres(l){ fiche.oeuvres = l; fiche.choix = new Set(l.map(o=> o.kind === 'ref' ? o.i : o.p)); } // choix : projets, ou rangs dans la base
 
-  function openFiche(o, cle){                                        // cle : l'architecte dont on veut la frise, sinon le plus présent dans le relevé
+  function openFiche(o, cle){                                        // cle : l'architecte dont on veut la frise, sinon le filtre actif, sinon l'architecte le plus présent dans le relevé
     if(ficheLocked()) return;
     if(placingNew) exitPlacingMode();
     const deja = fiche.oeuvres.findIndex(x=> x.p.id === o.p.id);
-    if(deja >= 0 && (!cle || cle === fiche.cle)) return choisirOeuvre(deja);
+    if(deja >= 0 && (cle ? cle === fiche.cle && !fiche.parFiltre : fiche.parFiltre || fiche.auteur || !oeuvresDuFiltre(o))) return choisirOeuvre(deja);
     const ouverte = fiche.open;
     if(isPhone() && side.open){ fiche.retour = {tab: side.tab, h: side.h}; side.open = false; } // iPhone : la liste reviendra à la fermeture
     fiche.open = true;
-    fiche.cle = cle || cleAuteur(o.p);
-    definirOeuvres(oeuvresDe(o, fiche.cle));
+    Object.assign(fiche, {cle: cle || cleAuteur(o.p), auteur: !!cle, parFiltre: false});
+    reunirOeuvres(o);
     document.body.classList.add('avec-fiche'); ficheEl.classList.add('ouverte'); frise.inert = true;
     document.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'); // les sources de la carte se replient
     mesurerFiche(); renderSide(); batirFrise();
@@ -2084,7 +2104,7 @@
   function dropFiche(){                                              // ferme la fiche sans toucher au volet
     if(!fiche.open) return;
     finirDepli();
-    Object.assign(fiche, {open: false, lue: false, kind: null, p: null, cle: '', sel: 0, retour: null});
+    Object.assign(fiche, {open: false, lue: false, kind: null, p: null, cle: '', auteur: false, parFiltre: false, sel: 0, retour: null});
     definirOeuvres([]); fermerMenu();
     document.body.classList.remove('avec-fiche'); ficheEl.classList.remove('ouverte'); frise.inert = false;
     setSelected(null); marquerListe();
@@ -2102,24 +2122,25 @@
 
   // Le relevé ou la base ont changé : la fiche suit, sans bouger la carte
   function actualiserFiche(){
-    if(!fiche.open) return;
+    if(!fiche.open || (fiche.parFiltre && searchState && !trouves.base)) return; // recherche en cours : la réponse de la base rappellera
     const la = fiche.oeuvres[fiche.sel], q = la.p.wikidataId;
     const s = siens.find(x=> x.p.id === la.p.id) || (la.kind !== 'own' && q && siens.find(x=> wdIds(x.p).includes(q)));
     const o = s ? oeuvreDe(s) : la.kind === 'ref' && refVisible ? la : null;
     if(!o) return closeFiche();
     if(!clesAuteurs(o.p.architect).includes(fiche.cle)) fiche.cle = cleAuteur(o.p);
     const signe = (l)=> JSON.stringify(l.map(({p})=> [p.wikidataId || p.id, p.title, p.year, photosDe(p)])), avant = signe(fiche.oeuvres);
-    definirOeuvres(oeuvresDe(o, fiche.cle));
+    reunirOeuvres(o);
     if(signe(fiche.oeuvres) !== avant) batirFrise();
     choisirOeuvre(fiche.oeuvres.findIndex(x=> x.p.id === o.p.id), 'suit');
     redessiner();
   }
 
-  // mode : absent (une autre œuvre du même architecte), 'ouvre' ou 'neuve' (fiche nouvelle), 'suit' (données modifiées)
+  // mode : absent (une autre œuvre de la frise), 'ouvre' ou 'neuve' (fiche nouvelle), 'suit' (données modifiées)
   function choisirOeuvre(i, mode){
     const o = fiche.oeuvres[i];
     if(!o || (!mode && (i === fiche.sel || ficheLocked()))) return;
     const {p, kind} = Object.assign(fiche, {sel: i, p: o.p, kind: o.kind});
+    if(fiche.parFiltre) fiche.cle = cleAuteur(p);                    // d'un bâtiment à l'autre, l'architecte change
     if(mode !== 'suit') fermerMenu();
     const ecrire = (id, t)=>{ const el = document.getElementById(id); el.textContent = t; el.hidden = !t; return el; };
     const titre = ecrire('fTitre', majuscule(p.title));
@@ -3368,7 +3389,7 @@
     const source = `const HT = ${HT}, SEARCH_STOP = new Set(${JSON.stringify([...SEARCH_STOP])}), sNorm = ${sNorm}; ${caseDe} ${searchTokens} ${withinDistance} ${tokenScore} const SUFFIXE_AGENCE = ${SUFFIXE_AGENCE}, cacheAuteurs = new Map(), AUTRES_NOMS = ${JSON.stringify(AUTRES_NOMS)}; ${auteursDe} ${clesAuteurs} ${motsAuteurs} (${ouvrierBase})(caseDe, motsAuteurs, tokenScore, auteursDe, clesAuteurs)`;
     ouvrier = new Worker(URL.createObjectURL(new Blob([source], {type: 'text/javascript'})));
     ouvrier.onmessage = ({data: m})=>{
-      if(m.t === 'filtre'){ if(m.n === rechercheN){ base.filtre = m.filtre; majBase(); redessiner(); completerResultats(m.tete, m.architectes); } return; }
+      if(m.t === 'filtre'){ if(m.n === rechercheN){ base.filtre = m.filtre; majBase(); redessiner(); completerResultats(m.tete, m.architectes); actualiserFiche(); } return; }
       const k = map ? cran().k : 0, deja = aLaBase(k);
       base.trames.set(m.l, m);
       if(!deja && aLaBase(k)){ naissance = performance.now(); redessiner(); }
