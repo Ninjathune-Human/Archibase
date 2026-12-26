@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.38.0
+### Ajouté
+- Synchronisation : une fois l'accès vérifié, Atlas demande au navigateur d'enregistrer le dépôt et le jeton dans son gestionnaire de mots de passe. Un jeton refusé n'est jamais proposé.
+
 ## 1.37.0
 ### Ajouté
 - Les bâtiments visités apparaissent en jaune : sur la carte à toutes les échelles, dans le repère de sélection, dans les deux frises et dans la légende. Un point qui réunit plusieurs projets est jaune dès que l'un d'eux est visité. L'anneau clair disparaît.

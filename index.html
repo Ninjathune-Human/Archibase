@@ -4328,6 +4328,12 @@
   // Soumission d'un vrai formulaire (dépôt = identifiant, jeton = mot de passe) :
   // c'est ce qui permet aux gestionnaires de mots de passe de proposer l'enregistrement puis le remplissage.
   document.getElementById('syncForm').addEventListener('submit', (e)=>{ e.preventDefault(); connectSync(); });
+  // Accès vérifié : Chrome et Edge ont une commande pour enregistrer. Les autres navigateurs le proposent
+  // quand la page change d'adresse, formulaire replié ; Brave sur iPad et iPhone ne le propose pas toujours.
+  function proposerEnregistrement(repo, token){
+    if(window.PasswordCredential) navigator.credentials.store(new PasswordCredential({id: repo, password: token, name: 'Atlas'})).catch(()=>{});
+    else history.replaceState(history.state, '', location.href);
+  }
   async function connectSync(){
     const repo = document.getElementById('syncRepo').value.trim().replace(/^https?:\/\/github\.com\//, '').replace(/\/+$/, '');
     const token = document.getElementById('syncToken').value.trim();
@@ -4337,6 +4343,7 @@
     if(!token){ setSyncStatus('Saisis ton jeton.', 'error'); document.getElementById('syncToken').focus(); return; }
     syncConfig = {repo, token, path};
     const btn = document.getElementById('syncConnect');
+    let retenirAcces = false;
     occuper(btn, true);
     try{
       setSyncStatus('Vérification de l\'accès au dépôt…');
@@ -4345,6 +4352,7 @@
       const meta = await res.json();
       try{ localStorage.setItem(SYNC_KEY, JSON.stringify(syncConfig)); }catch(e){}
       await performSync(true, 'connect');
+      retenirAcces = true;
       if(!meta.private){
         setSyncStatus('Attention : ce dépôt est public, tes données y sont visibles par tous. Passe-le en privé dans ses réglages GitHub.', 'error');
       }
@@ -4354,6 +4362,7 @@
     }finally{
       occuper(btn, false);
       majAcces();
+      if(retenirAcces) proposerEnregistrement(repo, token);
     }
   }
   document.getElementById('syncNow').onclick = ()=>{
