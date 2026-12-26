@@ -28,6 +28,7 @@ for (const [nom, lieu, adresse] of JSON.parse(await readFile('candidats.json', '
   for (const [q, e] of Object.entries(entities)) {
     const v = (p) => (e.claims?.[p] || []).map((c) => c.mainsnak.datavalue?.value).filter(Boolean), nomDe = (o = {}) => (o.fr || o.en || o.mul || {}).value || '';
     const pt = v('P625')[0], an = [...v('P1619'), ...v('P571')].map((x) => x.time.slice(1, 5));
+    if (!pt && !parId.has(q)) continue; // ni un lieu, ni un bâtiment connu
     sortie.push(`  Wikidata ${q} ${nomDe(e.labels)} : ${nomDe(e.descriptions)} | position ${pt ? `${pt.latitude}, ${pt.longitude}` : 'inconnue'} | année ${an.join('/') || 'inconnue'} | architecte ${v('P84').length ? 'cité' : 'non cité'}${parId.has(q) ? ` | DÉJÀ DANS LA BASE : ${court(parId.get(q))}` : ''}`);
   }
   for (const q of [`${nom}, ${lieu}`, adresse].filter(Boolean)) {

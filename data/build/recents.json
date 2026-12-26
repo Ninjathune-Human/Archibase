@@ -20,5 +20,37 @@
 [-8, "Hirooka Terrace", "Mitsubishi Jisho Sekkei", 2025, 36.57945, 136.64432, ""],
 [-9, "Grüner Bunker St. Pauli", "INTER±POL Studios, Buero51 Architekten, phase 10", 2024, 53.55643, 9.97003, "https://marketing.hamburg.de/en/news/green-hamburg-bunker-opens-spectacular-addition-to-a-high-rise-bunker-with-roof-garden-culture-hotel-and-catering"],
 [-10, "Tenjin Business Center", "OMA", 2021, 33.5914, 130.40062, "https://www.metalocus.es/en/news/under-tenjin-big-bang-initiative-tenjin-business-center-oma"]
-]
+],
+"aVerifier": [
+"Yohoo Museum, Hangzhou (Aedas)",
+"Halton Region Paramedic Services Headquarters, Oakville (Diamond Schmitt)",
+"Baobab Campus, Dakar",
+"Geneo, Singapour",
+"Women's Leadership Center, Williams Bay (Studio Gang)",
+"Prestige University, Indore (Sanjay Puri)",
+"Newton Enslaved Burial Ground, Barbade (Adjaye Associates)",
+"Mira Earth Studios, Valle de Guadalupe (Juniet Bermúdez)",
+"Shibuya Koendori West, Tokyo (Jun Mitsui)",
+"Grotto Observation Park, Wuhan (RAD+ar)",
+"MORI no KI TERRACE, Hiroshima (SUEP.)",
+"SYMBIOSIS, Shiga (Ryuichi Ashizawa)",
+"Atsuta nagAya, Nagoya (Nanometer Architecture, dddessin)",
+"KURUTO, Osaka (KURU)",
+"HOTEL THE MADO, Chiba (Furuya Design)",
+"Kunigaso Jinakachi, Shimane (Amane Sekkei)",
+"OND SAUNA et OND CAFE, Saga (Amane Sekkei)",
+"Pusayapuri, Thaïlande (EKAR)",
+"Mae On Art Forest, Chiang Mai (EKAR)",
+"Kaybe Park, Mexique (Arquitectura Mixta)",
+"Shu Brocade Culture Museum, Chengdu",
+"Wangshan Qingshui Water Treatment Plant, Suzhou (POA)",
+"Baashyaam Experience Center, Chennai (Architecture Dialogue)",
+"Sauna Skroget, Båtsfjord (Rare Collectiv)",
+"88 Waterloo, Sydney (AJC)",
+"Greater Bay Area Culture and Sports Center, Canton (Zaha Hadid Architects)"
+],
+"ecartes": {
+"Sun Rock, Changhua (MVRDV)": "position exacte introuvable",
+"York Minster Centre of Excellence, York (Tonkin Liu)": "année d'achèvement non établie"
+}
 }
