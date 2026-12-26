@@ -11,13 +11,13 @@
 //   2. détails par lots de BATCH identifiants (libellé, architectes, dates, coordonnées, photo) ;
 //   3. noms des architectes, homonymes séparés (voir architectes.mjs) ;
 //   4. édifices du ministère dont la fiche Wikidata n'a pas d'architecte : il vient de la liste ;
-//   5. doublons relus à la main : leurs informations sont réunies.
+//   5. doublons relus à la main : leurs informations sont réunies ; valeurs relues (relu.json) ; bâtiments disparus et projets non construits.
 
 import { writeFile, readFile, mkdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { architectesDe, batisseurs, cle, lireMinistere, sansOrdre, trouverVoisin } from './ministere.mjs';
-import { nommer } from './architectes.mjs';
+import { nommer, PAS_AUTEUR } from './architectes.mjs';
 import { DOUBLES } from './doubles.mjs';
 
 const ENDPOINT = 'https://query.wikidata.org/sparql';
@@ -27,9 +27,14 @@ const BATCH = 200;
 const PAUSE_MS = 1000;
 const MAX_RETRIES = 5;
 
+// États de Wikidata : ce qui a disparu, ce qui n'a pas été construit, ce qui tient encore debout
+const DISPARU = 'Q19860854 Q56556915 Q57644089 Q96378286 Q96354572 Q21745157 Q96382832 Q96353874 Q26883973 Q106027951 Q5385027';
+const PROJET = 'Q105821051 Q21514702 Q30108381'; // abandonné ou jamais construit ; « proposé » ne suffit pas, la fiche survit souvent au chantier
+const DEBOUT = 'Q56557591 Q55654238 Q55570821 Q29415466 Q1370468 Q27132179 Q75505084 Q2086116 Q12377751 Q98937704 Q60539160 Q63187954';
+
 const here = dirname(fileURLToPath(import.meta.url));
 const OUT = join(here, '..', 'reference.json'), ANNUAIRE = join(here, '..', 'architectes.json');
-const LANGUES = 'fr,en,mul,de,es,it,nl,pt,ca,pl,cs,sv,da,nb,fi,ja,zh,ko,ru';
+const LANGUES = 'fr,en,mul,de,es,it,nl,pt,ca,pl,cs,sv,da,nb,fi,ja,zh,ko,ru,eu,gl,hu,ro,tr,sk,sl,hr,et,lv,lt,lb,nn,is,ga,cy,id,vi,eo,de-at,en-gb,pt-br,uk,be,be-tarask,bg,sr,mk,el,he,hy,ka,ar,fa,az,tt';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -90,19 +95,20 @@ const date = (prop, v) => `
       }`;
 
 async function lireArchitectes() {
-  const ids = [...new Set((await sparql('SELECT DISTINCT ?item WHERE { ?o wdt:P84 ?item ; wdt:P625 [] . }')).map(idDe))].filter((id) => /^Q\d+$/.test(id)).sort(); // « inconnu » n'est pas quelqu'un
+  const exclus = new Set((await sparql(`SELECT DISTINCT ?item WHERE { VALUES ?t { ${PAS_AUTEUR.map((q) => 'wd:' + q).join(' ')} } ?item wdt:P31 ?t . ?o wdt:P84 ?item ; wdt:P625 [] . }`)).map(idDe));
+  const ids = [...new Set((await sparql('SELECT DISTINCT ?item WHERE { ?o wdt:P84 ?item ; wdt:P625 [] . }')).map(idDe))].filter((id) => /^Q\d+$/.test(id) && !exclus.has(id)).sort(); // « inconnu » n'est pas quelqu'un
   const gens = new Map();
   for (let i = 0; i < ids.length; i += 2 * BATCH) {
     for (const r of await sparql(`
-      SELECT ?item ?itemLabel (MIN(?d1) AS ?ne) (MIN(?d2) AS ?mort) (MIN(?u) AS ?ulan) WHERE {
-        VALUES ?item { ${ids.slice(i, i + 2 * BATCH).map((q) => 'wd:' + q).join(' ')} }${date('P569', 'd1')}${date('P570', 'd2')}
+      SELECT ?item ?itemLabel (MIN(?d1) AS ?ne) (MIN(?d2) AS ?mort) (MIN(?d3) AS ?fondation) (MIN(?u) AS ?ulan) WHERE {
+        VALUES ?item { ${ids.slice(i, i + 2 * BATCH).map((q) => 'wd:' + q).join(' ')} }${date('P569', 'd1')}${date('P570', 'd2')}${date('P571', 'd3')}
         OPTIONAL { ?item wdt:P245 ?u . }
         SERVICE wikibase:label { bd:serviceParam wikibase:language "${LANGUES}" . }
       } GROUP BY ?item ?itemLabel`)) {
       const nom = r.itemLabel ? r.itemLabel.value : '', an = (k) => (r[k] ? Number(r[k].value) : 0);
       if (nom && !/^Q\d+$/.test(nom)) {
         const vie = !an('ne') || !an('mort') || an('mort') - an('ne') >= 18; // sinon, des dates d'activité
-        gens.set(idDe(r), { nom, ne: vie ? an('ne') : 0, mort: vie ? an('mort') : 0, ulan: an('ulan') });
+        gens.set(idDe(r), { nom, ne: vie ? an('ne') : 0, mort: vie ? an('mort') : 0, fondation: an('fondation'), ulan: an('ulan') });
       }
     }
     await sleep(PAUSE_MS);
@@ -112,30 +118,36 @@ async function lireArchitectes() {
 }
 
 async function lireMetiers(ids) {
-  const rows = await sparql(`SELECT ?item (GROUP_CONCAT(DISTINCT ?m; separator="|") AS ?metiers) WHERE {
-    VALUES ?item { ${ids.map((q) => 'wd:' + q).join(' ')} } ?item wdt:P106/rdfs:label ?m . FILTER(LANG(?m) = "en") } GROUP BY ?item`);
-  return new Map(rows.map((r) => [idDe(r), r.metiers.value]));
+  const metiers = new Map();
+  for (let i = 0; i < ids.length; i += 5 * BATCH) {
+    for (const r of await sparql(`SELECT ?item (GROUP_CONCAT(DISTINCT ?m; separator="|") AS ?metiers) WHERE {
+      VALUES ?item { ${ids.slice(i, i + 5 * BATCH).map((q) => 'wd:' + q).join(' ')} } ?item wdt:P106/rdfs:label ?m . FILTER(LANG(?m) = "en") } GROUP BY ?item`)) metiers.set(idDe(r), r.metiers.value);
+    await sleep(PAUSE_MS);
+  }
+  return metiers;
 }
 
-// Année d'ouverture, sinon de fin des travaux, sinon la date de création, qui est souvent celle du projet.
+// Année d'ouverture, sinon d'achèvement ou de fin des travaux, sinon la date de création, qui est souvent celle du projet.
 // Une ouverture bien plus tardive est celle d'un autre usage (château ouvert au public) : elle est écartée.
 function anneeDe(r) {
-  const [creation, ouverture, fin] = ['creation', 'ouverture', 'fin'].map((k) => (r[k] ? Number(r[k].value) : 0));
-  return [ouverture, fin].find((y) => y && (!creation || (y >= creation && y - creation <= 25))) || creation;
+  const [creation, ouverture, achevement, fin] = ['creation', 'ouverture', 'achevement', 'fin'].map((k) => (r[k] ? Number(r[k].value) : 0));
+  return [ouverture, achevement, fin].find((y) => y && (!creation || (y >= creation && y - creation <= 25))) || creation;
 }
 
 async function details(ids, avecArchitecte = true) {
   const values = ids.map((q) => 'wd:' + q).join(' ');
   return sparql(`
     SELECT ?item ?itemLabel
-           (SAMPLE(?coord) AS ?c) (SAMPLE(?img) AS ?i) (SAMPLE(?pssv) AS ?pss) (SAMPLE(?aiv) AS ?ai)
-           (MIN(?d1) AS ?creation) (MIN(?d2) AS ?ouverture) (MIN(YEAR(?t3)) AS ?fin)
+           (GROUP_CONCAT(DISTINCT STR(?coord); separator="|") AS ?c) (GROUP_CONCAT(DISTINCT STR(?img); separator="|") AS ?i) (SAMPLE(?pssv) AS ?pss) (SAMPLE(?aiv) AS ?ai)
+           (MIN(?d1) AS ?creation) (MIN(?d2) AS ?ouverture) (MIN(YEAR(?t3)) AS ?fin) (MIN(YEAR(?t4)) AS ?achevement)
+           (GROUP_CONCAT(DISTINCT ?d2; separator="|") AS ?ouvertures) (GROUP_CONCAT(DISTINCT YEAR(?t3); separator="|") AS ?fins) (GROUP_CONCAT(DISTINCT YEAR(?t4); separator="|") AS ?achevements) (GROUP_CONCAT(DISTINCT ?d1; separator="|") AS ?creations)
            ${avecArchitecte ? '(GROUP_CONCAT(DISTINCT STR(?arch); separator="|") AS ?a)' : ''}
     WHERE {
       VALUES ?item { ${values} }
       ${avecArchitecte ? '?item wdt:P625 ?coord ; wdt:P84 ?arch .' : 'OPTIONAL { ?item wdt:P625 ?coord . }'}
       OPTIONAL { ?item wdt:P18 ?img . }${date('P571', 'd1')}${date('P1619', 'd2')}
       OPTIONAL { ?item p:P793 ?s3 . ?s3 ps:P793 wd:Q385378 ; pq:P582 ?t3 . }
+      OPTIONAL { ?item p:P571 ?s4 . ?s4 pq:P518|pq:P3831 wd:Q59913255 ; ps:P571 ?t4 . }
       OPTIONAL { ?item wdt:P1838 ?pssv . }
       OPTIONAL { ?item wdt:P5383 ?aiv . }
       SERVICE wikibase:label { bd:serviceParam wikibase:language "${LANGUES}" . ?item rdfs:label ?itemLabel . }
@@ -143,16 +155,24 @@ async function details(ids, avecArchitecte = true) {
     GROUP BY ?item ?itemLabel`);
 }
 
+// Wikidata a parfois plusieurs positions ou plusieurs photos, et les rend dans n'importe quel ordre : on garde celle de la dernière construction
+const connues = new Map();
+const garder = (liste, ancienne) => { const l = [...new Set(liste)].sort(); return l.includes(ancienne) ? ancienne : l[0] || ''; };
+
 // Une ligne de la base ; a : ce que dit la liste du ministère, pour ce que Wikidata n'a pas
 function ligne(r, a) {
-  const pt = parsePoint(r.c && r.c.value) || (a && a.pt);
+  const avant = connues.get(Number(idDe(r).slice(1))) || [];
+  const pts = (r.c ? r.c.value.split('|') : []).map(parsePoint).filter(Boolean).map((x) => x.map(round).join());
+  const pt = pts.length ? garder(pts, `${avant[4]},${avant[5]}`).split(',').map(Number) : a && a.pt;
   if (!pt) return null;
   // Un libellé égal au QID signifie « aucun nom dans les langues demandées » : inutile à afficher.
   const nom = r.itemLabel ? r.itemLabel.value : '', title = nom && !/^Q\d+$/.test(nom) ? nom : a ? a.titre : '';
   const architects = r.a ? r.a.value.split('|').map((u) => u.split('/').pop()) : a ? a.architectes : ''; // identifiants, nommés ensuite
   if (!title || (a && !architects)) return null;
-  const file = r.i ? decodeURIComponent(r.i.value.split('/Special:FilePath/').pop()) : '';
-  return [Number(idDe(r).slice(1)), title, architects, anneeDe(r), round(pt[0]), round(pt[1]), file, r.pss ? r.pss.value : '', r.ai ? r.ai.value : ''];
+  const file = garder(r.i && r.i.value ? r.i.value.split('|').map((u) => decodeURIComponent(u.split('/Special:FilePath/').pop())) : [], avant[6]);
+  const l = [Number(idDe(r).slice(1)), title, architects, anneeDe(r), round(pt[0]), round(pt[1]), file, r.pss ? r.pss.value : '', r.ai ? r.ai.value : ''];
+  l.dates = ['ouvertures', 'achevements', 'fins', 'creations'].flatMap((k) => (r[k] ? r[k].value.split('|').map(Number).filter(Boolean) : [])); // non enregistrées : voir architectes.mjs
+  return l;
 }
 
 async function parLots(ids, avecArchitecte, faire) {
@@ -238,21 +258,47 @@ function reunirDoubles(rows, paires) {
   return rows.filter((r) => !retirees.has(r));
 }
 
-// Une valeur relue pour le relevé vaut aussi pour la base
-function reporter(rows, champs) {
+// Une valeur relue pour le relevé vaut aussi pour la base ; relu.json contient ce qui a été relu dans la base seule,
+// positions.json les bâtiments que Wikidata place à plus de 100 m de leur tracé dans OpenStreetMap
+function reporter(rows, champs, relu, positions) {
   for (const r of rows) {
-    const { title, architect, year } = champs['Q' + r[0]] || {};
-    if (title) r[1] = title[1];
-    if (architect) r[2] = architect[1];
-    if (year) r[3] = Number(year[1]) || 0;
+    const { title, architect, year } = champs['Q' + r[0]] || {}, { titre, architecte, annee } = relu['Q' + r[0]] || {}, position = positions['Q' + r[0]];
+    if (titre || title) r[1] = titre || title[1];
+    if (architecte !== undefined || architect) r[2] = architecte !== undefined ? architecte : architect[1];
+    if (annee !== undefined || year) r[3] = annee !== undefined ? annee : Number(year[1]) || 0;
+    if (position) [r[4], r[5]] = position;
   }
+  return rows.filter((r) => !(relu['Q' + r[0]] || {}).retirer);
+}
+
+// Ce qui n'est plus debout, ou ne l'a jamais été : l'année de la disparition (1 si elle n'est pas connue), -1 pour un projet resté sur le papier.
+// Une fiche qui dit aussi le contraire (restauré, en service…) est laissée de côté.
+async function lireEtats(ids) {
+  const [disparu, projet, debout] = [DISPARU, PROJET, DEBOUT].map((l) => new Set(l.split(' '))), lus = new Map(), etats = new Map();
+  const types = [...disparu, ...projet, ...debout].map((q) => 'wd:' + q).join(' ');
+  for (let i = 0; i < ids.length; i += 5 * BATCH) {
+    for (const r of await sparql(`
+      SELECT ?item ?e (MIN(?d) AS ?annee) WHERE {
+        VALUES ?item { ${ids.slice(i, i + 5 * BATCH).map((q) => 'wd:' + q).join(' ')} } VALUES ?e { ${types} }
+        ?item wdt:P31|wdt:P5816|wdt:P5817 ?e .${date('P576', 'd')}
+      } GROUP BY ?item ?e`)) lus.set(idDe(r), [...(lus.get(idDe(r)) || []), [r.e.value.split('/').pop(), r.annee ? Number(r.annee.value) : 1]]);
+    await sleep(PAUSE_MS);
+  }
+  for (const [id, l] of lus) {
+    if (l.some(([e]) => debout.has(e))) continue;
+    etats.set(id, l.some(([e]) => disparu.has(e)) ? Math.max(1, l[0][1]) : -1); // détruit avant notre ère : 1 aussi
+  }
+  console.log(`Disparus : ${[...etats.values()].filter((v) => v > 0).length}, projets : ${[...etats.values()].filter((v) => v < 0).length}`);
+  return etats;
 }
 
 async function main() {
   const { edifices, notices } = await lireMinistere(USER_AGENT); // en premier : si une liste a changé de forme, on le sait avant de lire Wikidata
+  for (const r of JSON.parse(await readFile(OUT, 'utf8').catch(() => '{"rows":[]}')).rows) connues.set(r[0], r);
   const ids = [...new Set(await listIds())].sort();
   console.log(`${ids.length} bâtiments trouvés`);
 
+  const etats = await lireEtats(ids);
   const gens = await lireArchitectes();
   let rows = [];
   await parLots(ids, true, (r) => { const l = ligne(r); if (l) rows.push(l); });
@@ -262,11 +308,19 @@ async function main() {
   rows = reunirDoubles(rows, paires); // avant : les années de Wikidata passent devant celles du ministère
   await ajouterMinistere(rows, edifices);
   rows = reunirDoubles(rows, paires); // après : le ministère a pu amener l'un des deux
-  reporter(rows, champs);
+  const lire = async (f) => JSON.parse(await readFile(join(here, f), 'utf8'));
+  const relu = await lire('relu.json');
+  rows = reporter(rows, champs, relu, (await lire('positions.json')).positions);
+  for (const r of rows) {
+    const e = (relu['Q' + r[0]] || {}).etat || etats.get('Q' + r[0]);
+    if (e && !(e < 0 && r[3])) { r[9] = r[9] || ''; r[10] = r[10] || 0; r[11] = e > 1 && r[3] > e ? 1 : e; }
+  }
 
+  const melange = (noms) => noms.split(', ').sort().join();
+  for (const r of rows) { const a = connues.get(r[0]); if (a && a[2] !== r[2] && melange(a[2]) === melange(r[2])) r[2] = a[2]; } // les mêmes architectes, dans l'ordre déjà publié
   rows.sort((a, b) => a[0] - b[0]); // ordre stable : pas de faux changements d'un build à l'autre
 
-  await ecrire(OUT, ['qid', 'title', 'architect', 'year', 'lat', 'lng', 'image', 'pss', 'archinform', 'merimee', 'doubles'], rows); // les deux derniers seulement s'ils existent
+  await ecrire(OUT, ['qid', 'title', 'architect', 'year', 'lat', 'lng', 'image', 'pss', 'archinform', 'merimee', 'doubles', 'etat'], rows); // les trois derniers seulement s'ils existent
   const parts = Array.from({ length: 100 }, () => []); // une notice se lit seule : cent fichiers, selon les deux derniers chiffres de la référence
   for (const ref of new Set(rows.map((r) => r[9]).filter(Boolean))) { const n = notices.get(ref); if (n && (n[1] || n[2] || n[3])) parts[Number(ref.slice(-2))].push(n); }
   for (const [i, p] of parts.entries()) await ecrire(join(here, '..', 'notices', `${String(i).padStart(2, '0')}.json`), ['ref', 'adresse', 'projet', 'architecture'], p.sort((a, b) => (a[0] < b[0] ? -1 : 1)));

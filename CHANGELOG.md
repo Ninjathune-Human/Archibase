@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.33.0
+### Corrigé
+- Relevé : 70 projets corrigés. 43 sont remis à leur place d'après OpenStreetMap et leur adresse (Prada Aoyama était à 10 km), 20 années deviennent celles de l'achèvement, 3 villes sont rectifiées, 7 photos supprimées de Wikimedia Commons sont remplacées ou retirées.
+- Base de référence : 1 226 points déplacés, dont 139 de plus d'un kilomètre ; 1 136 années corrigées, 459 ajoutées, 608 impossibles retirées ; 704 attributions rectifiées ; 215 doublons réunis.
+- Liens d'archives : les 7 600 liens sont contrôlés, 290 retirés (page disparue ou mauvaise personne).
+- Un architecte dont le nom contient une virgule (« Skidmore, Owings & Merrill ») n'est plus coupé en deux.
+- Les années avant notre ère s'écrivent « 432 av. J.-C. ».
+
+### Ajouté
+- Fiche : un bâtiment disparu ou un projet jamais construit est signalé, avec l'année de sa disparition quand elle est connue (2 294 bâtiments disparus, 37 projets).
+- Base de référence : 1 031 bâtiments, dont le nom n'existait que dans une autre langue.
+
+### Changé
+- La mise à jour de chaque semaine refait ces contrôles, garde les valeurs relues (`data/build/relu.json`, `data/build/positions.json`) et ne change plus au hasard de photo, de position ou d'ordre des architectes.
+- `data/reference.json` contient des positions tirées d'OpenStreetMap : il est réutilisable sous licence ODbL.
+
 ## 1.32.0
 ### Ajouté
 - Fiche, menu « Plus » : le relevé HABS du bâtiment à la Bibliothèque du Congrès (États-Unis, libre de droits), pour 756 bâtiments, dont 248 avec des plans.

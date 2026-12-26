@@ -1947,7 +1947,7 @@
 
   // Architectes d'un projet. « Skidmore, Owings and Merrill » est une agence ; « Alvaro Siza, Rudolf Finsterwalder », deux auteurs
   function auteursDe(t){
-    const l = t.split(',').map(x=> x.trim()).filter(Boolean);
+    const l = t.split(/,(?!\u00a0)/).map(x=> x.trim()).filter(Boolean); // dans la base, la virgule d'un nom d'agence est suivie d'une espace insécable
     for(let i = l.length - 1; i > 0; i--){
       if(!/^\S+ (and|&|et|und) \S+$/i.test(l[i])) continue;
       let j = i; while(j && /^\p{Lu}\S*\p{Ll}$/u.test(l[j - 1])) j--;
@@ -1988,9 +1988,10 @@
     return (p, cle)=> [...wdIds(p).flatMap(q=> batiments[q] || []), ...(parCle.get(cle) || [])]
       .filter((x, i, l)=> l.findIndex(y=> site(y) === site(x)) === i).slice(0, 3).map(([s, fin])=> [sources[s][0], sources[s][1] + fin]);
   }).catch(()=>{ fonds = null; return ()=> []; });
+  const annee = (n)=> n < 0 ? -n + ' av. J.-C.' : String(n || '');
   function oeuvreBase(i){
     const r = refRows[base.ordre[i]], img = refImageUrl(r[6], 1280);
-    return {kind: 'ref', i, p: {id: 'ref:Q' + r[0], title: r[1], architect: r[2], year: r[3] ? String(r[3]) : '', lat: r[4], lng: r[5],
+    return {kind: 'ref', i, p: {id: 'ref:Q' + r[0], title: r[1], architect: r[2], year: annee(r[3]), lat: r[4], lng: r[5],
       image: img, images: img ? [img] : [], wikidataId: 'Q' + r[0], source: 'https://www.wikidata.org/wiki/Q' + r[0]}};
   }
   const oeuvreDe = (s)=> ({p: s.p, kind: s.pub ? 'pub' : 'own'});
@@ -2147,9 +2148,9 @@
   function poserTexte(p, pret){
     const l = lieux.get(cleLieu(p)) || {}, t = textes.get(cleTexte(p)) || {}, a = p.address || '';
     const rue = (a.split(',').length < 5 && a) || t.adresse || l.rue || '', ville = (!/^Q\d+$/.test(p.city || '') && p.city) || l.ville || ''; // au-delà : l'adresse entière d'OpenStreetMap, du quartier au code postal
-    const pays = l.pays || (t.adresse !== undefined ? 'France' : ''), deLaVille = [!sNorm(rue).includes(sNorm(ville)) && ville, pays];
-    for(const x of [[p.typology, rue, ...deLaVille], [rue, ...deLaVille], [ville, pays]]){ // la place manque : la typologie puis la rue s'effacent, jamais le pays
-      fLieu.textContent = x.filter(Boolean).join(', '); fLieu.hidden = !fLieu.textContent;
+    const pays = l.pays || (t.adresse !== undefined ? 'France' : ''), deLaVille = [!sNorm(rue).includes(sNorm(ville)) && ville, pays], etat = etatDe(p);
+    for(const x of [[p.typology, rue, ...deLaVille], [rue, ...deLaVille], [ville, pays]]){ // la place manque : la typologie puis la rue s'effacent, jamais l'état ni le pays
+      fLieu.textContent = [etat, ...x].filter(Boolean).join(', '); fLieu.hidden = !fLieu.textContent;
       if(fLieu.scrollHeight <= fLieu.clientHeight + 2) break;
     }
     const mien = [p.notes && [p.notes], ...(p.comments || []).map(c=> [c.text, c.date])].filter(Boolean), parties = [['Notes', mien], ['Projet', t.projet], ['Architecture', t.architecture]].filter(([, x])=> x && x.length);
@@ -2398,6 +2399,8 @@
   // Identifiants lus dans la base de référence, sinon demandés à Wikidata une seule fois par bâtiment.
   // Rien n'est enregistré dans les fiches : pas de modification, donc pas de synchronisation déclenchée.
   const extCache = new Map(); // identifiant Wikidata → {pss, ai, merimee} (vide = aucun)
+  const etats = new Map();    // identifiant Wikidata → année de disparition du bâtiment (1 : inconnue), -1 pour un projet resté sur le papier
+  const etatDe = (p)=>{ const e = wdIds(p).map(q=> etats.get(q)).find(Boolean); return !e ? '' : e < 0 ? 'Projet non construit' : 'Bâtiment disparu' + (e > 1 ? ` en ${e}` : ''); };
   const EXT = {
     pss: ['fPss', (id)=> 'https://www.pss-archi.eu/immeubles/' + encodeURIComponent(id) + '.html'],
     ai: ['fAi', (id)=> 'https://fra.archinform.net/projekte/' + encodeURIComponent(id) + '.htm'],
@@ -3175,7 +3178,7 @@
   // Même forme que les résultats Wikidata en direct, pour réutiliser la liste d'import existante
   function refToItem(r){
     return {
-      qid: 'Q' + r[0], label: r[1], architectLabel: r[2], year: r[3] ? String(r[3]) : '',
+      qid: 'Q' + r[0], label: r[1], architectLabel: r[2], year: annee(r[3]),
       coord: {lat: r[4], lng: r[5]}, image: refImageUrl(r[6], 1280),
       source: 'https://www.wikidata.org/wiki/Q' + r[0]
     };
@@ -3304,7 +3307,8 @@
       if(!data || !Array.isArray(data.rows)) throw new Error('format');
       refRows = data.rows;
       refIndex = refRows.map(r=> norm(r[1] + ' ' + r[2]));
-      refRows.forEach(r=>{ if(r.length > 8) [r[0], ...(r[10] || [])].forEach(q=> extCache.set('Q' + q, {pss: r[7], ai: r[8], merimee: r[9]})); });
+      refRows.forEach(r=>{ if(r.length > 8) [r[0], ...(r[10] || [])].forEach(q=> { extCache.set('Q' + q, {pss: r[7], ai: r[8], merimee: r[9]}); if(r[11]) etats.set('Q' + q, r[11]); }); });
+      if(fiche.open) ecrireTexte(fiche.p); // ouverte par un lien avant l'arrivée de la base
       btn.disabled = false;
       updateRefToggle();
       preparerBase();
@@ -3810,7 +3814,7 @@
   requestAnimationFrame(()=> document.body.classList.remove('resizing'));
 
   function thumbUrl(u){ return commons(u, 250); }
-  function yearNum(p){ const m = String(p.year||'').match(/\d{4}/); return m ? Number(m[0]) : null; }
+  function yearNum(p){ const m = String(p.year||'').match(/\d{4}(?! av)/); return m ? Number(m[0]) : null; }
 
   function renderList(){
     const items = projects.map(p=> ({p, pub: false})).concat(publishedExtra().map(p=> ({p, pub: true}))).filter(x=> isProjectVisible(x.p) && !x.p.seed);
