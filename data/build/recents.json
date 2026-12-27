@@ -19,16 +19,19 @@
 [-7, "Ciudad de las Artes Indígenas", "Estudio MMX", 2024, 21.51544, -104.8897, "https://arquitecturaviva.com/obras/ciudad-de-las-artes-indigenas-en-tepic"],
 [-8, "Hirooka Terrace", "Mitsubishi Jisho Sekkei", 2025, 36.57945, 136.64432, ""],
 [-9, "Grüner Bunker St. Pauli", "INTER±POL Studios, Buero51 Architekten, phase 10", 2024, 53.55643, 9.97003, "https://marketing.hamburg.de/en/news/green-hamburg-bunker-opens-spectacular-addition-to-a-high-rise-bunker-with-roof-garden-culture-hotel-and-catering"],
-[-10, "Tenjin Business Center", "OMA", 2021, 33.5914, 130.40062, "https://www.metalocus.es/en/news/under-tenjin-big-bang-initiative-tenjin-business-center-oma"]
+[-10, "Tenjin Business Center", "OMA", 2021, 33.5914, 130.40062, "https://www.metalocus.es/en/news/under-tenjin-big-bang-initiative-tenjin-business-center-oma"],
+[140449244, "Shenzhen Natural History Museum", "3XN, B+H Architects, Zhubo Design", 2026, 22.69537, 114.35878, "https://www.sz.gov.cn/en_szgov/news/latest/content/post_12932404.html"],
+[-11, "Newton Enslaved Burial Ground Memorial", "David Adjaye", 2026, 13.08831, -59.53339, "https://www.adjaye.com/work/newton-enslaved-burial-ground-memorial/"],
+[-12, "Samuel H. Scripps Theater Center, Hudson Valley Shakespeare", "Studio Gang", 2026, 41.38452, -73.91244, "https://hvshakespeare.org/news/hvs-completes-construction-on-the-samuel-h-scripps-theater-center"],
+[-13, "Large, centre d'art contemporain de l'île Seguin", "RCR Arquitectes, CALQ", 2026, 48.82247, 2.23735, "https://parisjetaime.com/eng/culture/large-contemporary-art-ile-seguin-boulogne-billancourt-p4869"],
+[-14, "Nieuw Bergen", "MVRDV", 2026, 51.43435, 5.47492, "https://www.sdkvastgoed.nl/projecten/nieuw-bergen/"],
+[-15, "Yohoo Museum", "Aedas", 2024, 30.35713, 120.10427, "https://www.aedas.com/en/project/yohoo-museum/"]
 ],
 "aVerifier": [
-"Yohoo Museum, Hangzhou (Aedas)",
-"Halton Region Paramedic Services Headquarters, Oakville (Diamond Schmitt)",
 "Baobab Campus, Dakar",
 "Geneo, Singapour",
 "Women's Leadership Center, Williams Bay (Studio Gang)",
 "Prestige University, Indore (Sanjay Puri)",
-"Newton Enslaved Burial Ground, Barbade (Adjaye Associates)",
 "Mira Earth Studios, Valle de Guadalupe (Juniet Bermúdez)",
 "Shibuya Koendori West, Tokyo (Jun Mitsui)",
 "Grotto Observation Park, Wuhan (RAD+ar)",
@@ -46,11 +49,22 @@
 "Wangshan Qingshui Water Treatment Plant, Suzhou (POA)",
 "Baashyaam Experience Center, Chennai (Architecture Dialogue)",
 "Sauna Skroget, Båtsfjord (Rare Collectiv)",
-"88 Waterloo, Sydney (AJC)",
-"Greater Bay Area Culture and Sports Center, Canton (Zaha Hadid Architects)"
+"Greater Bay Area Culture and Sports Center, Canton (Zaha Hadid Architects)",
+"LUSIA DENTAL CLINIC, Gyoda (Hiraoka)",
+"The Mountain Fold, mont Emei (LACIME)",
+"Patrimonium Headquarters, Lagoa da Prata (GPAA)",
+"Laiva Plaza Hotel, San José del Cabo",
+"The Seed, Shanghai",
+"Retraite de bien-être, île d'Awaji (Shigeru Ban)"
 ],
 "ecartes": {
 "Sun Rock, Changhua (MVRDV)": "position exacte introuvable",
-"York Minster Centre of Excellence, York (Tonkin Liu)": "année d'achèvement non établie"
+"York Minster Centre of Excellence, York (Tonkin Liu)": "année d'achèvement non établie",
+"Halton Region Paramedic Services Headquarters, Oakville (Diamond Schmitt)": "non construit, achèvement prévu en 2029",
+"88 Waterloo, Sydney (AJC)": "non construit",
+"Villa Verde, Bruxelles (Stefano Boeri)": "non construit",
+"Radiant LIC, New York (ODA)": "position exacte introuvable",
+"Centro Cultural Lola Mora, San Salvador de Jujuy (César Pelli)": "position exacte introuvable",
+"Torinago, Fukuchiyama (ninkipen!)": "une seule source"
 }
 }
