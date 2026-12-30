@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.42.0
+### Ajouté
+- Volet Projets : un interrupteur « Bâtiments sans photo », sous « Base de référence ». Éteint, il masque ces bâtiments sur la carte, dans la recherche, le carrousel et la liste.
+
+### Changé
+- Volet Projets : la liste se replie, comme les filtres. Son titre devient « Projets (1 761 réf.) ».
+
 ## 1.41.0
 ### Ajouté
 - Recherche : une section « Année ». Taper une année, 2026 par exemple, propose une ligne qui montre tous ses bâtiments, relevé et base de référence.

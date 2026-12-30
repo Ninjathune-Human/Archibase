@@ -558,7 +558,8 @@
   @media (hover: hover) and (pointer: fine){ .puce:not([aria-pressed="true"]):hover{background:#343434;} .collection:not([aria-pressed="true"]):hover, .ligne:not([aria-current="true"]):not(:has(input:checked)):hover{background:#262626;} }
 
   /* Bâtiments : même rang dans la liste, la recherche et l'import */
-  .liste-tete{position:sticky; top:0; z-index:2; display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:44px; margin:0 -16px 4px; padding:0 16px; background:rgb(23 23 23 / .996); font-weight:500; font-variant-numeric:tabular-nums;} /* pas tout à fait opaque, comme les bandeaux : sinon Chromium efface une bande de la carte */
+  .liste-tete{position:sticky; top:0; z-index:2; width:calc(100% + 32px); margin:0 -16px; padding:0 16px; background:rgb(23 23 23 / .996); font-variant-numeric:tabular-nums;} /* pas tout à fait opaque, comme les bandeaux : sinon Chromium efface une bande de la carte */
+  #listSort{margin:0 0 8px;}
   .ligne{display:flex; align-items:center; gap:10px; width:calc(100% + 20px); min-height:56px; margin:0 -10px; padding:6px 10px; border:0; border-radius:10px; background:none; color:inherit; font:400 15px/1.35 'IBM Plex Sans', sans-serif; text-align:left; cursor:pointer;}
   .vignette{flex-shrink:0; width:44px; height:44px; border-radius:6px; object-fit:cover; background:var(--cmd-fond);}
   .textes{flex:1; min-width:0;}
@@ -718,8 +719,9 @@
         </div>
       </div>
       <button type="button" class="bascule" id="refToggleBtn" role="switch" aria-checked="false" disabled title="Bâtiments d'architectes issus de Wikidata et du ministère de la Culture : les points gris de la carte"><span id="refToggleLabel">Base de référence</span><i></i></button>
-      <div class="liste-tete">
-        <span id="listCount" aria-live="polite"></span>
+      <button type="button" class="bascule" id="sansPhotoBtn" role="switch" aria-checked="true" title="Affiche ou masque les bâtiments sans photo, sur la carte, dans la recherche et dans la liste"><span>Bâtiments sans photo</span><i></i></button>
+      <button type="button" class="pli liste-tete" id="listePli" aria-expanded="true" aria-controls="liste"><span id="listCount" aria-live="polite"></span><svg class="ico chevron" aria-hidden="true"><use href="#i-chevron"/></svg></button>
+      <div id="liste">
         <select class="cmd choix" id="listSort" aria-label="Trier">
           <option value="title">Par nom</option>
           <option value="architect">Par architecte</option>
@@ -727,8 +729,8 @@
           <option value="yearAsc">Plus anciens</option>
           <option value="city">Par ville</option>
         </select>
+        <div id="listBody"></div>
       </div>
-      <div id="listBody"></div>
     </div>
   </div>
 
@@ -983,6 +985,7 @@
   }
 
   function isProjectVisible(p, toutesAnnees){
+    if(!photoVue(p)) return false;
     if(collectionFilter){
       const ids = (p.collectionIds && p.collectionIds.length) ? p.collectionIds : ['__none__'];
       if(!ids.some(id => collectionFilter.has(id))) return false;
@@ -1061,6 +1064,13 @@
     return (s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   }
 
+  // Bâtiments sans photo : affichés, ou masqués partout (carte, recherche, carrousel, liste)
+  const SANS_PHOTO_KEY = 'wa-atlas-sans-photo';
+  let sansPhoto = true;
+  try{ sansPhoto = localStorage.getItem(SANS_PHOTO_KEY) !== '0'; }catch(e){}
+  const photoVue = (p)=> sansPhoto || photosDe(p).length > 0;
+  const photoVueBase = (i)=> sansPhoto || !!refRows[base.ordre[i]][6];
+
   // Projets publiés absents du relevé local : tout pour un visiteur, rien (ou presque) pour le propriétaire
   function publishedExtra(){
     if(!published || !Array.isArray(published.projects)) return [];
@@ -1136,10 +1146,11 @@
 
   // Base de référence, triée par année (sans date à la fin) : une période est une tranche
   const base = {n: 0, ordre: null, xy: null, an: null, sansDate: 0, deQid: new Map(), trames: new Map(), filtre: null, cachee: null, releves: new Set()};
-  function majBase(){                                                // ce qu'elle ne montre pas : bâtiments déjà relevés, ou écartés par la recherche
+  function majBase(){                                                // ce qu'elle ne montre pas : bâtiments déjà relevés, écartés par la recherche ou sans photo
     if(!base.n) return;
     const c = base.cachee;
     if(base.filtre) for(let i = 0; i < base.n; i++) c[i] = base.filtre[i] ? 0 : 1; else c.fill(0);
+    if(!sansPhoto) for(let i = 0; i < base.n; i++) if(!photoVueBase(i)) c[i] = 1;
     base.releves = new Set(siens.flatMap(s=> wdIds(s.p).map(q=> base.deQid.get(q))).filter(i=> i !== undefined));
     base.releves.forEach(i=>{ c[i] = 1; });
   }
@@ -2057,12 +2068,12 @@
   }
   const oeuvreDe = (s)=> ({p: s.p, kind: s.pub ? 'pub' : 'own'});
   function oeuvresDe(o, cle){                                        // toutes les œuvres de l'architecte, par année
-    const l = cle ? siens.filter(s=> clesAuteurs(s.p.architect).includes(cle)).map(oeuvreDe) : [];
+    const l = cle ? siens.filter(s=> photoVue(s.p) && clesAuteurs(s.p.architect).includes(cle)).map(oeuvreDe) : [];
     if(cle && refVisible && base.n){
       const mot = cle.split(/[^a-z0-9]+/).sort((a, b)=> b.length - a.length)[0];
       for(let i = 0; i < base.n; i++){
         const j = base.ordre[i];
-        if(refIndex[j].includes(mot) && !base.releves.has(i) && clesAuteurs(refRows[j][2]).includes(cle)) l.push(oeuvreBase(i));
+        if(refIndex[j].includes(mot) && !base.releves.has(i) && photoVueBase(i) && clesAuteurs(refRows[j][2]).includes(cle)) l.push(oeuvreBase(i));
       }
     }
     if(o && !l.some(x=> x.p.id === o.p.id)) l.push(o);
@@ -2810,7 +2821,7 @@
     let hits = [], approx = false;
     if(q){
       const tokens = searchTokens(q);
-      const scored = projects.concat(publishedExtra()).filter(p=> !p.seed).map(p=> ({p, ...noter({tokens, cle, choix}, p)}));
+      const scored = projects.concat(publishedExtra()).filter(p=> !p.seed && photoVue(p)).map(p=> ({p, ...noter({tokens, cle, choix}, p)}));
       const best = choix ? tokens.length : scored.reduce((m, x)=> Math.max(m, x.matched), 0);
       const minMatched = best === tokens.length ? tokens.length : Math.max(1, Math.ceil(tokens.length / 2));
       approx = best < tokens.length;
@@ -2832,8 +2843,8 @@
   function completerResultats(rangs, architectes){
     if(!searchState) return;
     trouves.architectes = architectes;
-    trouves.enBase = base.filtre.reduce((n, v, i)=> n + (v && !base.releves.has(i) ? 1 : 0), 0);
-    trouves.base = rangs.filter(i=> !base.releves.has(i)).slice(0, 6).map(oeuvreBase);
+    trouves.enBase = base.cachee.reduce((n, v)=> n + (v ? 0 : 1), 0);
+    trouves.base = rangs.filter(i=> !base.cachee[i]).slice(0, 6).map(oeuvreBase);
     if(trouves.approx && trouves.base.length){
       trouves.hits = []; trouves.approx = false;
       searchState.minMatched = searchState.tokens.length;
@@ -2902,19 +2913,19 @@
     if(limite && !fiche.open && searchState && searchState.choix === ville) montrer(limite);
   }
   // Quatre chiffres : tous les bâtiments de cette année, s'il y en a
-  const relevesDe = (annee)=> projects.concat(publishedExtra()).filter(p=> !p.seed && yearNum(p) === annee);
+  const relevesDe = (annee)=> projects.concat(publishedExtra()).filter(p=> !p.seed && yearNum(p) === annee && photoVue(p));
   function anneeTrouvee(){
     const annee = searchState && !searchState.choix && /^\d{4}$/.test(searchQueryFilter) ? +searchQueryFilter : 0;
     if(!annee) return null;
     let n = relevesDe(annee).length;
-    if(refVisible && base.n) for(let i = 0; i < base.sansDate; i++) if(base.an[i] === annee && !base.releves.has(i)) n++;
+    if(refVisible && base.n) for(let i = 0; i < base.sansDate; i++) if(base.an[i] === annee && !base.releves.has(i) && photoVueBase(i)) n++;
     return n ? {annee, n} : null;
   }
   function montrerAnnee({annee}){
     if(ficheLocked()) return;
     setPeriode(null, null); dropFiche(); updateSheetPadding();       // la période de la frise pourrait exclure cette année
     runSearch(String(annee), null, {projet: (p)=> yearNum(p) === annee, base: (r)=> r[3] === annee}); fermerResultats();
-    fitPoints([...relevesDe(annee).map(p=> [+p.lat, +p.lng]), ...(refVisible && refRows || []).filter(r=> r[3] === annee).map(r=> [r[4], r[5]])], .05, 14);
+    fitPoints([...relevesDe(annee).map(p=> [+p.lat, +p.lng]), ...(refVisible && refRows || []).filter(r=> r[3] === annee && (sansPhoto || r[6])).map(r=> [r[4], r[5]])], .05, 14);
   }
   // Un architecte : sa frise s'ouvre et la carte montre toutes ses œuvres
   async function montrerArchitecte({nom, cle}){
@@ -3284,19 +3295,23 @@
   };
   nouvelleCollection.addEventListener('keydown', (e)=>{ if(e.key === 'Enter' && !e.isComposing) document.getElementById('newCollectionAdd').click(); });
 
-  // Sections repliables ; l'état des filtres est mémorisé
+  // Sections repliables ; l'état des filtres et de la liste est mémorisé
   function deplier(pli, oui){
     pli.setAttribute('aria-expanded', String(oui));
     document.getElementById(pli.getAttribute('aria-controls')).hidden = !oui;
   }
   const filtresPli = document.getElementById('filtresPli'), accesPli = document.getElementById('accesPli');
   const SECTIONS_KEY = 'wa-atlas-sections';
-  try{ deplier(filtresPli, !!JSON.parse(localStorage.getItem(SECTIONS_KEY) || '{}').secFilters); }catch(e){}
-  filtresPli.onclick = ()=>{
-    const oui = filtresPli.getAttribute('aria-expanded') !== 'true';
-    deplier(filtresPli, oui);
-    try{ localStorage.setItem(SECTIONS_KEY, JSON.stringify({secFilters: oui})); }catch(e){}
-  };
+  let sections = {};
+  try{ sections = JSON.parse(localStorage.getItem(SECTIONS_KEY)) || {}; }catch(e){}
+  [[filtresPli, 'secFilters', false], [document.getElementById('listePli'), 'secListe', true]].forEach(([pli, cle, defaut])=>{
+    deplier(pli, sections[cle] ?? defaut);
+    pli.onclick = ()=>{
+      sections[cle] = pli.getAttribute('aria-expanded') !== 'true';
+      deplier(pli, sections[cle]);
+      try{ localStorage.setItem(SECTIONS_KEY, JSON.stringify(sections)); }catch(e){}
+    };
+  });
   accesPli.onclick = ()=> deplier(accesPli, accesPli.getAttribute('aria-expanded') !== 'true');
 
   document.getElementById('exportBtn').onclick = ()=>{
@@ -3535,6 +3550,18 @@
     updateRefToggle();
     if(refVisible) naissance = performance.now();
     rebuildReferenceLayer();
+    actualiserFiche();
+  };
+
+  const sansPhotoBtn = document.getElementById('sansPhotoBtn'), majSansPhoto = ()=> sansPhotoBtn.setAttribute('aria-checked', String(sansPhoto));
+  majSansPhoto();
+  sansPhotoBtn.onclick = ()=>{
+    sansPhoto = !sansPhoto;
+    try{ localStorage.setItem(SANS_PHOTO_KEY, sansPhoto ? '1' : '0'); }catch(e){}
+    majSansPhoto();
+    const {ferme} = trouves, {cle, choix} = searchState || {};
+    if(searchState){ runSearch(searchInput.value, cle, choix); if(ferme) fermerResultats(); } // le compte suit, la liste reste comme elle était
+    else{ rebuildMarkers(); rebuildReferenceLayer(); }
     actualiserFiche();
   };
 
@@ -4030,7 +4057,7 @@
     const byText = (k)=> (a,b)=> { const va = a.p[k]||'', vb = b.p[k]||''; if(!va !== !vb) return va ? -1 : 1; return coll.compare(va, vb) || coll.compare(a.p.title||'', b.p.title||''); };
     const byYear = (dir)=> (a,b)=> { const ya = yearNum(a.p), yb = yearNum(b.p); if((ya===null) !== (yb===null)) return ya===null ? 1 : -1; return (dir*(ya - yb)) || coll.compare(a.p.title||'', b.p.title||''); };
     items.sort({title: byText('title'), architect: byText('architect'), city: byText('city'), yearDesc: byYear(-1), yearAsc: byYear(1)}[sort] || byText('title'));
-    document.getElementById('listCount').textContent = items.length ? nb(items.length, 'projet') : 'Aucun projet';
+    document.getElementById('listCount').textContent = `Projets (${items.length.toLocaleString('fr-FR')} réf.)`;
     const body = document.getElementById('listBody');
     body.innerHTML = items.slice(0, listShown).map(({p})=> `<button type="button" class="ligne lp-item" data-id="${escapeHtml(p.id)}">
         <img class="vignette" src="${escapeHtml(thumbUrl(p.image))}" alt="" loading="lazy" onerror="this.outerHTML='<span class=&quot;vignette vide&quot;></span>'" />
