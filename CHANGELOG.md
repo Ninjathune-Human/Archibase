@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.43.0
+### Changé
+- Atlas s'appelle désormais Archi-Atlas. Le nom, écrit en points comme la carte, sert de logo ; son trait d'union est rouge. Sur iPhone, dans l'onglet et en icône : le A seul, dont la barre est ce trait d'union.
+- Un fond noir sépare le logo de la carte : les noms de villes ne passent plus dessous.
+- Les textes rédigés pour les fiches suivent la licence du code, GPL 3.
+
 ## 1.42.0
 ### Ajouté
 - Volet Projets : un interrupteur « Bâtiments sans photo », sous « Base de référence ». Éteint, il masque ces bâtiments sur la carte, dans la recherche, le carrousel et la liste.

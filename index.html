@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  Atlas, relevé de projets d'architecture. Copyright (C) 2026 Ninjathune
+  Archi-Atlas, relevé de projets d'architecture. Copyright (C) 2026 Ninjathune
   SPDX-License-Identifier: GPL-3.0-only
   Logiciel libre, redistribuable et modifiable selon la GNU General Public License version 3, sans aucune garantie.
   Texte de la licence et code source : https://github.com/Ninjathune-Human/Archibase
@@ -11,11 +11,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0B0B0B">
 <meta name="darkreader-lock">
-<title>Atlas — relevé de projets d'architecture</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Crect x='0' y='0' width='32' height='32' fill='%23111214'/%3E%3Cpath d='M4.5 27.5L27.5 4.5' fill='none' stroke='%238E8E8A' stroke-width='2.4' stroke-linecap='butt'/%3E %3Crect x='4.5' y='4.5' width='23' height='23' fill='none' stroke='%23FAFAF8' stroke-width='3'/%3E %3Crect x='9.79' y='15.21' width='7' height='7' fill='%23E1332B'/%3E%3C/svg%3E" />
+<title>Archi-Atlas, relevé de projets d'architecture</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%22-28 -10.7 56 56%22%3E%3Crect x=%22-28%22 y=%22-10.7%22 width=%2256%22 height=%2256%22 fill=%22%230B0B0B%22/%3E%3Cg fill=%22none%22 stroke-linecap=%22round%22%3E%3Cpath d=%22M0 0h0M-5 8.7h0M5 8.7h0M-10 17.3h0M10 17.3h0M-15 26h0M15 26h0M-20 34.6h0M20 34.6h0%22 stroke=%22%23F4F4F2%22 stroke-width=%228.8%22/%3E%3Cpath d=%22M-5 26h0M5 26h0%22 stroke=%22%23FF4A3D%22 stroke-width=%228.8%22/%3E%3C/g%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <link rel="manifest" href="./manifest.json">
-<meta name="apple-mobile-web-app-title" content="Atlas">
+<meta name="apple-mobile-web-app-title" content="Archi-Atlas">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css" />
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -109,12 +109,13 @@
 
   /* Barre du haut */
   #topbar{
-    position:absolute; top:calc(16px + env(safe-area-inset-top, 0px)); left:calc(16px + env(safe-area-inset-left, 0px)); right:calc(16px + env(safe-area-inset-right, 0px)); z-index:1000;
+    container:barre / inline-size; position:absolute; top:calc(16px + env(safe-area-inset-top, 0px)); left:calc(16px + env(safe-area-inset-left, 0px)); right:calc(16px + env(safe-area-inset-right, 0px)); z-index:1000;
     display:flex; flex-wrap:wrap; gap:12px; align-items:center; pointer-events:none;
   }
-  #brand{display:flex; align-items:center; gap:10px; height:var(--cmd-h); margin-right:12px;}
-  #brandMark{flex-shrink:0; display:block;}
-  #brand .title{font-size:18px; font-weight:600; color:var(--clair);}
+  #brand{flex-shrink:0; display:flex; align-items:center; height:var(--cmd-h); margin-right:12px;}
+  #brand svg{display:block; background:#0B0B0B; border-radius:4px; box-shadow:0 0 0 7px #0B0B0B;} /* le nom est en points, comme la carte : un fond l'en détache */
+  #brand #brandMark{display:none;}
+  @container barre (max-width:480px){ #brand #brandNom{display:none;} #brand #brandMark{display:block;} } /* iPhone, ou petit iPad au volet ouvert : le A seul */
   #searchwrap{
     position:relative; flex:0 1 400px; min-width:0; margin-right:auto; display:flex; align-items:center; gap:8px; height:var(--cmd-h); pointer-events:auto;
     padding:0 var(--cmd-pad) 0 calc((var(--cmd-h) - 20px) / 2); border-radius:var(--cmd-r); background:var(--champ); box-shadow:inset 0 0 0 1.5px var(--filet);
@@ -190,7 +191,7 @@
   @media (max-width: 600px){
     #topbar{top:calc(12px + env(safe-area-inset-top, 0px)); left:12px; right:12px; gap:8px;}
     #brand{margin-right:0;}
-    #brand .brand-text, #searchCount, .zoom-btn{display:none;}
+    #searchCount, .zoom-btn{display:none;}
     #searchResults{left:-36px; right:calc(-2 * var(--cmd-h) - 16px);}
   }
   #crosshairHint{
@@ -606,17 +607,8 @@
 
 <div id="topbar">
   <div id="brand">
-    <svg id="brandMark" width="28" height="28" viewBox="0 0 32 32" aria-hidden="true">
-      <!-- Tracés régulateurs, dessin de taille moyenne : carré, diagonales, point rouge à leur croisement (sur l'horizontale du nombre d'or) -->
-      <g fill="none" stroke-linecap="square">
-        <path d="M3 29L29 3M3 3L19.069 29" stroke="#8E8E8A" stroke-width="1.1"/>
-        <rect x="3" y="3" width="26" height="26" stroke="#FAFAF8" stroke-width="1.8"/>
-      </g>
-      <rect x="10.731" y="16.869" width="4.4" height="4.4" fill="#E1332B"/>
-    </svg>
-    <div class="brand-text">
-      <div class="title">Atlas</div>
-    </div>
+    <svg id="brandNom" width="150" height="21" viewBox="-4.8 -4.8 440.1 61.6" role="img" aria-label="Archi-Atlas" fill="none" stroke-linecap="round"><path d="M30 0h0M25 8.7h0M20 17.3h0M15 26h0M10 34.6h0M5 43.3h0M0 52h0M35 8.7h0M40 17.3h0M45 26h0M50 34.6h0M55 43.3h0M60 52h0M20 34.6h0M30 34.6h0M40 34.6h0M73.5 17.3h0M73.5 26h0M73.5 34.6h0M73.5 43.3h0M73.5 52h0M83.5 17.3h0M93 17.3h0M115.5 17.3h0M125.5 17.3h0M106.5 26h0M134.5 26h0M105.5 34.6h0M106.5 43.3h0M134.5 43.3h0M115.5 52h0M125.5 52h0M153 0h0M153 8.7h0M153 17.3h0M153 26h0M153 34.6h0M153 43.3h0M153 52h0M163 17.3h0M173 17.3h0M183 26h0M183 34.6h0M183 43.3h0M183 52h0M200.5 17.3h0M200.5 26h0M200.5 34.6h0M200.5 43.3h0M200.5 52h0M200.5 0h0M265.5 0h0M260.5 8.7h0M255.5 17.3h0M250.5 26h0M245.5 34.6h0M240.5 43.3h0M235.5 52h0M270.5 8.7h0M275.5 17.3h0M280.5 26h0M285.5 34.6h0M290.5 43.3h0M295.5 52h0M255.5 34.6h0M265.5 34.6h0M275.5 34.6h0M313 0h0M313 8.7h0M313 17.3h0M313 26h0M313 34.6h0M313 43.3h0M303 17.3h0M323 17.3h0M320.5 52h0M336.5 0h0M336.5 8.7h0M336.5 17.3h0M336.5 26h0M336.5 34.6h0M336.5 43.3h0M336.5 52h0M363 17.3h0M373 17.3h0M383 26h0M364 34.6h0M374 34.6h0M384 34.6h0M354 43.3h0M384 43.3h0M364 52h0M374 52h0M384 52h0M406.5 17.3h0M416.5 17.3h0M426.5 17.3h0M401.5 26h0M411 34.6h0M421 34.6h0M430.5 43.3h0M405.5 52h0M415.5 52h0M425.5 52h0" stroke="var(--clair)" stroke-width="7.6"/><path d="M218 34.6h0M228 34.6h0" stroke="var(--rouge-carte)" stroke-width="7.6"/></svg>
+    <svg id="brandMark" width="28" height="28" viewBox="-24.4 -7.1 48.8 48.8" role="img" aria-label="Archi-Atlas" fill="none" stroke-linecap="round"><path d="M0 0h0M-5 8.7h0M5 8.7h0M-10 17.3h0M10 17.3h0M-15 26h0M15 26h0M-20 34.6h0M20 34.6h0" stroke="var(--clair)" stroke-width="8.8"/><path d="M-5 26h0M5 26h0" stroke="var(--rouge-carte)" stroke-width="8.8"/></svg>
   </div>
   <div id="searchwrap">
     <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#A6A6A2" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="9" r="5"/><path d="M12.8 12.8L16 16"/></svg>
@@ -2183,7 +2175,7 @@
 
   // ---- Adresse et texte de la fiche ----
   // Adresse : celle du relevé, du ministère, sinon la plus proche dans OpenStreetMap. Texte : mes notes, puis le projet et son architecture,
-  // écrits pour Atlas (data/textes.json), décrits par le ministère de la Culture ou par Wikipédia. Lu une fois par bâtiment, jamais enregistré.
+  // écrits pour Archi-Atlas (data/textes.json), décrits par le ministère de la Culture ou par Wikipédia. Lu une fois par bâtiment, jamais enregistré.
   const fLieu = document.getElementById('fLieu'), fTexte = document.getElementById('fTexte'), fLire = document.getElementById('fLire'), fExtrait = document.getElementById('fExtrait'), fLecture = document.getElementById('fLecture');
   const lieux = new Map(), textes = new Map(), notices = new Map(), nomsPays = new Intl.DisplayNames(['fr'], {type: 'region'});
   const cleLieu = (p)=> p.lat + ',' + p.lng, cleTexte = (p)=> wdIds(p).join() || p.id;
@@ -2329,7 +2321,7 @@
       kind === 'own' ? '<button type="button" class="rang" id="fModifier">Modifier</button>' : ''
     ].join('');
     const agir = (id, f)=>{ const b = document.getElementById(id); if(b) b.onclick = ()=>{ fermerMenu(); f(); }; };
-    agir('fPartager', ()=> shareProject(p.title || 'Atlas')); agir('fModifier', modifier);
+    agir('fPartager', ()=> shareProject(p.title || 'Archi-Atlas')); agir('fModifier', modifier);
     fMenu.hidden = false; fPlus.setAttribute('aria-expanded', 'true');
     fMenu.scrollTop = fMenu.scrollHeight;
     lireFonds().then(liens=>{ const d = document.getElementById('fFonds'); if(d && fiche.p === p) remplirMenu(()=>{ d.innerHTML = liens(p, fiche.cle).map(([t, u])=> lien(u, t)).join(''); }); });
@@ -3372,7 +3364,7 @@
       rebuildReferenceLayer();
       showToast(newlyAdded.length ? `${nb(newlyAdded.length, 'projet importé', 'projets importés')}.` : 'Tous les projets de ce fichier sont déjà dans ton relevé.');
     }catch(err){
-      showToast('Fichier illisible — export .json Atlas attendu.');
+      showToast('Fichier illisible : un export .json d’Archi-Atlas est attendu.');
     }
   };
 
@@ -4246,7 +4238,7 @@
   }
 
   async function ghPut(payload, sha){
-    const body = {message: 'Atlas : synchronisation', content: b64encode(JSON.stringify(payload))};
+    const body = {message: 'Archi-Atlas : synchronisation', content: b64encode(JSON.stringify(payload))};
     if(sha) body.sha = sha;
     return ghFetch(contentsUrl(), {method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
   }
@@ -4456,7 +4448,7 @@
   // Accès vérifié : Chrome et Edge ont une commande pour enregistrer. Les autres navigateurs le proposent
   // quand la page change d'adresse, formulaire replié ; Brave sur iPad et iPhone ne le propose pas toujours.
   function proposerEnregistrement(repo, token){
-    if(window.PasswordCredential) navigator.credentials.store(new PasswordCredential({id: repo, password: token, name: 'Atlas'})).catch(()=>{});
+    if(window.PasswordCredential) navigator.credentials.store(new PasswordCredential({id: repo, password: token, name: 'Archi-Atlas'})).catch(()=>{});
     else history.replaceState(history.state, '', location.href);
   }
   async function connectSync(){

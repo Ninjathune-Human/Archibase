@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="banner.svg" alt="Atlas — relevé de projets d'architecture" width="100%">
+  <img src="banner.svg" alt="Archi-Atlas, relevé de projets d'architecture" width="100%">
 </p>
 
-# Atlas
+# Archi-Atlas
 
 **[Ouvrir l'app / Open the app](https://ninjathune-human.github.io/Archibase/)**
 
@@ -36,7 +36,7 @@ A map to record, document and share the architecture you visit or want to see. O
 
 | | |
 |---|---|
-| Code d'Atlas / Atlas code | © 2026 Ninjathune, GPL 3.0, voir / see [LICENSE](LICENSE) |
+| Code d'Archi-Atlas / Archi-Atlas code | © 2026 Ninjathune, GPL 3.0, voir / see [LICENSE](LICENSE) |
 | MapLibre GL JS | BSD-3-Clause |
 | Fond de carte / Basemap | © OpenFreeMap · © contributeurs OpenStreetMap / contributors (ODbL) |
 | Contour des terres / Land outline | Natural Earth, domaine public / public domain |
@@ -44,6 +44,6 @@ A map to record, document and share the architecture you visit or want to see. O
 | Villes / Cities (`data/villes.json`) | [GeoNames](https://www.geonames.org) (CC BY 4.0) |
 | Base de référence / Reference base | Wikidata (CC0) · [Label Architecture contemporaine remarquable](https://www.data.gouv.fr/datasets/liste-des-edifices-labellises-architecture-contemporaine-remarquable-acr) et [monuments historiques](https://www.data.gouv.fr/datasets/immeubles-proteges-au-titre-des-monuments-historiques-2), ministère de la Culture (Licence Ouverte 2.0) · années d'achèvement lues dans / completion years read from Wikipédia (`data/build/annees.json`) · positions corrigées d'après / positions corrected from OpenStreetMap (`data/build/positions.json`, ODbL). `data/reference.json` est donc réutilisable sous / is therefore reusable under [ODbL](https://opendatacommons.org/licenses/odbl/1-0/) |
 | Liens d'archives / Archive links (`data/fonds.json`) | Wikidata (CC0) · catalogue du MoMA / MoMA collection dataset (CC0, [DOI](http://dx.doi.org/10.5281/zenodo.25529495)) · [HABS/HAER/HALS](https://www.loc.gov/collections/historic-american-buildings-landscapes-and-engineering-records/), Library of Congress · Fondations Le Corbusier, Renzo Piano, Alvar Aalto (liens seulement / links only) |
-| Textes des fiches / Entry texts | Wikipédia (CC BY-SA 4.0) · notices du ministère de la Culture (Licence Ouverte 2.0) · `data/textes.json`, rédigés avec Claude d'après la source citée dans chaque fiche / written with Claude from the source cited in each entry (MIT) |
+| Textes des fiches / Entry texts | Wikipédia (CC BY-SA 4.0) · notices du ministère de la Culture (Licence Ouverte 2.0) · `data/textes.json`, rédigés avec Claude d'après la source citée dans chaque fiche / written with Claude from the source cited in each entry (GPL 3.0) |
 | Photos | Wikimedia Commons, licence propre à chaque auteur / each author's own license |
 | Polices / Fonts | IBM Plex (SIL OFL 1.1) |
