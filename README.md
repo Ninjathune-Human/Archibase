@@ -36,7 +36,7 @@ A map to record, document and share the architecture you visit or want to see. O
 
 | | |
 |---|---|
-| Code d'Atlas / Atlas code | MIT, voir / see [LICENSE](LICENSE) |
+| Code d'Atlas / Atlas code | © 2026 Ninjathune, GPL 3.0, voir / see [LICENSE](LICENSE) |
 | MapLibre GL JS | BSD-3-Clause |
 | Fond de carte / Basemap | © OpenFreeMap · © contributeurs OpenStreetMap / contributors (ODbL) |
 | Contour des terres / Land outline | Natural Earth, domaine public / public domain |

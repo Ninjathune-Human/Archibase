@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.40.2
+### Changé
+- Le code passe de la licence MIT à la GNU GPL version 3. Les versions précédentes restent sous licence MIT ; les données et les photos gardent leurs propres licences.
+
 ## 1.40.1
 ### Corrigé
 - Recherche par ville : la limite des communes très étendues, comme Québec, est reconnue.
