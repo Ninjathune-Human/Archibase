@@ -619,7 +619,7 @@
   </div>
   <div id="searchwrap">
     <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#A6A6A2" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="9" r="5"/><path d="M12.8 12.8L16 16"/></svg>
-    <input id="search" type="text" placeholder="Bâtiment, architecte ou ville" aria-label="Rechercher un projet" />
+    <input id="search" type="text" placeholder="Bâtiment, architecte, ville, année" aria-label="Rechercher un projet" />
     <span id="searchCount" aria-live="polite"></span>
     <button id="searchClear" type="button" aria-label="Effacer la recherche" title="Effacer la recherche"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 L18 18 M18 6 L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
     <div id="searchResults"></div>
@@ -2761,13 +2761,13 @@
     }
     return prev[b.length] <= max;
   }
-  // 3 = mot exact, 2 = début de mot (frappe en cours), 1 = faute de frappe tolérée, 0 = absent
+  // 3 = mot exact, 2 = début de mot (frappe en cours), 1 = faute de frappe tolérée, 0 = absent. Un nombre ne se devine pas : 2026 n'est pas 2016
   function tokenScore(q, words){
     let best = 0;
     for(const w of words){
       if(w === q) return 3;
       if(q.length >= 2 && w.startsWith(q)){ best = 2; continue; }
-      if(best < 1 && q.length >= 4 && w[0] === q[0] && withinDistance(q, w, q.length >= 8 ? 2 : 1)) best = 1;
+      if(best < 1 && q.length >= 4 && isNaN(q) && w[0] === q[0] && withinDistance(q, w, q.length >= 8 ? 2 : 1)) best = 1;
     }
     return best;
   }
@@ -2789,9 +2789,9 @@
     }
     return {matched, score};
   }
-  // État de la recherche en cours : mots cherchés et nombre minimal de mots à trouver par fiche ; cle : l'architecte choisi, dont on ne garde que les œuvres ; ville : la ville choisie, dont on garde les bâtiments
+  // État de la recherche en cours : mots cherchés et nombre minimal de mots à trouver par fiche ; cle : l'architecte choisi, dont on ne garde que les œuvres ; choix : la ville ou l'année choisie, qui dit si un projet ou une ligne de la base en fait partie
   let searchState = null;
-  const noter = ({tokens, cle, ville}, p)=> ville ? {matched: ville.dedans(+p.lat, +p.lng) || ville.mots.includes(searchTokens(p.city).join(' ')) ? tokens.length : 0, score: 0} : cle ? {matched: clesAuteurs(p.architect).includes(cle) ? tokens.length : 0, score: 0} : scoreProject(tokens, p);
+  const noter = ({tokens, cle, choix}, p)=> choix ? {matched: choix.projet(p) ? tokens.length : 0, score: 0} : cle ? {matched: clesAuteurs(p.architect).includes(cle) ? tokens.length : 0, score: 0} : scoreProject(tokens, p);
   function matchesSearch(p){ return !searchState || noter(searchState, p).matched >= searchState.minMatched; }
 
   // ---- Search ----
@@ -2802,7 +2802,7 @@
 
   // Résultats : les projets trouvés, puis les bâtiments de la base de référence (base : null tant que l'ouvrier n'a pas répondu)
   let trouves = {hits: [], approx: false, base: [], architectes: [], enBase: 0, ferme: true, valider: false};
-  function runSearch(q, cle, ville){
+  function runSearch(q, cle, choix){
     q = q.trim().toLowerCase();
     searchClear.classList.toggle('show', searchInput.value.length > 0);
     searchQueryFilter = q;
@@ -2810,11 +2810,11 @@
     let hits = [], approx = false;
     if(q){
       const tokens = searchTokens(q);
-      const scored = projects.concat(publishedExtra()).filter(p=> !p.seed).map(p=> ({p, ...noter({tokens, cle, ville}, p)}));
-      const best = ville ? tokens.length : scored.reduce((m, x)=> Math.max(m, x.matched), 0);
+      const scored = projects.concat(publishedExtra()).filter(p=> !p.seed).map(p=> ({p, ...noter({tokens, cle, choix}, p)}));
+      const best = choix ? tokens.length : scored.reduce((m, x)=> Math.max(m, x.matched), 0);
       const minMatched = best === tokens.length ? tokens.length : Math.max(1, Math.ceil(tokens.length / 2));
       approx = best < tokens.length;
-      searchState = {tokens, minMatched, cle, ville};
+      searchState = {tokens, minMatched, cle, choix};
       hits = scored.filter(x=> x.matched >= minMatched)
         .sort((a, b)=> b.matched - a.matched || b.score - a.score || (a.p.title || '').localeCompare(b.p.title || '', 'fr'))
         .map(x=> x.p);
@@ -2860,16 +2860,16 @@
   let villes = null;
   const lireVilles = ()=>{ lireVilles.lu = lireVilles.lu || fetchJson('data/villes.json', {cache: 'no-cache'}, 25000).then(d=>{
     villes = d.rows.map(([nom, autres, pres, pays, lat, lng, hab, n])=> ({nom, pres, pays, lat, lng, hab, n, noms: [nom, ...autres.split('|')].filter(Boolean).map(searchTokens)})).map(v=> ({...v, mots: v.noms.map(w=> w.join(' '))}));
-    if(searchState && !searchState.ville) afficherResultats();
+    if(searchState && !searchState.choix) afficherResultats();
   }).catch(()=>{ lireVilles.lu = null; }); };
   // Nom juste, début de nom ou faute de frappe ; à égalité, la ville qui a le plus de bâtiments. Les homonymes exacts restent tous
   function villesTrouvees(){
-    if(!villes || !searchState || searchState.ville) return [];
+    if(!villes || !searchState || searchState.choix) return [];
     const {tokens} = searchState, l = [], debut = tokens.join(' '), parNom = trouves.hits.length + trouves.enBase;
     villes.forEach(v=>{
       if(parNom > 100 * (v.n + 1)) return;                            // un mot courant : « villa » cherche des villas, pas Villa en Italie
       const note = Math.max(...v.noms.map(w=>{ const t = Math.min(...tokens.map(q=> tokenScore(q, w))); return t && t + (w.length === tokens.length ? .5 : 0); }));
-      if(note >= 2 || (note && v.n >= 20)) l.push({v, note, rang: note + Math.log10(v.n + 1) + (v.mots.some(m=> m.startsWith(debut)) ? .5 : 0)});
+      if(note >= 2 || (note === 1.5 && v.n >= 20)) l.push({v, note, rang: note + Math.log10(v.n + 1) + (v.mots.some(m=> m.startsWith(debut)) ? .5 : 0)});
     });
     const max = Math.max(...l.map(x=> x.rang));
     return l.filter(x=> x.note === 3.5 || x.rang > max - 2).sort((a, b)=> b.rang - a.rang).slice(0, 4);
@@ -2895,11 +2895,26 @@
   async function montrerVille(v){
     if(ficheLocked()) return;
     const r = rayonVille(v.hab), a = r / 111.2, b = a / Math.max(.1, Math.cos(v.lat * Math.PI / 180));
-    const montrer = ({dedans, cadre})=>{ const ville = {dedans, mots: v.mots}; runSearch(v.nom, null, ville); fermerResultats(); fitPoints(cadre, .02, 14); return ville; };
+    const montrer = ({dedans, cadre})=>{ const ville = {projet: (p)=> dedans(+p.lat, +p.lng) || v.mots.includes(searchTokens(p.city).join(' ')), base: (r)=> dedans(r[4], r[5])}; runSearch(v.nom, null, ville); fermerResultats(); fitPoints(cadre, .02, 14); return ville; };
     searchInput.value = v.nom; dropFiche(); updateSheetPadding();
     const ville = montrer({dedans: (lat, lng)=> kmEntre(v.lat, v.lng, lat, lng) <= r, cadre: [[v.lat - a, v.lng - b], [v.lat + a, v.lng + b]]});
     const limite = await limiteVille(v).catch(()=> null);
-    if(limite && !fiche.open && searchState && searchState.ville === ville) montrer(limite);
+    if(limite && !fiche.open && searchState && searchState.choix === ville) montrer(limite);
+  }
+  // Quatre chiffres : tous les bâtiments de cette année, s'il y en a
+  const relevesDe = (annee)=> projects.concat(publishedExtra()).filter(p=> !p.seed && yearNum(p) === annee);
+  function anneeTrouvee(){
+    const annee = searchState && !searchState.choix && /^\d{4}$/.test(searchQueryFilter) ? +searchQueryFilter : 0;
+    if(!annee) return null;
+    let n = relevesDe(annee).length;
+    if(refVisible && base.n) for(let i = 0; i < base.sansDate; i++) if(base.an[i] === annee && !base.releves.has(i)) n++;
+    return n ? {annee, n} : null;
+  }
+  function montrerAnnee({annee}){
+    if(ficheLocked()) return;
+    setPeriode(null, null); dropFiche(); updateSheetPadding();       // la période de la frise pourrait exclure cette année
+    runSearch(String(annee), null, {projet: (p)=> yearNum(p) === annee, base: (r)=> r[3] === annee}); fermerResultats();
+    fitPoints([...relevesDe(annee).map(p=> [+p.lat, +p.lng]), ...(refVisible && refRows || []).filter(r=> r[3] === annee).map(r=> [r[4], r[5]])], .05, 14);
   }
   // Un architecte : sa frise s'ouvre et la carte montre toutes ses œuvres
   async function montrerArchitecte({nom, cle}){
@@ -2910,8 +2925,8 @@
     fitPoints(l.map(({p})=> [p.lat, p.lng]), .15, 14);
   }
   function afficherResultats(){
-    const {hits, approx, base: autres, enBase, ferme} = trouves, n = hits.length, total = n + enBase;
-    if(!searchState || autres) searchCount.textContent = !searchState ? '' : total ? (approx ? '≈ ' : '') + nb(total, 'bâtiment') : 'aucun résultat'; // tout ce que la carte montre
+    const {hits, approx, base: autres, enBase, ferme} = trouves, n = hits.length, total = n + enBase, an = anneeTrouvee();
+    if(!searchState || autres) searchCount.textContent = !searchState ? '' : total ? (approx ? '≈ ' : '') + nb(total, 'bâtiment') : an ? '' : 'aucun résultat'; // tout ce que la carte montre
     if(ferme || (!n && !autres)){ searchResults.classList.remove('show'); return; }
     const rang = (o, k)=> `
       <button type="button" class="ligne" data-k="${k}">
@@ -2919,14 +2934,15 @@
         <span class="textes"><b>${escapeHtml(majuscule(o.p.title))}</b><small>${escapeHtml([o.p.architect, o.kind === 'ref' ? o.p.year : o.p.city].filter(Boolean).join(', '))}</small></span>
       </button>`;
     const l = [...hits.map(p=> ({p})), ...(autres || [])], qui = architectesTrouves(), ou = villesTrouvees(), titre = (t)=> `<div class="result-note">${t}</div>`;
-    searchResults.innerHTML = (qui.length ? titre(qui.length > 1 ? 'Architectes' : 'Architecte') : '')
+    searchResults.innerHTML = (an ? titre('Année') + `<button type="button" class="ligne archi" data-an><b>${an.annee}</b><small>${nb(an.n, 'bâtiment')}</small></button>` : '')
+      + (qui.length ? titre(qui.length > 1 ? 'Architectes' : 'Architecte') : '')
       + qui.map(({nom, n, base: su}, k)=> `<button type="button" class="ligne archi" data-a="${k}"><b>${escapeHtml(nom)}</b><small>${autres || su ? nb(n, 'bâtiment') : ''}</small></button>`).join('')
       + (ou.length ? titre(ou.length > 1 ? 'Villes' : 'Ville') : '')
       + ou.map(({v}, k)=> `<button type="button" class="ligne archi" data-v="${k}"><b>${escapeHtml(v.nom)}</b><small>${escapeHtml([nomsPays.of(v.pays), v.pres && 'près de ' + v.pres].filter(Boolean).join(', '))}</small></button>`).join('')
       + l.map((o, k)=> (k === n && n ? titre('Base de référence') : !k ? titre(approx ? 'Bâtiments approchants' : 'Bâtiments') : '') + rang(o, k)).join('')
-      + (l.length || qui.length || ou.length ? '' : titre('Aucun bâtiment ne correspond.'));
+      + (l.length || qui.length || ou.length || an ? '' : titre('Aucun bâtiment ne correspond.'));
     searchResults.classList.add('show');
-    searchResults.querySelectorAll('.ligne').forEach(el=>{ el.onclick = ()=>{ searchInput.blur(); fermerResultats(); el.dataset.a ? montrerArchitecte(qui[+el.dataset.a]) : el.dataset.v ? montrerVille(ou[+el.dataset.v].v) : montrerResultat(l[+el.dataset.k]); }; });
+    searchResults.querySelectorAll('.ligne').forEach(el=>{ el.onclick = ()=>{ searchInput.blur(); fermerResultats(); 'an' in el.dataset ? montrerAnnee(an) : el.dataset.a ? montrerArchitecte(qui[+el.dataset.a]) : el.dataset.v ? montrerVille(ou[+el.dataset.v].v) : montrerResultat(l[+el.dataset.k]); }; });
   }
   function fermerResultats(){ trouves.ferme = true; searchResults.classList.remove('show'); }
   function montrerResultat({p, kind, i}){
@@ -2934,11 +2950,12 @@
     if(kind === 'ref') openFiche(oeuvreBase(i)); else openProjet(p.id);
     focusOn(p.lat, p.lng, 13, true);
   }
-  // Entrée : le nom entier d'une ville montre la ville. Sinon la carte se recadre sur les résultats ; s'il n'y en a qu'un, sa fiche s'ouvre
+  // Entrée : une année montre ses bâtiments, le nom entier d'une ville montre la ville. Sinon la carte se recadre sur les résultats ; s'il n'y en a qu'un, sa fiche s'ouvre
   function validerRecherche(){
     trouves.valider = trouves.base === null;
     if(trouves.valider) return;
-    const [ou] = villesTrouvees(), qui = architectesTrouves();
+    const [ou] = villesTrouvees(), qui = architectesTrouves(), an = anneeTrouvee();
+    if(an) return montrerAnnee(an);
     if(ou && (ou.note === 3.5 || (ou.note === 1.5 && !qui.length)) && qui.every(a=> a.n <= ou.v.n)) return montrerVille(ou.v);
     const miens = projects.concat(publishedExtra()).filter(p=> !p.seed && isProjectVisible(p)).map(p=> ({p})), l = [...miens, ...trouves.base];
     if(l.length === 1) montrerResultat(l[0]);
@@ -3461,8 +3478,8 @@
   function rebuildReferenceLayer(){
     if(!base.n) return;
     rechercheN++;
-    if(searchState && searchState.ville && refVisible){              // une ville : la position compte, pas le nom
-      base.filtre = Uint8Array.from(base.ordre, o=> +searchState.ville.dedans(refRows[o][4], refRows[o][5]));
+    if(searchState && searchState.choix && refVisible){              // une ville ou une année : la position ou la date compte, pas le nom
+      base.filtre = Uint8Array.from(base.ordre, o=> +searchState.choix.base(refRows[o]));
       majBase(); redessiner(); completerResultats([], []); actualiserFiche();
       return;
     }

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.41.0
+### Ajouté
+- Recherche : une section « Année ». Taper une année, 2026 par exemple, propose une ligne qui montre tous ses bâtiments, relevé et base de référence.
+
+### Changé
+- Recherche : la tolérance aux fautes de frappe ne s'applique plus aux nombres. « 2026 » ne propose plus « 2016 ».
+- Recherche par ville : une faute de frappe n'est admise que sur le nom entier. « villa » ne propose plus « Ville Haute ».
+
 ## 1.40.2
 ### Changé
 - Le code passe de la licence MIT à la GNU GPL version 3. Les versions précédentes restent sous licence MIT ; les données et les photos gardent leurs propres licences.
